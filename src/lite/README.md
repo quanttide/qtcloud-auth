@@ -1,18 +1,43 @@
-# qtcloud-auth lite · 量潮账号中心（lite）
+# 量潮账号中心 Lite
 
-用户端自服务客户端（Flutter）——**用户管理自己的账号信息**：登录、查看/编辑昵称、绑定信息展示、修改密码。
+用户的轻量自服务端：登录后只管自己的账号——看昵称/用户名/手机号/邮箱、改昵称、改密码。企业管理别人的账号走同仓 `src/studio`，钱包与支付属支付域。
 
-## 定位
-
-- 面向普通用户：管自己
-- 企业管理（用户/角色/权限的管理操作）走同仓 `src/studio`（管理后台），两者同一后端 `src/provider`
-- 钱包/支付属支付域，走 `qtcloud-pay` 的 `src/lite`（量潮钱包）
-- 前身是 `domains/quanttide-auth/apps/qtaccount`（账号+钱包双 tab 一体），按域拆分后账号侧落此
+Web 形态（不发小程序），React + Vite + TypeScript，遵循 `qtclass-lite` / `qtcloud-business-lite` 惯例；页面内容自 qtaccount（量潮账号中心）账号侧迁入。
 
 ## 开发
 
 ```bash
-flutter pub get
-flutter run -d linux --dart-define=QTCLOUD_AUTH_BASE_URL=http://localhost:8080
-flutter test
+npm install
+npm run dev      # 本地预览
+npm run build    # tsc + vite 构建
+npm run lint
+npm test
 ```
+
+## 结构
+
+```
+src/
+├── routes.ts          # 路由路径的唯一来源（账号信息 / 修改密码）
+├── pages/             # Login（登录）/ Account（账号信息）/ ChangePassword（修改密码）
+├── components/        # AppBar（微信式外壳，右侧登出）
+├── services/          # authService（登录、登出、token）/ accountApi（账号信息、改密码）
+└── App.tsx            # 登录闸门 + 路由装配
+```
+
+## 接口
+
+后端是同仓 `src/provider`（qtcloud-auth 认证服务）：
+
+| 动作 | 端点 |
+|------|------|
+| 登录 | `POST /oauth/token`（`grant_type=password`） |
+| 账号信息 | `GET /userinfo` |
+| 改昵称 | `POST /userinfo`（网关不支持 PATCH） |
+| 改密码 | `POST /oauth/password/change` |
+
+服务地址经 `VITE_QTCLOUD_AUTH_BASE_URL` 注入（部署指向生产网关），未注入时默认本地 `http://localhost:8080`。
+
+## 部署
+
+`lite/*` tag、`deploy-lite.yml` 与 `manifests/terraform/lite.tf` 尚未接入，当前只在本地运行。

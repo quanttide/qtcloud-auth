@@ -1,0 +1,93 @@
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
+import '@testing-library/jest-dom/vitest'
+import App from './App'
+
+const USERINFO = {
+  sub: 'u-1',
+  username: 'alice',
+  email: 'alice@example.com',
+  phone: '13800000000',
+  nickname: '量潮同学',
+}
+
+// 接口替身：当前用例只读账号信息，统一返回同一份 userinfo
+function stubFetch() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => USERINFO,
+    })),
+  )
+}
+
+beforeEach(() => {
+  localStorage.clear()
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('登录闸门', () => {
+  it('未登录渲染登录页', () => {
+    render(<App />)
+    expect(screen.getByText('量潮账号中心')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '登录' })).toBeInTheDocument()
+  })
+
+  it('已登录渲染账号信息页', async () => {
+    localStorage.setItem('qtcloud_account_jwt', 'fake-token')
+    stubFetch()
+    render(<App />)
+    expect(await screen.findByText('量潮同学')).toBeInTheDocument()
+    expect(screen.getByText('alice')).toBeInTheDocument()
+    expect(screen.getByText('13800000000')).toBeInTheDocument()
+    expect(screen.getByText('alice@example.com')).toBeInTheDocument()
+  })
+
+  it('未知路径回账号信息页', async () => {
+    localStorage.setItem('qtcloud_account_jwt', 'fake-token')
+    stubFetch()
+    window.history.pushState({}, '', '/whatever')
+    render(<App />)
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: '账号信息' })).toBeInTheDocument(),
+    )
+  })
+})
+
+describe('修改密码页', () => {
+  async function openChangePassword() {
+    localStorage.setItem('qtcloud_account_jwt', 'fake-token')
+    stubFetch()
+    window.history.pushState({}, '', '/password')
+    render(<App />)
+    return screen.findByRole('heading', { name: '修改密码' })
+  }
+
+  function fill(label: string, value: string) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  }
+
+  it('新密码不足 6 位给提示', async () => {
+    await openChangePassword()
+    fill('原密码', 'old-pass')
+    fill('新密码（至少 6 位）', '123')
+    fill('确认新密码', '123')
+    fireEvent.click(screen.getByRole('button', { name: '确认修改' }))
+    expect(await screen.findByText('新密码至少 6 位')).toBeInTheDocument()
+  })
+
+  it('两次新密码不一致给提示', async () => {
+    await openChangePassword()
+    fill('原密码', 'old-pass')
+    fill('新密码（至少 6 位）', 'new-pass-1')
+    fill('确认新密码', 'new-pass-2')
+    fireEvent.click(screen.getByRole('button', { name: '确认修改' }))
+    expect(await screen.findByText('两次输入的新密码不一致')).toBeInTheDocument()
+  })
+})
