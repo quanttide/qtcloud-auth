@@ -3,6 +3,9 @@
 import { useState, type FormEvent } from 'react'
 import { AuthError, authService } from '../services/authService'
 
+const ATTEMPTS = 3
+const RETRY_DELAY_MS = 3000
+
 interface LoginProps {
   onSuccess: () => void
 }
@@ -13,14 +16,24 @@ function Login({ onSuccess }: LoginProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // 网关 5xx 多为共享 RDS 冷启动：自动重试，不把「服务正在唤醒」当成登录失败
   const submit = async (event: FormEvent) => {
     event.preventDefault()
+    await login(ATTEMPTS)
+  }
+
+  async function login(retriesLeft: number) {
     setLoading(true)
     setError(null)
     try {
       await authService.login(username.trim(), password)
       onSuccess()
     } catch (err) {
+      if (err instanceof AuthError && err.waking && retriesLeft > 1) {
+        setError('认证服务正在唤醒（首次访问约 1 分钟），正在重试…')
+        setTimeout(() => void login(retriesLeft - 1), RETRY_DELAY_MS)
+        return
+      }
       setError(err instanceof AuthError ? err.message : '登录失败，请检查网络')
       setLoading(false)
     }

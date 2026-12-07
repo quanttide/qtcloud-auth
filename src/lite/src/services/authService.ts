@@ -7,8 +7,20 @@ const TOKEN_KEY = 'qtcloud_account_jwt'
 export const AUTH_BASE_URL: string =
   import.meta.env.VITE_QTCLOUD_AUTH_BASE_URL ?? 'http://localhost:8080'
 
-/** 登录异常：携带服务端错误信息 */
-export class AuthError extends Error {}
+/** 登录异常：携带状态码与服务端错误信息 */
+export class AuthError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message)
+  }
+
+  /** 网关 502/503/504：共享 RDS Serverless 冷启动在唤醒，等一会儿重试即可恢复 */
+  get waking(): boolean {
+    return this.status === 502 || this.status === 503 || this.status === 504
+  }
+}
 
 export const authService = {
   /** 已登录 token（本地存储） */
@@ -28,7 +40,7 @@ export const authService = {
       }),
     })
     if (!resp.ok) {
-      throw new AuthError(await errorMessage(resp))
+      throw new AuthError(await errorMessage(resp), resp.status)
     }
     const body = (await resp.json()) as { access_token?: string }
     if (!body.access_token) {

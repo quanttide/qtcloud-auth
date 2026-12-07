@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import App from './App'
 
@@ -30,6 +30,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 describe('登录闸门', () => {
@@ -57,6 +58,35 @@ describe('登录闸门', () => {
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: '账号信息' })).toBeInTheDocument(),
     )
+  })
+})
+
+describe('冷启动唤醒', () => {
+  it('网关 504 时提示正在唤醒并自动重试', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(async () => ({
+      ok: false,
+      status: 504,
+      json: async () => ({}),
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('账号（手机号/邮箱/用户名）'), {
+      target: { value: 'alice' },
+    })
+    fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'secret' } })
+    fireEvent.click(screen.getByRole('button', { name: '登录' }))
+
+    await act(async () => {})
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(/正在唤醒/)).toBeInTheDocument()
+
+    // 3 秒后自动重试（第二次仍是 504，测试只验重试动作）
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })
 
