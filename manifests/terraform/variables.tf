@@ -75,3 +75,15 @@ variable "admin_token" {
   sensitive   = true
   default     = ""
 }
+
+variable "enable_lite" {
+  description = "是否管理 lite 站（量潮账号中心）的桶 / CDN / DNS。lite 域名与桶全局唯一，只有 prod 管；dev 环境置 false，否则 dev 状态里会把同一套资源当新建（域名已存在直接失败）"
+  type        = bool
+  default     = true
+}
+
+variable "oss_lite_bucket" {
+  description = "lite 站（量潮账号中心）的 OSS 桶名，静态网站托管 + CDN 源站"
+  type        = string
+  default     = "qtcloud-auth-lite"
+}

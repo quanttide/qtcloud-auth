@@ -2,6 +2,11 @@
 
 ## [0.1.0-alpha.1] - 2026-12-07
 
+### 部署
+
+- 上站 `lite.auth.cloud.quanttide.com`：`lite/*` tag → `deploy-lite.yml`（Terraform 建桶/CDN/DNS → `npm ci` + `vite build` → OSS → 刷 CDN）
+- 构建期注入 `VITE_QTCLOUD_AUTH_BASE_URL`（repo var `QTCLOUD_AUTH_BASE_URL`）
+
 ### Changed
 
 - `src/lite` 换成 lite 家族惯例的 React + Vite + TypeScript 脚手架（eslint / vitest / tsconfig 照 `qtcloud-business-lite`），下线 Flutter 客户端（git 里可回溯）

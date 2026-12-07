@@ -20,6 +20,7 @@
 | `platform.tf` | 引用 quanttide-platform 远程状态（VPC / 交换机 / 安全组 / 共享 RDS 实例） |
 | `rds.tf` | 应用级数据库 + 账号 + DBOwner 授权（`qtcloud_auth`） |
 | `fc.tf` | FC 3.0 函数（custom-container + VPC 配置 + 环境变量注入）+ RAM 角色 + HTTP 触发器 |
+| `lite.tf` | lite 站（量潮账号中心）的 OSS 桶 `qtcloud-auth-lite`（私有 + 静态托管）、CDN `lite.auth.cloud.quanttide.com`（私有回源 + 根路径改写 + 强制 HTTPS）、DNS CNAME |
 | `variables.tf` | `image` **无默认值**（实例地址敏感，由 CI 注入 `TF_VAR_image`）；`db_password` / `jwt_secret` / `admin_password` 为敏感变量 |
 | `providers.tf` | OSS 远程状态（`qtcloud-auth/terraform.tfstate`） |
 

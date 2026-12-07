@@ -40,4 +40,9 @@ src/
 
 ## 部署
 
-`lite/*` tag、`deploy-lite.yml` 与 `manifests/terraform/lite.tf` 尚未接入，当前只在本地运行。
+推送 `lite/*` tag → `.github/workflows/deploy-lite.yml`（Terraform → `npm ci` + `vite build` → 上传 OSS → 刷 CDN）：
+
+- 线上：<https://lite.auth.cloud.quanttide.com>
+- 桶：`qtcloud-auth-lite`（私有 + CDN 私有回源）；IaC 见 `manifests/terraform/lite.tf`
+- 认证服务地址在构建期经 repo var `QTCLOUD_AUTH_BASE_URL` 注入（`VITE_` 前缀才进产物）
+- 证书：三层子域，`*.quanttide.com` 泛域名不覆盖，须 acme.sh 单域名证书（reloadcmd `~/.acme.sh/deploy-cdn-cert-auth-cloud-lite.sh`）

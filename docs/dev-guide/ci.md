@@ -1,7 +1,8 @@
-# CI 维护指南 · qtcloud-auth（deploy-provider）
+# CI 维护指南 · qtcloud-auth（deploy-provider / deploy-lite）
 
 > 基础设施与部署选型见 [iac.md](./iac.md)；本地开发见 [index.md](./index.md)。
 > 本文沉淀自 2026-08-04 实战：alpha.2 → alpha.8 七轮发布踩过的全部坑。
+> 前端 lite 站在 [deploy-lite.yml](../../.github/workflows/deploy-lite.yml)，要点见文末「lite 站部署」。
 
 ## 概述
 
@@ -79,6 +80,16 @@ terraform state pull | jq -r '.resources[] | select(.type=="terraform_remote_sta
 ### 11. RDS Serverless AutoPause（持续状态）
 
 共享 RDS 实例空闲自动暂停（省钱），暂停时 RDS 资源操作报 `OperationDenied.DBInstanceStatus` / `IncorrectDBInstanceState`（曾致账号创建卡 13 分钟）。**适配**：deploy job 的「Ensure RDS Instance Running」步骤（幂等：Running 跳过，STOPPED 启动并轮询最长 3 分钟）。详见 [iac.md](./iac.md)。
+
+## lite 站部署
+
+[.github/workflows/deploy-lite.yml](../../.github/workflows/deploy-lite.yml) 发布 `src/lite`（量潮账号中心）：
+
+- **触发**：推送 `lite/*` tag（如 `lite/v0.1.0-alpha.1`）；无手动触发
+- **job 1 `terraform`**：与 provider 共用远程状态 `qtcloud-auth/terraform.tfstate`，只 `-target` 站点资源（桶 / CDN / 私有回源 / 根路径改写 / 强制 HTTPS / DNS），无关资源不碰
+- **job 2 `quality-gates`**：`npm ci` + `npm run lint` + `npm test`
+- **job 3 `build-and-deploy`**：`VITE_QTCLOUD_AUTH_BASE_URL` 取自 repo var（`https://api.quanttide.com/qtcloud-auth`）构建 → ossutil 上传（哈希资源长缓存、入口 no-cache）→ 刷 CDN
+- **证书**：`lite.auth.cloud.quanttide.com` 是三层子域，`*.quanttide.com` 泛域名不覆盖，用 acme.sh DNS-01 单域名证书（ZeroSSL ECC）；续期 reloadcmd 为 `~/.acme.sh/deploy-cdn-cert-auth-cloud-lite.sh`，续期后自动重绑 CDN。terraform 不管理证书内容
 
 ## 发版流程
 

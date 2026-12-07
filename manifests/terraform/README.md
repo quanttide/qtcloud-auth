@@ -15,7 +15,8 @@
 
 - **系统级共享**（quanttide 体系统一管理，`quanttide-<env>` 命名）：VPC / 交换机 / 安全组、RDS 实例
 - **应用级**（`qtcloud-auth-<env>` 命名）：数据库与账号（`qtcloud_auth`）、FC 函数与默认角色
-- **不含** API 网关、域名、DNS（系统层面预留）
+- **应用级前端**（`lite.tf`）：lite 站（量潮账号中心）的 OSS 桶 `qtcloud-auth-lite`、CDN 域名 `lite.auth.cloud.quanttide.com`、DNS CNAME
+- **不含** API 网关（系统层面预留）；`src/studio` 管理后台未上站
 
 ## 运行时配置（注入 FC 环境变量）
 
