@@ -107,14 +107,16 @@ class _AccountsPageState extends State<AccountsPage> {
         ],
         rows: [
           for (final account in _accounts)
-            DataRow(cells: [
-              DataCell(Text(account.username)),
-              DataCell(Text(account.nickname)),
-              DataCell(Text(account.phone)),
-              DataCell(Text(account.email)),
-              DataCell(Text(account.isAdmin ? '管理员' : '普通用户')),
-              DataCell(Text(account.createdAt)),
-            ]),
+            DataRow(
+              cells: [
+                DataCell(Text(account.username)),
+                DataCell(Text(account.nickname)),
+                DataCell(Text(account.phone)),
+                DataCell(Text(account.email)),
+                DataCell(Text(account.isAdmin ? '管理员' : '普通用户')),
+                DataCell(Text(account.createdAt)),
+              ],
+            ),
         ],
       ),
     );

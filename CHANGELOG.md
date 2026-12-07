@@ -4,6 +4,7 @@ provider 模块的变更记录见 `src/provider/CHANGELOG.md`，此处仅记录�
 
 ## Unreleased
 
+- 部署：`src/studio` 上站 `studio.auth.cloud.quanttide.com`（`deploy-studio.yml` + `manifests/terraform/studio.tf`：私有 OSS 桶 `qtcloud-auth-studio` + CDN 私有回源 + 根路径改写 + 强制 HTTPS + DNS CNAME；acme.sh 单域名证书），版本 `0.1.0-alpha.1`
 - 功能：新增 `GET /admin/users` 运维端点（列出全部账号，剔除口令散列）；`src/studio` 增加「系统账号」页（管理员登录 → 账号列表，含角色与创建时间）
 - 修复：lite 登录遇 502/503/504（RDS 冷启动）自动重试，不再当登录失败（`lite/v0.1.0-alpha.2`）
 - 部署：`src/lite` 上站 `lite.auth.cloud.quanttide.com`（`deploy-lite.yml` + `manifests/terraform/lite.tf`：私有 OSS 桶 `qtcloud-auth-lite` + CDN 私有回源 + 根路径改写 + 强制 HTTPS + DNS CNAME；acme.sh 单域名证书）

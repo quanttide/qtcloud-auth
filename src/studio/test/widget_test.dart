@@ -32,20 +32,23 @@ class _FakeAuthApi implements AuthApi {
 }
 
 Account _account(String username, {String roleId = ''}) => Account(
-      id: 'id-$username',
-      username: username,
-      nickname: '',
-      phone: '',
-      email: '',
-      phoneVerified: false,
-      roleId: roleId,
-      createdAt: '2026-01-01T00:00:00Z',
-    );
+  id: 'id-$username',
+  username: username,
+  nickname: '',
+  phone: '',
+  email: '',
+  phoneVerified: false,
+  roleId: roleId,
+  createdAt: '2026-01-01T00:00:00Z',
+);
 
 void main() {
   testWidgets('登录后展示系统账号与角色', (WidgetTester tester) async {
     final api = _FakeAuthApi(
-      accounts: [_account('admin', roleId: 'admin'), _account('alice')],
+      accounts: [
+        _account('admin', roleId: 'admin'),
+        _account('alice'),
+      ],
     );
     await tester.pumpWidget(MainApp(api: api));
 
@@ -63,9 +66,7 @@ void main() {
   });
 
   testWidgets('无管理权限时提示并可重试', (WidgetTester tester) async {
-    final api = _FakeAuthApi(
-      failWith: const AuthApiException('需要管理员权限', 403),
-    );
+    final api = _FakeAuthApi(failWith: const AuthApiException('需要管理员权限', 403));
     await tester.pumpWidget(MainApp(api: api));
 
     await tester.enterText(find.byType(TextField).first, 'alice');

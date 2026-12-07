@@ -14,6 +14,12 @@
 
 数据来自 provider 的 `GET /admin/users`（需管理员角色或共享 `X-Admin-Token`）；非管理员登录会在账号页提示「需要管理员权限」。
 
+## 部署
+
+推送 `studio/*` tag 触发 `.github/workflows/deploy-studio.yml`：quality-gates（format/analyze/test）→ Terraform（`manifests/terraform/studio.tf`：私有 OSS 桶 `qtcloud-auth-studio` + CDN 私有回源 + 根路径改写 + 强制 HTTPS + DNS CNAME）→ `flutter build web`（`--dart-define=QTCLOUD_AUTH_BASE_URL` 取自 repo var）→ ossutil 上传（入口文件 no-cache）→ 刷新 CDN。
+
+线上地址：<https://studio.auth.cloud.quanttide.com/>（`studio.auth.cloud` 为三层子域，证书由 acme.sh DNS-01 单域名签发，续期 reloadcmd 为 `~/.acme.sh/deploy-cdn-cert-auth-cloud-studio.sh`）。
+
 ## 开发
 
 ```bash

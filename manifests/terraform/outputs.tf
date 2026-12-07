@@ -17,3 +17,8 @@ output "lite_cdn_domain" {
   description = "lite 站（量潮账号中心）的 CDN 加速域名（enable_lite=false 时为空）"
   value       = one(alicloud_cdn_domain_new.lite[*].domain_name)
 }
+
+output "studio_cdn_domain" {
+  description = "studio 站（管理后台）的 CDN 加速域名（enable_studio=false 时为空）"
+  value       = one(alicloud_cdn_domain_new.studio[*].domain_name)
+}

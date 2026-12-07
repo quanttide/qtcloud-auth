@@ -66,7 +66,9 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: _username,
-                  decoration: const InputDecoration(labelText: '账号（手机号/邮箱/用户名）'),
+                  decoration: const InputDecoration(
+                    labelText: '账号（手机号/邮箱/用户名）',
+                  ),
                   autofocus: true,
                 ),
                 const SizedBox(height: 12),
@@ -89,7 +91,12 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 16),
-                  Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ],
               ],
             ),

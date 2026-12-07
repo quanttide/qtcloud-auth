@@ -68,12 +68,13 @@ abstract class AuthApi {
 
 class HttpAuthApi implements AuthApi {
   HttpAuthApi({http.Client? client, String? baseUrl})
-      : _client = client ?? http.Client(),
-        baseUrl = baseUrl ??
-            const String.fromEnvironment(
-              'QTCLOUD_AUTH_BASE_URL',
-              defaultValue: 'http://localhost:8080',
-            );
+    : _client = client ?? http.Client(),
+      baseUrl =
+          baseUrl ??
+          const String.fromEnvironment(
+            'QTCLOUD_AUTH_BASE_URL',
+            defaultValue: 'http://localhost:8080',
+          );
 
   final http.Client _client;
   final String baseUrl;
@@ -107,10 +108,12 @@ class HttpAuthApi implements AuthApi {
 
   @override
   Future<List<Account>> listAccounts(String token) async {
-    final resp = await _client.get(
-      Uri.parse('$baseUrl/admin/users'),
-      headers: {'Authorization': 'Bearer $token'},
-    ).timeout(const Duration(seconds: 90));
+    final resp = await _client
+        .get(
+          Uri.parse('$baseUrl/admin/users'),
+          headers: {'Authorization': 'Bearer $token'},
+        )
+        .timeout(const Duration(seconds: 90));
     if (resp.statusCode != 200) {
       throw AuthApiException(_errorMessage(resp), resp.statusCode);
     }

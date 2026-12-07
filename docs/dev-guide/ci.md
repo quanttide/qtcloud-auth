@@ -91,6 +91,15 @@ terraform state pull | jq -r '.resources[] | select(.type=="terraform_remote_sta
 - **job 3 `build-and-deploy`**：`VITE_QTCLOUD_AUTH_BASE_URL` 取自 repo var（`https://api.quanttide.com/qtcloud-auth`）构建 → ossutil 上传（哈希资源长缓存、入口 no-cache）→ 刷 CDN
 - **证书**：`lite.auth.cloud.quanttide.com` 是三层子域，`*.quanttide.com` 泛域名不覆盖，用 acme.sh DNS-01 单域名证书（ZeroSSL ECC）；续期 reloadcmd 为 `~/.acme.sh/deploy-cdn-cert-auth-cloud-lite.sh`，续期后自动重绑 CDN。terraform 不管理证书内容
 
+## studio 站部署
+
+[.github/workflows/deploy-studio.yml](../../.github/workflows/deploy-studio.yml) 发布 `src/studio`（管理后台，Flutter Web）：
+
+- **触发**：推送 `studio/*` tag（如 `studio/v0.1.0-alpha.1`）；分支与 PR 只跑门禁（`dart format --set-exit-if-changed` + `flutter analyze` + `flutter test`），tag 才发布
+- **job `terraform`**：与 provider 共用远程状态 `qtcloud-auth/terraform.tfstate`，只 `-target` 站点资源（桶 / CDN / 私有回源 / 根路径改写 / 强制 HTTPS / DNS）
+- **job `build-and-deploy`**：`flutter build web --dart-define=QTCLOUD_AUTH_BASE_URL`（取 repo var）→ ossutil 上传（哈希资源长缓存，`index.html` / `flutter_bootstrap.js` / `manifest.json` no-cache）→ 刷 CDN
+- **证书**：`studio.auth.cloud.quanttide.com` 同为三层子域，acme.sh DNS-01 单域名证书（ZeroSSL ECC）；续期 reloadcmd 为 `~/.acme.sh/deploy-cdn-cert-auth-cloud-studio.sh`
+
 ## 发版流程
 
 ```sh
