@@ -1637,6 +1637,63 @@ func TestAdminDeleteUser(t *testing.T) {
 	}
 }
 
+func TestAdminSetUsername(t *testing.T) {
+	h := newTestHandler(t)
+	admin := NewAdminHandler(h.store, h, "admin-tok")
+
+	for _, u := range [][2]string{{"18800000001", "13800000001"}, {"takene", "13800000002"}} {
+		body := `{"username":"` + u[0] + `","password":"secret1","phone":"` + u[1] + `"}`
+		w := httptest.NewRecorder()
+		h.Register(w, httptest.NewRequest("POST", "/oauth/register", bytes.NewReader([]byte(body))))
+		if w.Code != http.StatusOK && w.Code != http.StatusCreated {
+			t.Fatalf("register %s: %d (%s)", u[0], w.Code, w.Body.String())
+		}
+	}
+
+	setUsername := func(login, username, token string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("PUT", "/admin/users/"+login+"/username",
+			bytes.NewReader([]byte(`{"username":"`+username+`"}`)))
+		req.SetPathValue("login", login)
+		if token != "" {
+			req.Header.Set("X-Admin-Token", token)
+		}
+		w := httptest.NewRecorder()
+		admin.handleSetUsername(w, req)
+		return w
+	}
+
+	if got := setUsername("18800000001", "alice", "").Code; got != http.StatusForbidden {
+		t.Errorf("no token: %d, want 403", got)
+	}
+	if got := setUsername("18800000001", "ab", "admin-tok").Code; got != http.StatusBadRequest {
+		t.Errorf("short username: %d, want 400", got)
+	}
+	if got := setUsername("18800000001", "takene", "admin-tok").Code; got != http.StatusConflict {
+		t.Errorf("taken username: %d, want 409", got)
+	}
+	if got := setUsername("nobody", "alice", "admin-tok").Code; got != http.StatusNotFound {
+		t.Errorf("unknown login: %d, want 404", got)
+	}
+	if got := setUsername("18800000001", "alice", "admin-tok").Code; got != http.StatusNoContent {
+		t.Fatalf("rename: %d, want 204", got)
+	}
+
+	renamed, _ := h.findUserByLogin("alice")
+	if renamed == nil {
+		t.Fatal("user not found by new username")
+	}
+	if renamed.Phone != "13800000001" {
+		t.Errorf("phone changed unexpectedly: %q", renamed.Phone)
+	}
+	if old, _ := h.findUserByLogin("18800000001"); old != nil {
+		t.Error("old username should no longer resolve")
+	}
+	// 手机号仍可登录（登录凭证未动）
+	if byPhone, _ := h.findUserByLogin("13800000001"); byPhone == nil || byPhone.Username != "alice" {
+		t.Errorf("phone login broken: %+v", byPhone)
+	}
+}
+
 func TestAdminListUsers(t *testing.T) {
 	h := newTestHandler(t)
 	admin := NewAdminHandler(h.store, h, "admin-tok")

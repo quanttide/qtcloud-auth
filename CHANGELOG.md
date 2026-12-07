@@ -4,6 +4,7 @@ provider 模块的变更记录见 `src/provider/CHANGELOG.md`，此处仅记录�
 
 ## Unreleased
 
+- 功能：运维端点新增 `PUT /admin/users/{login}/username`（改用户名，ID 与手机号/邮箱登录凭证不变），补 `GET /admin/users` 的配套账号维护能力
 - 修复：studio 站点标题 / PWA 名称从 `flutter create` 模板默认值改为「量潮身份云管理后台」（`studio/v0.1.0-alpha.2`）
 - 部署：`src/studio` 上站 `studio.auth.cloud.quanttide.com`（`deploy-studio.yml` + `manifests/terraform/studio.tf`：私有 OSS 桶 `qtcloud-auth-studio` + CDN 私有回源 + 根路径改写 + 强制 HTTPS + DNS CNAME；acme.sh 单域名证书），版本 `0.1.0-alpha.1`
 - 功能：新增 `GET /admin/users` 运维端点（列出全部账号，剔除口令散列）；`src/studio` 增加「系统账号」页（管理员登录 → 账号列表，含角色与创建时间）

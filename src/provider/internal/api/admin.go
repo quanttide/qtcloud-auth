@@ -37,6 +37,7 @@ func (h *AdminHandler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /admin/users", h.handleListUsers)
 	mux.HandleFunc("DELETE /admin/users/{login}", h.handleDeleteUser)
 	mux.HandleFunc("PUT /admin/users/{login}/role", h.handleSetRole)
+	mux.HandleFunc("PUT /admin/users/{login}/username", h.handleSetUsername)
 }
 
 // authorize 鉴权并返回操作者标识（管理员用户名或 "admin-token"）。
@@ -204,5 +205,67 @@ func (h *AdminHandler) handleSetRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.Info("admin set role", "actor", actor, "login", login, "role", req.Role)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// handleSetUsername PUT /admin/users/{login}/username 改用户名（body: {"username":"alice"}）。
+// 用户名/邮箱/手机号任一被其他账号占用即 409；用户 ID 不变（JWT 的 sub 与业务引用都不受影响）。
+func (h *AdminHandler) handleSetUsername(w http.ResponseWriter, r *http.Request) {
+	actor, ok := h.authorize(w, r)
+	if !ok {
+		return
+	}
+	login := r.PathValue("login")
+
+	var req struct {
+		Username string `json:"username"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
+		return
+	}
+	// 与注册同一条约束：用户名 3-64 个字符
+	if len(req.Username) < 3 || len(req.Username) > 64 {
+		http.Error(w, `{"error":"username must be 3-64 characters"}`, http.StatusBadRequest)
+		return
+	}
+
+	user, err := findUserByLoginIn(h.store, login)
+	if err != nil {
+		slog.Error("admin set username: find user", "login", login, "error", err)
+		http.Error(w, `{"error":"internal error"}`, http.StatusInternalServerError)
+		return
+	}
+	if user == nil {
+		http.Error(w, `{"error":"user not found"}`, http.StatusNotFound)
+		return
+	}
+
+	// 唯一性：新用户名不得与任何账号的用户名/邮箱/手机号冲突
+	other, err := findUserByLoginIn(h.store, req.Username)
+	if err != nil {
+		slog.Error("admin set username: conflict check", "username", req.Username, "error", err)
+		http.Error(w, `{"error":"internal error"}`, http.StatusInternalServerError)
+		return
+	}
+	if other != nil && other.ID != user.ID {
+		http.Error(w, `{"error":"username already taken"}`, http.StatusConflict)
+		return
+	}
+
+	old := user.Username
+	user.Username = req.Username
+	data, mErr := json.Marshal(user)
+	if mErr != nil {
+		slog.Error("admin set username: marshal user", "login", login, "error", mErr)
+		http.Error(w, `{"error":"internal error"}`, http.StatusInternalServerError)
+		return
+	}
+	if err := h.store.Update("auth/users", user.ID, data); err != nil {
+		slog.Error("admin set username: update user", "login", login, "error", err)
+		http.Error(w, `{"error":"internal error"}`, http.StatusInternalServerError)
+		return
+	}
+	slog.Info("admin set username", "actor", actor, "login", login, "from", old, "to", req.Username)
 	w.WriteHeader(http.StatusNoContent)
 }
