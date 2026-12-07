@@ -1637,6 +1637,49 @@ func TestAdminDeleteUser(t *testing.T) {
 	}
 }
 
+func TestAdminListUsers(t *testing.T) {
+	h := newTestHandler(t)
+	admin := NewAdminHandler(h.store, h, "admin-tok")
+
+	for _, name := range []string{"alice", "bob"} {
+		body := `{"username":"` + name + `","password":"secret1"}`
+		h.Register(httptest.NewRecorder(), httptest.NewRequest("POST", "/oauth/register", bytes.NewReader([]byte(body))))
+	}
+
+	// 无 token → 403
+	w := httptest.NewRecorder()
+	admin.handleListUsers(w, httptest.NewRequest("GET", "/admin/users", nil))
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("no token: %d, want 403", w.Code)
+	}
+
+	// 正确 token → 200，列出账号且不含口令散列
+	w = httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/admin/users", nil)
+	req.Header.Set("X-Admin-Token", "admin-tok")
+	admin.handleListUsers(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("list: %d, want 200 (%s)", w.Code, w.Body.String())
+	}
+	if strings.Contains(w.Body.String(), "password_hash") {
+		t.Error("list response must not expose password_hash")
+	}
+	var users []AdminUser
+	if err := json.Unmarshal(w.Body.Bytes(), &users); err != nil {
+		t.Fatalf("unmarshal list: %v", err)
+	}
+	if len(users) != 2 {
+		t.Fatalf("got %d users, want 2 (%+v)", len(users), users)
+	}
+	names := map[string]bool{}
+	for _, u := range users {
+		names[u.Username] = true
+	}
+	if !names["alice"] || !names["bob"] {
+		t.Errorf("unexpected users: %+v", users)
+	}
+}
+
 func TestAdminDeleteUser_JWTAdmin(t *testing.T) {
 	h := newTestHandler(t)
 	admin := NewAdminHandler(h.store, h, "") // 不配共享 token，只走 JWT 路径

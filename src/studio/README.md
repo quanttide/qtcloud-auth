@@ -8,10 +8,16 @@
 - 后端为同仓 `src/provider`（qtcloud-auth 认证服务），本客户端经 API 调用
 - 普通用户的账号/钱包前台是 `domains/quanttide-auth/apps/qtaccount`（账号中心），与本后台分工：后台管别人，前台管自己
 
+## 功能
+
+- 系统账号：管理员账号登录后列出系统里的全部账号（账号、昵称、手机号、邮箱、角色、创建时间），可从工具栏刷新
+
+数据来自 provider 的 `GET /admin/users`（需管理员角色或共享 `X-Admin-Token`）；非管理员登录会在账号页提示「需要管理员权限」。
+
 ## 开发
 
 ```bash
 flutter pub get
 flutter run -d linux --dart-define=QTCLOUD_AUTH_BASE_URL=http://localhost:8080
-flutter test
+flutter analyze && flutter test
 ```

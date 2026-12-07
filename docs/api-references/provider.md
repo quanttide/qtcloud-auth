@@ -132,3 +132,24 @@
 ```
 
 未携带 `Authorization` 头或令牌无效返回 401；旧密码错误返回 401；新密码少于 6 个字符或请求体非法返回 400。
+
+## GET /admin/users
+
+列出系统里的全部账号，供管理后台展示。按创建时间排序，响应为数组，每项只含账号与归属信息，不含口令散列：
+
+```json
+[
+  {
+    "id": "u1",
+    "username": "alice",
+    "email": "",
+    "phone": "13800000000",
+    "phone_verified": true,
+    "nickname": "张国",
+    "role_id": "admin",
+    "created_at": "2026-12-01T09:00:00Z"
+  }
+]
+```
+
+鉴权与 `/admin/users/{login}` 一致：管理员账号的 `Authorization: Bearer <access_token>`，或共享 `X-Admin-Token`。无有效凭证或令牌指向的用户不含 `admin` 权限时返回 403。

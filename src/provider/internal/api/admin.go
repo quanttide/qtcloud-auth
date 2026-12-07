@@ -34,6 +34,7 @@ func NewAdminHandler(st Storer, auth *AuthHandler, adminToken string) *AdminHand
 
 // Register 注册路由。
 func (h *AdminHandler) Register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /admin/users", h.handleListUsers)
 	mux.HandleFunc("DELETE /admin/users/{login}", h.handleDeleteUser)
 	mux.HandleFunc("PUT /admin/users/{login}/role", h.handleSetRole)
 }
@@ -78,6 +79,51 @@ func (h *AdminHandler) hasAdminPermission(user *model.User) bool {
 		}
 	}
 	return false
+}
+
+// AdminUser 列表视图：剔除口令散列，只留账号与归属信息。
+type AdminUser struct {
+	ID            string `json:"id"`
+	Username      string `json:"username"`
+	Email         string `json:"email"`
+	Phone         string `json:"phone"`
+	PhoneVerified bool   `json:"phone_verified"`
+	Nickname      string `json:"nickname"`
+	RoleID        string `json:"role_id"`
+	CreatedAt     string `json:"created_at"`
+}
+
+// handleListUsers GET /admin/users 列出全部账号（按创建时间排序，不含口令散列）。
+func (h *AdminHandler) handleListUsers(w http.ResponseWriter, r *http.Request) {
+	if _, ok := h.authorize(w, r); !ok {
+		return
+	}
+	data, err := h.store.List("auth/users")
+	if err != nil {
+		slog.Error("admin list users", "error", err)
+		http.Error(w, `{"error":"internal error"}`, http.StatusInternalServerError)
+		return
+	}
+	var users []model.User
+	if err := json.Unmarshal(data, &users); err != nil {
+		slog.Error("admin list users: unmarshal", "error", err)
+		http.Error(w, `{"error":"internal error"}`, http.StatusInternalServerError)
+		return
+	}
+	views := make([]AdminUser, 0, len(users))
+	for _, u := range users {
+		views = append(views, AdminUser{
+			ID:            u.ID,
+			Username:      u.Username,
+			Email:         u.Email,
+			Phone:         u.Phone,
+			PhoneVerified: u.PhoneVerified,
+			Nickname:      u.Nickname,
+			RoleID:        u.RoleID,
+			CreatedAt:     u.CreatedAt,
+		})
+	}
+	WriteJSON(w, views, http.StatusOK)
 }
 
 // handleDeleteUser 按 用户名/邮箱/手机号 删除用户。
