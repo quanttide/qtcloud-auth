@@ -1,11 +1,11 @@
 {
-    "name": "qtcloud_auth_studio",
-    "short_name": "qtcloud_auth_studio",
+    "name": "量潮身份云管理后台",
+    "short_name": "量潮身份云后台",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F1F5F9",
+    "theme_color": "#4F46E5",
+    "description": "量潮身份云管理后台：查看系统账号",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
