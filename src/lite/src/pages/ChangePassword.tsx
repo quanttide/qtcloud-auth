@@ -2,10 +2,9 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ROUTE_PATHS } from '../routes'
-import { authClient } from '../services/auth'
+import { authClient, AuthError } from '../services/auth'
 
 function ChangePassword() {
-  const [api] = useState(() => (authClient.hasToken() ? authClient : null))
   const [oldPassword, setOldPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -23,17 +22,14 @@ function ChangePassword() {
       setError('两次输入的新密码不一致')
       return
     }
-    if (!api) {
-      setError('未登录')
-      return
-    }
     setLoading(true)
     setError(null)
     try {
-      await api.changePassword(oldPassword, newPassword)
+      await authClient.changePassword(oldPassword, newPassword)
       setSucceeded(true)
-    } catch {
-      setError('修改失败，请检查原密码是否正确')
+    } catch (err) {
+      // 无 token 时包直接抛 401「未登录」，不必先判 hasToken()
+      setError(err instanceof AuthError && err.status === 401 ? '未登录' : '修改失败，请检查原密码是否正确')
     } finally {
       setLoading(false)
     }

@@ -2,33 +2,30 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ROUTE_PATHS } from '../routes'
-import { authClient, type UserInfo } from '../services/auth'
+import { authClient, AuthError, type UserInfo } from '../services/auth'
 
 function Account() {
-  const [api] = useState(() => (authClient.hasToken() ? authClient : null))
   const [info, setInfo] = useState<UserInfo | null>(null)
-  const [error, setError] = useState<string | null>(api ? null : '未登录')
-  const [loading, setLoading] = useState(api !== null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
   const [draft, setDraft] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  // 状态只在 promise 回调里更新：effect 体内同步 setState 会触发级联渲染
+  // 状态只在 promise 回调里更新：effect 体内同步 setState 会触发级联渲染。
+  // 无 token 时包直接抛 401「未登录」，这里不必先判 hasToken()
   const load = useCallback((): Promise<void> => {
-    if (!api) {
-      return Promise.resolve()
-    }
-    return api.fetchUserInfo().then(
+    return authClient.fetchUserInfo().then(
       (next) => {
         setInfo(next)
         setError(null)
         setLoading(false)
       },
-      () => {
-        setError('加载账号信息失败，请稍后重试')
+      (err) => {
+        setError(err instanceof AuthError && err.status === 401 ? '未登录' : '加载账号信息失败，请稍后重试')
         setLoading(false)
       },
     )
-  }, [api])
+  }, [])
 
   useEffect(() => {
     void load()
@@ -37,11 +34,11 @@ function Account() {
   const saveNickname = async () => {
     const nickname = (draft ?? '').trim()
     setDraft(null)
-    if (!api || nickname === '' || nickname === info?.nickname) {
+    if (nickname === '' || nickname === info?.nickname) {
       return
     }
     try {
-      await api.updateNickname(nickname)
+      await authClient.updateNickname(nickname)
       setNotice('昵称已更新')
       await load()
     } catch {

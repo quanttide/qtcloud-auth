@@ -1,6 +1,7 @@
 // 登录页：qtcloud-auth 账号登录（量潮账号统一入口）。
 // 登录成功后回调 onSuccess（由 App 的登录闸门切换主界面）。
-// 唤醒重试在 quanttide-auth 包内（502/503/504 自动重试 3 次 × 3 秒），页面只处理最终结果。
+// 唤醒重试在 quanttide-auth 包内（502/503/504 自动重试 3 次 × 3 秒），
+// 页面通过 onRetry 拿到进度显示「第 n/N 次」，不各写重试循环。
 import { useState, type FormEvent } from 'react'
 import { AuthError, authClient } from '../services/auth'
 
@@ -12,16 +13,22 @@ function Login({ onSuccess }: LoginProps) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [hint, setHint] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setLoading(true)
+    setHint(null)
     setError(null)
     try {
-      await authClient.login(username.trim(), password)
+      await authClient.login(username.trim(), password, {
+        onRetry: ({ attempt, retries }) =>
+          setHint(`认证服务正在唤醒（首次访问约 1 分钟），第 ${attempt}/${retries} 次重试…`),
+      })
       onSuccess()
     } catch (err) {
+      setHint(null)
       if (err instanceof AuthError && err.waking) {
         setError('认证服务正在唤醒（首次访问约 1 分钟），请稍后重试')
       } else {
@@ -54,6 +61,7 @@ function Login({ onSuccess }: LoginProps) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+          {hint && <p className="liteHint">{hint}</p>}
           {error && <p className="liteError">{error}</p>}
           <button className="primaryButton" type="submit" disabled={loading}>
             {loading ? '登录中…' : '登录'}
