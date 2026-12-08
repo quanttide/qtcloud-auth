@@ -213,11 +213,12 @@ func TestAuthMiddleware_RejectsRevokedExpiredAndGarbage(t *testing.T) {
 	plain, hash, prefix, _ := newPersonalToken()
 
 	cases := []struct {
-		name  string
-		token model.PersonalToken
+		name    string
+		token   model.PersonalToken
+		wantErr string
 	}{
-		{"已撤销", model.PersonalToken{ID: "p1", UserID: "u1", Prefix: prefix, Hash: hash, CreatedAt: now, RevokedAt: &now}},
-		{"已过期", model.PersonalToken{ID: "p1", UserID: "u1", Prefix: prefix, Hash: hash, CreatedAt: now, ExpiresAt: &past}},
+		{"已撤销", model.PersonalToken{ID: "p1", UserID: "u1", Prefix: prefix, Hash: hash, CreatedAt: now, RevokedAt: &now}, "token_revoked"},
+		{"已过期", model.PersonalToken{ID: "p1", UserID: "u1", Prefix: prefix, Hash: hash, CreatedAt: now, ExpiresAt: &past}, "token_expired"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -230,6 +231,15 @@ func TestAuthMiddleware_RejectsRevokedExpiredAndGarbage(t *testing.T) {
 			handler.ServeHTTP(rec, req)
 			if rec.Code != http.StatusUnauthorized {
 				t.Fatalf("status = %d, want 401", rec.Code)
+			}
+			var body struct {
+				Error string `json:"error"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatal(err)
+			}
+			if body.Error != tc.wantErr {
+				t.Fatalf("error = %q, want %q: %s", body.Error, tc.wantErr, rec.Body.String())
 			}
 		})
 	}
@@ -244,5 +254,61 @@ func TestAuthMiddleware_RejectsRevokedExpiredAndGarbage(t *testing.T) {
 		if rec.Code != http.StatusUnauthorized {
 			t.Fatalf("status = %d, want 401", rec.Code)
 		}
+		var body struct {
+			Error string `json:"error"`
+		}
+		_ = json.Unmarshal(rec.Body.Bytes(), &body)
+		if body.Error != "invalid_token" {
+			t.Fatalf("error = %q, want invalid_token", body.Error)
+		}
+	})
+
+	t.Run("随机串不是 PAT 也不是 JWT", func(t *testing.T) {
+		h, _ := testHandlerWithStorer(t)
+		handler := h.AuthMiddleware(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+		req := httptest.NewRequest(http.MethodGet, "/userinfo", nil)
+		req.Header.Set("Authorization", "Bearer whatever")
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("status = %d, want 401", rec.Code)
+		}
 	})
 }
+
+// 有效期：不传或 0 = 不过期；超过 3650 天直接拒（AddDate 能吃天文数字，掩盖单位写错）
+func TestCreateToken_ExpiryBounds(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+		code int
+		want *bool // nil = 不关心；false = 期望不过期
+	}{
+		{name: "不传天数即不过期", body: `{"name":"甲"}`, code: http.StatusCreated, want: boolPtr(false)},
+		{name: "0 天即不过期", body: `{"name":"甲","expires_in_days":0}`, code: http.StatusCreated, want: boolPtr(false)},
+		{name: "3650 天允许", body: `{"name":"甲","expires_in_days":3650}`, code: http.StatusCreated},
+		{name: "3651 天拒绝", body: `{"name":"甲","expires_in_days":3651}`, code: http.StatusBadRequest},
+		{name: "负数拒绝", body: `{"name":"甲","expires_in_days":-1}`, code: http.StatusBadRequest},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			h, _ := testHandlerWithStorer(t)
+			rec := httptest.NewRecorder()
+			h.CreateToken(rec, withUser(httptest.NewRequest(http.MethodPost, "/tokens", strings.NewReader(tc.body)), "u1"))
+			if rec.Code != tc.code {
+				t.Fatalf("status = %d, want %d: %s", rec.Code, tc.code, rec.Body.String())
+			}
+			if tc.want != nil {
+				var resp tokenResponse
+				if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+					t.Fatal(err)
+				}
+				if (resp.ExpiresAt != nil) != *tc.want {
+					t.Fatalf("expires_at = %v, want 无过期时间", resp.ExpiresAt)
+				}
+			}
+		})
+	}
+}
+
+func boolPtr(v bool) *bool { return &v }

@@ -28,6 +28,9 @@ const (
 	patPrefix = "qtpat_"
 	// patNameMaxLen 令牌名长度上限（仅用于辨认，不做语义校验）。
 	patNameMaxLen = 64
+	// patMaxExpiresInDays 有效期上限（10 年）：0 表示不过期，超过上限直接拒——
+	// time.AddDate 能接受天文数字，但那种值没有意义，只会掩盖调用方写错单位。
+	patMaxExpiresInDays = 3650
 )
 
 // createTokenRequest 创建令牌的请求体。
@@ -80,6 +83,10 @@ func (h *AuthHandler) CreateToken(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.ExpiresInDays < 0 {
 		WriteOAuthError(w, "invalid_request", "expires_in_days 不能为负", http.StatusBadRequest)
+		return
+	}
+	if req.ExpiresInDays > patMaxExpiresInDays {
+		WriteOAuthError(w, "invalid_request", "expires_in_days 最多 3650 天（不传或 0 表示不过期）", http.StatusBadRequest)
 		return
 	}
 
@@ -187,28 +194,65 @@ func (h *AuthHandler) RevokeToken(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// verifyPersonalToken 校验 PAT 明文：命中未撤销、未过期的一条则返回其持有者 user_id。
-func (h *AuthHandler) verifyPersonalToken(plain string) (string, bool) {
+// tokenStatus 是 PAT 校验的结论：调用方据此区分「无效」「已撤销」「已过期」。
+type tokenStatus int
+
+const (
+	tokenInvalid tokenStatus = iota // 不存在 / 格式不对 / 哈希不匹配
+	tokenRevoked
+	tokenExpired
+	tokenOK
+)
+
+// PersonalTokenLookup 由支持按哈希直查的存储实现（store.Store）；未实现时退化为列表扫描。
+type PersonalTokenLookup interface {
+	FindPersonalToken(hash string) ([]byte, error)
+}
+
+// verifyPersonalToken 校验 PAT 明文：命中未撤销、未过期的一条则返回持有者 user_id 与 tokenOK。
+// 撤销/过期要分开报，前端与 MCP Server 才能给出不同提示（「已撤销，请重新创建」vs「无效」）。
+func (h *AuthHandler) verifyPersonalToken(plain string) (string, tokenStatus) {
 	if len(plain) <= len(patPrefix) || plain[:len(patPrefix)] != patPrefix {
-		return "", false
+		return "", tokenInvalid
 	}
 	hash := hashCode(plain)
-	tokens, err := h.listPersonalTokens()
-	if err != nil {
-		return "", false
-	}
 	now := time.Now()
-	for _, t := range tokens {
-		if t.Hash != hash {
-			continue
+
+	var pt model.PersonalToken
+	if lk, ok := h.store.(PersonalTokenLookup); ok {
+		data, err := lk.FindPersonalToken(hash)
+		if err != nil {
+			return "", tokenInvalid
 		}
-		if t.Revoked() || t.Expired(now) {
-			return "", false
+		if err := json.Unmarshal(data, &pt); err != nil {
+			return "", tokenInvalid
 		}
-		h.touchToken(t, now)
-		return t.UserID, true
+	} else {
+		// 退化路径：存储没实现哈希直查（如测试替身），退回列表扫描
+		tokens, err := h.listPersonalTokens()
+		if err != nil {
+			return "", tokenInvalid
+		}
+		found := false
+		for _, t := range tokens {
+			if t.Hash == hash {
+				pt, found = t, true
+				break
+			}
+		}
+		if !found {
+			return "", tokenInvalid
+		}
 	}
-	return "", false
+
+	switch {
+	case pt.Revoked():
+		return "", tokenRevoked
+	case pt.Expired(now):
+		return "", tokenExpired
+	}
+	h.touchToken(pt, now)
+	return pt.UserID, tokenOK
 }
 
 // touchToken 记录最近使用时间；失败不影响鉴权（只是统计信息）。

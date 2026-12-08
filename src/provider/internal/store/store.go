@@ -208,3 +208,13 @@ func (s *Store) Delete(collection string, id string) error {
 		return fmt.Errorf("store: unknown collection %q", collection)
 	}
 }
+
+// FindPersonalToken 按哈希直查单条令牌（哈希列有唯一索引：一次索引查询，不拉全表）。
+// 不存在返回 gorm.ErrRecordNotFound。
+func (s *Store) FindPersonalToken(hash string) ([]byte, error) {
+	var pt model.PersonalToken
+	if err := s.db.First(&pt, "hash = ?", hash).Error; err != nil {
+		return nil, err
+	}
+	return json.Marshal(pt)
+}

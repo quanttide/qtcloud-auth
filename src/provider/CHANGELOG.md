@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.5 (2026-12-08)
+
+- 令牌校验失败分三种错误码：`invalid_token`（不存在/格式不对）、`token_revoked`（已撤销）、`token_expired`（已过期），HTTP 一律 401——调用方据此给不同提示，不必再靠猜
+- `hash` 列建唯一索引，校验改为按哈希直查单条（`Store.FindPersonalToken`），不再每请求拉全表；存储未实现直查时退回列表扫描（测试替身走这条）
+- `expires_in_days` 加上限 3650 天：不传或 0 仍表示不过期，超过上限返回 400（`time.AddDate` 会接受天文数字，掩盖单位写错）
+- README 补令牌有效期与错误码口径
+
 ## 0.1.0-beta.4 (2026-12-08)
 
 - 新增长期访问令牌（PAT）：`POST /tokens` 创建（明文只返回一次，库里只存 sha256 哈希与前缀）、`GET /tokens` 列出本人令牌（不含明文与哈希）、`DELETE /tokens/{id}` 撤销（即时生效、幂等、不区分不存在与非本人）

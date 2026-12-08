@@ -52,10 +52,22 @@ func (h *AuthHandler) AuthMiddleware(next http.Handler) http.Handler {
 
 		claims, err := h.parseToken(tokenStr)
 		if err != nil {
-			// 不是登录态 JWT，再按长期令牌（PAT）校验：连接器/Agent 持有的是这种
-			if userID, ok := h.verifyPersonalToken(tokenStr); ok {
+			// 不是登录态 JWT，再按长期令牌（PAT）校验：连接器/Agent 持有的是这种。
+			// 三种结论给三个稳定错误码（HTTP 一律 401），调用方据此区分提示：
+			//   invalid_token  不存在/格式不对（也含网页 JWT 无效）
+			//   token_revoked  已撤销——让用户重新创建，而不是怀疑密码
+			//   token_expired  已过期——同上
+			userID, status := h.verifyPersonalToken(tokenStr)
+			switch status {
+			case tokenOK:
 				claims = jwt.MapClaims{"sub": userID, "scope": "pat"}
-			} else {
+			case tokenRevoked:
+				WriteOAuthError(w, "token_revoked", "令牌已撤销，请重新创建", http.StatusUnauthorized)
+				return
+			case tokenExpired:
+				WriteOAuthError(w, "token_expired", "令牌已过期，请重新创建", http.StatusUnauthorized)
+				return
+			default:
 				WriteOAuthError(w, "invalid_token", "invalid or expired token", http.StatusUnauthorized)
 				return
 			}

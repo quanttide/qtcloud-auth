@@ -202,6 +202,34 @@ func TestPersonalTokenCRUD(t *testing.T) {
 	}
 }
 
+// 按哈希直查：唯一索引命中一条；不存在的哈希返回 ErrRecordNotFound（不拉全表）。
+func TestFindPersonalTokenByHash(t *testing.T) {
+	s := newTestStore(t)
+	for _, h := range []string{"hash-a", "hash-b"} {
+		pt := model.PersonalToken{UserID: "u1", Name: h, Prefix: "qtpat_AAA", Hash: h, CreatedAt: time.Now()}
+		data, _ := json.Marshal(pt)
+		if _, err := s.Create(ColTokens, data); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got, err := s.FindPersonalToken("hash-b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var read model.PersonalToken
+	if err := json.Unmarshal(got, &read); err != nil {
+		t.Fatal(err)
+	}
+	if read.Hash != "hash-b" || read.Name != "hash-b" {
+		t.Fatalf("查错条: %+v", read)
+	}
+
+	if _, err := s.FindPersonalToken("hash-none"); err == nil {
+		t.Fatal("不存在的哈希应当报错")
+	}
+}
+
 // Role 的 []string Permissions 经 serializer:json 序列化后必须可读回。
 func TestRolePermissions(t *testing.T) {
 	s := newTestStore(t)
