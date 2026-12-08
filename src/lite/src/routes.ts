@@ -2,4 +2,5 @@
 export const ROUTE_PATHS = {
   account: '/',
   changePassword: '/password',
+  tokens: '/tokens',
 } as const

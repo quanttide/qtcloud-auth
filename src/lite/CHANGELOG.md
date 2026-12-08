@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### 新增
+
+- 访问令牌页（`/tokens`）：给浏览器之外的客户端（连接器、Agent、CI）建令牌、看列表、撤销。明文只在创建成功那一屏出现一次（服务端只存哈希），列表给前缀/状态/到期/最近使用；创建与撤销走 `quanttide-auth@0.1.0-alpha.7` 的 `createToken`/`listTokens`/`revokeToken`
+- 账号页加入口「访问令牌」
+
+### 待办
+
+- 上线前需在系统级网关（quanttide-platform 的 `scripts/api-gateway/deploy.sh`）补三条路由：`POST /qtcloud-auth/tokens`、`GET /qtcloud-auth/tokens`、`DELETE /qtcloud-auth/tokens/{id}`，否则线上 404
+
 ## [0.1.0-beta.4] - 2026-12-08
 
 ### 变更

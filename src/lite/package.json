@@ -11,7 +11,7 @@
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
-    "quanttide-auth": "^0.1.0-alpha.6",
+    "quanttide-auth": "^0.1.0-alpha.7",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "react-quanttide-auth": "^0.1.0-alpha.2",

@@ -96,6 +96,9 @@ function Account() {
           <span className="rowValue">{value(info?.email ?? '', '未绑定')}</span>
         </div>
       </section>
+      <Link className="accountLink" to={ROUTE_PATHS.tokens}>
+        访问令牌
+      </Link>
       <Link className="accountLink" to={ROUTE_PATHS.changePassword}>
         修改密码
       </Link>

@@ -4,6 +4,7 @@ import AppBar from './components/AppBar'
 import Account from './pages/Account'
 import ChangePassword from './pages/ChangePassword'
 import Login from './pages/Login'
+import Tokens from './pages/Tokens'
 import { ROUTE_PATHS } from './routes'
 import './App.css'
 
@@ -16,6 +17,7 @@ export function AppRoutes() {
         <Routes>
           <Route path={ROUTE_PATHS.account} element={<Account />} />
           <Route path={ROUTE_PATHS.changePassword} element={<ChangePassword />} />
+          <Route path={ROUTE_PATHS.tokens} element={<Tokens />} />
           <Route path="*" element={<Navigate to={ROUTE_PATHS.account} replace />} />
         </Routes>
       </div>
