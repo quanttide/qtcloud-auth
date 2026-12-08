@@ -1694,6 +1694,61 @@ func TestAdminSetUsername(t *testing.T) {
 	}
 }
 
+func TestAdminSetEmail(t *testing.T) {
+	h := newTestHandler(t)
+	admin := NewAdminHandler(h.store, h, "admin-tok")
+
+	for _, body := range []string{
+		`{"username":"target","password":"secret1"}`,
+		`{"username":"other","password":"secret1","email":"taken@quanttide.com"}`,
+	} {
+		w := httptest.NewRecorder()
+		h.Register(w, httptest.NewRequest("POST", "/oauth/register", bytes.NewReader([]byte(body))))
+		if w.Code != http.StatusOK {
+			t.Fatalf("register %s: %d (%s)", body, w.Code, w.Body.String())
+		}
+	}
+
+	setEmail := func(login, email, token string) int {
+		req := httptest.NewRequest("PUT", "/admin/users/"+login+"/email",
+			bytes.NewReader([]byte(`{"email":"`+email+`"}`)))
+		req.SetPathValue("login", login)
+		if token != "" {
+			req.Header.Set("X-Admin-Token", token)
+		}
+		w := httptest.NewRecorder()
+		admin.handleSetEmail(w, req)
+		return w.Code
+	}
+
+	if got := setEmail("target", "target@quanttide.com", ""); got != http.StatusForbidden {
+		t.Errorf("no token: %d, want 403", got)
+	}
+	if got := setEmail("target", "not-an-email", "admin-tok"); got != http.StatusBadRequest {
+		t.Errorf("bad email: %d, want 400", got)
+	}
+	if got := setEmail("target", "taken@quanttide.com", "admin-tok"); got != http.StatusConflict {
+		t.Errorf("taken email: %d, want 409", got)
+	}
+	if got := setEmail("nobody", "x@quanttide.com", "admin-tok"); got != http.StatusNotFound {
+		t.Errorf("unknown login: %d, want 404", got)
+	}
+	if got := setEmail("target", "target@quanttide.com", "admin-tok"); got != http.StatusNoContent {
+		t.Fatalf("set email: %d, want 204", got)
+	}
+
+	if byEmail, _ := h.findUserByLogin("target@quanttide.com"); byEmail == nil || byEmail.Username != "target" {
+		t.Errorf("login by new email broken: %+v", byEmail)
+	}
+	// 清空邮箱
+	if got := setEmail("target", "", "admin-tok"); got != http.StatusNoContent {
+		t.Errorf("clear email: %d, want 204", got)
+	}
+	if cleared, _ := h.findUserByLogin("target"); cleared == nil || cleared.Email != "" {
+		t.Errorf("email not cleared: %+v", cleared)
+	}
+}
+
 func TestAdminListUsers(t *testing.T) {
 	h := newTestHandler(t)
 	admin := NewAdminHandler(h.store, h, "admin-tok")
