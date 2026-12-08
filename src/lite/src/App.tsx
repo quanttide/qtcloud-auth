@@ -1,22 +1,17 @@
-import { useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider, useAuth } from 'react-quanttide-auth'
 import AppBar from './components/AppBar'
 import Account from './pages/Account'
 import ChangePassword from './pages/ChangePassword'
 import Login from './pages/Login'
 import { ROUTE_PATHS } from './routes'
-import { authClient } from './services/auth'
 import './App.css'
 
-interface ShellProps {
-  onLogout: () => void
-}
-
 // 登录后外壳：顶部 AppBar + 账号信息 / 修改密码两页；路由表单独导出便于测试
-export function AppRoutes({ onLogout }: ShellProps) {
+export function AppRoutes() {
   return (
     <>
-      <AppBar onLogout={onLogout} />
+      <AppBar />
       <div className="liteMain">
         <Routes>
           <Route path={ROUTE_PATHS.account} element={<Account />} />
@@ -28,25 +23,28 @@ export function AppRoutes({ onLogout }: ShellProps) {
   )
 }
 
-// 登录闸门：本地有 token 进账号页，否则进登录页；登出回登录页
-function App() {
-  const [token, setToken] = useState(() => authClient.token())
+// 登录闸门：本地有 token 进账号页，否则进登录页（登录态由 react-quanttide-auth 统一管理）
+function Shell() {
+  const { token } = useAuth()
 
   if (!token) {
-    return <Login onSuccess={() => setToken(authClient.token())} />
-  }
-
-  const logout = () => {
-    authClient.logout()
-    setToken(null)
+    return <Login />
   }
 
   return (
     <BrowserRouter>
       <div className="liteApp">
-        <AppRoutes onLogout={logout} />
+        <AppRoutes />
       </div>
     </BrowserRouter>
+  )
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <Shell />
+    </AuthProvider>
   )
 }
 

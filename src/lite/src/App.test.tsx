@@ -41,7 +41,7 @@ describe('登录闸门', () => {
   })
 
   it('已登录渲染账号信息页', async () => {
-    localStorage.setItem('qtcloud_account_jwt', 'fake-token')
+    localStorage.setItem('quanttide-auth-jwt', 'fake-token')
     stubFetch()
     render(<App />)
     expect(await screen.findByText('量潮同学')).toBeInTheDocument()
@@ -51,7 +51,7 @@ describe('登录闸门', () => {
   })
 
   it('未知路径回账号信息页', async () => {
-    localStorage.setItem('qtcloud_account_jwt', 'fake-token')
+    localStorage.setItem('quanttide-auth-jwt', 'fake-token')
     stubFetch()
     window.history.pushState({}, '', '/whatever')
     render(<App />)
@@ -104,7 +104,7 @@ describe('冷启动唤醒', () => {
 
 describe('修改密码页', () => {
   async function openChangePassword() {
-    localStorage.setItem('qtcloud_account_jwt', 'fake-token')
+    localStorage.setItem('quanttide-auth-jwt', 'fake-token')
     stubFetch()
     window.history.pushState({}, '', '/password')
     render(<App />)

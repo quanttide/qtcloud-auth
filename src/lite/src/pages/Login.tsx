@@ -1,15 +1,12 @@
 // 登录页：qtcloud-auth 账号登录（量潮账号统一入口）。
-// 登录成功后回调 onSuccess（由 App 的登录闸门切换主界面）。
+// 登录态由 react-quanttide-auth 管理：login 成功即进登录态，App 的闸门自动切换主界面。
 // 唤醒重试在 quanttide-auth 包内（502/503/504 自动重试 3 次 × 3 秒），
 // 页面通过 onRetry 拿到进度显示「第 n/N 次」，不各写重试循环。
 import { useState, type FormEvent } from 'react'
-import { AuthError, WAKING_HINT, authClient } from '../services/auth'
+import { AuthError, WAKING_HINT, useAuth } from 'react-quanttide-auth'
 
-interface LoginProps {
-  onSuccess: () => void
-}
-
-function Login({ onSuccess }: LoginProps) {
+function Login() {
+  const { login } = useAuth()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -22,11 +19,10 @@ function Login({ onSuccess }: LoginProps) {
     setHint(null)
     setError(null)
     try {
-      await authClient.login(username.trim(), password, {
+      await login(username.trim(), password, {
         // 唤醒提示口径由包提供（hint 已含「第 n/N 次」），页面不自写文案
         onRetry: ({ hint }) => setHint(hint),
       })
-      onSuccess()
     } catch (err) {
       setHint(null)
       if (err instanceof AuthError && err.waking) {

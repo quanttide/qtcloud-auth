@@ -2,7 +2,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ROUTE_PATHS } from '../routes'
-import { authClient, AuthError } from '../services/auth'
+import { AuthError } from 'react-quanttide-auth'
+import { authClient } from '../services/auth'
 
 function ChangePassword() {
   const [oldPassword, setOldPassword] = useState('')

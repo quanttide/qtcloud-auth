@@ -1,35 +1,17 @@
 // 账号信息页：查看用户名/昵称/手机号/邮箱 + 编辑昵称 + 修改密码入口。
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from 'react-quanttide-auth'
 import { ROUTE_PATHS } from '../routes'
-import { authClient, AuthError, type UserInfo } from '../services/auth'
+import { authClient } from '../services/auth'
 
 function Account() {
-  const [info, setInfo] = useState<UserInfo | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  // 账号信息与登录态来自 react-quanttide-auth（装载时已拉取，401 自动退登录态）
+  const { info, infoError, reload } = useAuth()
   const [draft, setDraft] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-
-  // 状态只在 promise 回调里更新：effect 体内同步 setState 会触发级联渲染。
-  // 无 token 时包直接抛 401「未登录」，这里不必先判 hasToken()
-  const load = useCallback((): Promise<void> => {
-    return authClient.fetchUserInfo().then(
-      (next) => {
-        setInfo(next)
-        setError(null)
-        setLoading(false)
-      },
-      (err) => {
-        setError(err instanceof AuthError && err.status === 401 ? '未登录' : '加载账号信息失败，请稍后重试')
-        setLoading(false)
-      },
-    )
-  }, [])
-
-  useEffect(() => {
-    void load()
-  }, [load])
+  // 还没拉到信息也没报错 = 加载中
+  const loading = info === null && infoError === null
 
   const saveNickname = async () => {
     const nickname = (draft ?? '').trim()
@@ -40,7 +22,7 @@ function Account() {
     try {
       await authClient.updateNickname(nickname)
       setNotice('昵称已更新')
-      await load()
+      await reload()
     } catch {
       setNotice('昵称更新失败，请稍后重试')
     }
@@ -50,18 +32,11 @@ function Account() {
     return <p className="liteHint">加载中…</p>
   }
 
-  if (error) {
+  if (infoError) {
     return (
       <main>
-        <p className="liteError">{error}</p>
-        <button
-          type="button"
-          className="primaryButton"
-          onClick={() => {
-            setLoading(true)
-            void load()
-          }}
-        >
+        <p className="liteError">{infoError}</p>
+        <button type="button" className="primaryButton" onClick={() => void reload()}>
           重试
         </button>
       </main>

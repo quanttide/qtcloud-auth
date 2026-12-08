@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### 变更
+
+- 登录态改用 `react-quanttide-auth@0.1.0-alpha.1`（`AuthProvider` + `useAuth`）：App 的登录闸门、AppBar 退出、Login 的 `login`、Account 的账号信息与重试全部走同一份登录态，页面不再各自持有 token 与 `fetchUserInfo`；`services/auth.ts` 只剩改昵称/改密码要用的客户端实例
+- 核心包升 `quanttide-auth@0.1.0-alpha.5`：token 存储键统一为 `quanttide-auth-jwt`
+
 ## [0.1.0-beta.3] - 2026-12-08
 
 ### 变更
