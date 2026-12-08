@@ -4,6 +4,7 @@ provider 模块的变更记录见 `src/provider/CHANGELOG.md`，此处仅记录�
 
 ## Unreleased
 
+- 修复：studio 登录遇网关 5xx（RDS 冷启动）自动重试，不再当登录失败（`studio/v0.1.0-alpha.3`）
 - 功能：运维端点新增 `PUT /admin/users/{login}/email`（改邮箱，邮箱作为登录凭证随之切换）
 - 功能：运维端点新增 `PUT /admin/users/{login}/username`（改用户名，ID 与手机号/邮箱登录凭证不变），补 `GET /admin/users` 的配套账号维护能力
 - 修复：studio 站点标题 / PWA 名称从 `flutter create` 模板默认值改为「量潮身份云管理后台」（`studio/v0.1.0-alpha.2`）

@@ -27,16 +27,17 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
+  /// 唤醒重试：网关 5xx 多半是数据库冷启动，隔 3 秒再试，最多 3 次。
+  static const _maxAttempts = 3;
+  static const _retryDelay = Duration(seconds: 3);
+
   Future<void> _submit() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final token = await widget.api.login(
-        username: _username.text.trim(),
-        password: _password.text,
-      );
+      final token = await _loginWithWakeRetry();
       widget.onLoggedIn(token);
     } on AuthApiException catch (e) {
       setState(() => _error = e.message);
@@ -45,6 +46,27 @@ class _LoginPageState extends State<LoginPage> {
     } finally {
       if (mounted) {
         setState(() => _loading = false);
+      }
+    }
+  }
+
+  Future<String> _loginWithWakeRetry() async {
+    var attemptsLeft = _maxAttempts;
+    while (true) {
+      try {
+        return await widget.api.login(
+          username: _username.text.trim(),
+          password: _password.text,
+        );
+      } on AuthApiException catch (e) {
+        attemptsLeft--;
+        if (!e.waking || attemptsLeft == 0) {
+          rethrow;
+        }
+        if (mounted) {
+          setState(() => _error = '认证服务正在唤醒（首次访问约 1 分钟），正在重试…');
+        }
+        await Future<void>.delayed(_retryDelay);
       }
     }
   }

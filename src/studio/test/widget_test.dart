@@ -7,17 +7,29 @@ import 'package:qtcloud_auth_studio/api.dart';
 import 'package:qtcloud_auth_studio/main.dart';
 
 class _FakeAuthApi implements AuthApi {
-  _FakeAuthApi({this.accounts = const [], this.failWith});
+  _FakeAuthApi({
+    this.accounts = const [],
+    this.failWith,
+    this.failLoginTimes = 0,
+  });
 
   final List<Account> accounts;
   final AuthApiException? failWith;
+
+  /// 前 N 次登录抛 5xx，用于模拟冷启动唤醒。
+  final int failLoginTimes;
   int listCalls = 0;
+  int loginCalls = 0;
 
   @override
   Future<String> login({
     required String username,
     required String password,
   }) async {
+    loginCalls++;
+    if (loginCalls <= failLoginTimes) {
+      throw const AuthApiException('认证服务正在唤醒（首次访问约 1 分钟），正在重试…', 504);
+    }
     return 'fake-token';
   }
 
@@ -76,5 +88,30 @@ void main() {
 
     expect(find.text('需要管理员权限'), findsOneWidget);
     expect(find.text('重试'), findsOneWidget);
+  });
+
+  testWidgets('登录遇 5xx（冷启动）会自动重试并最终进入', (WidgetTester tester) async {
+    final api = _FakeAuthApi(
+      accounts: [_account('admin', roleId: 'admin')],
+      failLoginTimes: 2,
+    );
+    await tester.pumpWidget(MainApp(api: api));
+
+    await tester.enterText(find.byType(TextField).first, 'admin');
+    await tester.enterText(find.byType(TextField).last, 'secret');
+    await tester.tap(find.text('登录'));
+    await tester.pump();
+
+    expect(api.loginCalls, 1);
+    expect(find.textContaining('正在唤醒'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 3));
+    expect(api.loginCalls, 2);
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(api.loginCalls, 3);
+    expect(find.text('系统账号（1）'), findsOneWidget);
   });
 }
