@@ -34,6 +34,12 @@
 | POST | `/oauth/token` | 统一认证入口（密码/短信/刷新令牌） |
 | POST | `/oauth/sms/send` | 发送手机验证码 |
 | GET  | `/userinfo` | 获取当前用户信息（OIDC 标准） |
+| POST | `/oauth/register` | 注册账号（用户名 3—64 位、密码至少 6 位），成功即返回令牌 |
+| POST | `/oauth/password/change` | 改密码（需登录态） |
+| POST | `/userinfo` | 更新当前用户昵称（需登录态） |
+| POST | `/tokens` | 创建长期访问令牌（需登录态），明文只返回一次 |
+| GET  | `/tokens` | 列出本人长期访问令牌（不含明文与哈希） |
+| DELETE | `/tokens/{id}` | 撤销本人长期访问令牌（即时生效） |
 
 ### `/oauth/token` — 统一认证
 
@@ -83,6 +89,23 @@
 ```
 
 不暴露 `password_hash` 等敏感字段。
+
+### `/tokens` — 长期访问令牌（PAT）
+
+浏览器之外的客户端用它：连接器、Agent、CI。网页登录态的 JWT 只有几分钟、撤不掉，也不该让第三方长期保存。
+
+`Bearer` 头两种形态都接受，调用方不必区分——校验入口是同一个 `AuthMiddleware`：
+
+- 登录态 JWT（网页）——按签名与过期校验；
+- 长期令牌（`qtpat_` 前缀的不透明串）——查库比对 sha256 哈希，未撤销、未过期即通过，并注入 `{"sub": <user_id>, "scope": "pat"}`。
+
+```
+POST /tokens   {"name":"workbuddy 连接器","expires_in_days":365}   → 201 {"id","name","prefix","token",...}
+GET  /tokens                                                        → 200 {"tokens":[{"id","name","prefix","created_at","last_used_at",...}]}
+DELETE /tokens/{id}                                                 → 204
+```
+
+库里只存哈希与前缀，明文只在创建响应里出现一次；撤销即时生效（每次校验都查库），不依赖令牌过期。
 
 ### 中间件
 

@@ -1,5 +1,5 @@
 // Package store 提供基于 GORM 的 api.Storer 实现：每个集合一张表，ID 为 UUID 字符串主键。
-// 集合约定与 api 层一致（auth/users、auth/roles、auth/verification_codes）。
+// 集合约定与 api 层一致（auth/users、auth/roles、auth/verification_codes、auth/personal_tokens）。
 package store
 
 import (
@@ -14,9 +14,10 @@ import (
 
 // 集合名（与 api 层 Storer 约定一致）。
 const (
-	ColUsers = "auth/users"
-	ColRoles = "auth/roles"
-	ColCodes = "auth/verification_codes"
+	ColUsers  = "auth/users"
+	ColRoles  = "auth/roles"
+	ColCodes  = "auth/verification_codes"
+	ColTokens = "auth/personal_tokens"
 )
 
 // Store 是 api.Storer 的 GORM 实现。
@@ -45,6 +46,12 @@ func (s *Store) List(collection string) ([]byte, error) {
 		return json.Marshal(items)
 	case ColCodes:
 		var items []model.VerificationCode
+		if err := s.db.Order("created_at, id").Find(&items).Error; err != nil {
+			return nil, err
+		}
+		return json.Marshal(items)
+	case ColTokens:
+		var items []model.PersonalToken
 		if err := s.db.Order("created_at, id").Find(&items).Error; err != nil {
 			return nil, err
 		}
@@ -93,6 +100,18 @@ func (s *Store) Create(collection string, data []byte) (string, error) {
 			return "", err
 		}
 		return vc.ID, nil
+	case ColTokens:
+		var pt model.PersonalToken
+		if err := json.Unmarshal(data, &pt); err != nil {
+			return "", err
+		}
+		if pt.ID == "" {
+			pt.ID = uuid.New().String()
+		}
+		if err := s.db.Create(&pt).Error; err != nil {
+			return "", err
+		}
+		return pt.ID, nil
 	default:
 		return "", fmt.Errorf("store: unknown collection %q", collection)
 	}
@@ -119,6 +138,12 @@ func (s *Store) Get(collection string, id string) ([]byte, error) {
 			return nil, err
 		}
 		return json.Marshal(vc)
+	case ColTokens:
+		var pt model.PersonalToken
+		if err := s.db.First(&pt, "id = ?", id).Error; err != nil {
+			return nil, err
+		}
+		return json.Marshal(pt)
 	default:
 		return nil, fmt.Errorf("store: unknown collection %q", collection)
 	}
@@ -154,6 +179,15 @@ func (s *Store) Update(collection string, id string, data []byte) error {
 			vc.ID = id
 		}
 		return s.db.Save(&vc).Error
+	case ColTokens:
+		var pt model.PersonalToken
+		if err := json.Unmarshal(data, &pt); err != nil {
+			return err
+		}
+		if pt.ID == "" {
+			pt.ID = id
+		}
+		return s.db.Save(&pt).Error
 	default:
 		return fmt.Errorf("store: unknown collection %q", collection)
 	}
@@ -168,6 +202,8 @@ func (s *Store) Delete(collection string, id string) error {
 		return s.db.Delete(&model.Role{}, "id = ?", id).Error
 	case ColCodes:
 		return s.db.Delete(&model.VerificationCode{}, "id = ?", id).Error
+	case ColTokens:
+		return s.db.Delete(&model.PersonalToken{}, "id = ?", id).Error
 	default:
 		return fmt.Errorf("store: unknown collection %q", collection)
 	}

@@ -3,6 +3,7 @@ package store
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/quanttide/qtcloud-auth/internal/app"
 	"github.com/quanttide/qtcloud-auth/internal/model"
@@ -138,6 +139,66 @@ func TestCodeCRUD(t *testing.T) {
 	}
 	if !updated.Used {
 		t.Error("used flag not persisted")
+	}
+}
+
+// 长期令牌：可空时间字段（过期/撤销/最近使用）必须原样存取，撤销要能落库。
+func TestPersonalTokenCRUD(t *testing.T) {
+	s := newTestStore(t)
+	exp := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	pt := model.PersonalToken{
+		UserID: "u1", Name: "连接器", Prefix: "qtpat_AAAAAAA",
+		Hash: "hash-1", CreatedAt: exp.AddDate(-1, 0, 0), ExpiresAt: &exp,
+	}
+	data, _ := json.Marshal(pt)
+	id, err := s.Create(ColTokens, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pt.ID = id
+
+	got, err := s.Get(ColTokens, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var read model.PersonalToken
+	if err := json.Unmarshal(got, &read); err != nil {
+		t.Fatal(err)
+	}
+	if read.Hash != "hash-1" || read.ExpiresAt == nil || !read.ExpiresAt.Equal(exp) {
+		t.Fatalf("读回不一致: %+v", read)
+	}
+	if read.RevokedAt != nil {
+		t.Fatal("未撤销的令牌不该有撤销时间")
+	}
+
+	// 撤销（对齐 RevokeToken）
+	now := exp.AddDate(0, -1, 0)
+	pt.RevokedAt = &now
+	data, _ = json.Marshal(pt)
+	if err := s.Update(ColTokens, id, data); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.Get(ColTokens, id)
+	var revoked model.PersonalToken
+	if err := json.Unmarshal(got, &revoked); err != nil {
+		t.Fatal(err)
+	}
+	if revoked.RevokedAt == nil || !revoked.Revoked() {
+		t.Fatal("撤销时间未落库")
+	}
+
+	list, err := s.List(ColTokens)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tokens []model.PersonalToken
+	if err := json.Unmarshal(list, &tokens); err != nil {
+		t.Fatal(err)
+	}
+	if len(tokens) != 1 {
+		t.Fatalf("want 1 token, got %d", len(tokens))
 	}
 }
 

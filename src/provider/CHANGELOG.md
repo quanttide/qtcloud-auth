@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.4 (2026-12-08)
+
+- 新增长期访问令牌（PAT）：`POST /tokens` 创建（明文只返回一次，库里只存 sha256 哈希与前缀）、`GET /tokens` 列出本人令牌（不含明文与哈希）、`DELETE /tokens/{id}` 撤销（即时生效、幂等、不区分不存在与非本人）
+- `AuthMiddleware` 同时接受登录态 JWT 与 `qtpat_` 前缀的长期令牌：后者查库校验并注入 `{"sub": <user_id>, "scope": "pat"}`，连接器/Agent 只调 `/userinfo` 即可
+- 用途：连接器市场公开上线要求鉴权，provider 自身九条路由无鉴权、且 `run_blueprint` 会在服务端执行 bash/python——鉴权落在这层，作业归属由令牌账号决定
+
 ## 0.1.0-beta.3 (2026-12-08)
 
 - 新增 `PUT /admin/users/{login}/email`：运维端点改邮箱（格式校验、唯一性查重、空值清空），邮箱作为登录凭证随之切换

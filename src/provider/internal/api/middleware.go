@@ -52,8 +52,13 @@ func (h *AuthHandler) AuthMiddleware(next http.Handler) http.Handler {
 
 		claims, err := h.parseToken(tokenStr)
 		if err != nil {
-			WriteOAuthError(w, "invalid_token", "invalid or expired token", http.StatusUnauthorized)
-			return
+			// 不是登录态 JWT，再按长期令牌（PAT）校验：连接器/Agent 持有的是这种
+			if userID, ok := h.verifyPersonalToken(tokenStr); ok {
+				claims = jwt.MapClaims{"sub": userID, "scope": "pat"}
+			} else {
+				WriteOAuthError(w, "invalid_token", "invalid or expired token", http.StatusUnauthorized)
+				return
+			}
 		}
 
 		ctx := context.WithValue(r.Context(), ClaimsKey, claims)

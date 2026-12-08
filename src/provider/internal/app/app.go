@@ -27,7 +27,7 @@ func Open(driver, dsn string) (*gorm.DB, error) {
 		return nil, err
 	}
 	if err := db.AutoMigrate(
-		&model.User{}, &model.Role{}, &model.VerificationCode{},
+		&model.User{}, &model.Role{}, &model.VerificationCode{}, &model.PersonalToken{},
 	); err != nil {
 		return nil, err
 	}

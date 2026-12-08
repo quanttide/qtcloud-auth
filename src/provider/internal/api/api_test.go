@@ -33,6 +33,7 @@ type mockStorer struct {
 	users     []model.User
 	roles     []model.Role
 	codes     []model.VerificationCode
+	tokens    []model.PersonalToken
 	listErr   error
 	createErr error
 	getErr    error
@@ -43,6 +44,8 @@ func (m *mockStorer) List(collection string) ([]byte, error) {
 	switch collection {
 	case "auth/roles":
 		return json.Marshal(m.roles)
+	case "auth/personal_tokens":
+		return json.Marshal(m.tokens)
 	case "auth/verification_codes":
 		return json.Marshal(m.codes)
 	default:
@@ -55,6 +58,16 @@ func (m *mockStorer) List(collection string) ([]byte, error) {
 
 func (m *mockStorer) Create(collection string, data []byte) (string, error) {
 	switch collection {
+	case "auth/personal_tokens":
+		var pt model.PersonalToken
+		if err := json.Unmarshal(data, &pt); err != nil {
+			return "", err
+		}
+		if pt.ID == "" {
+			pt.ID = fmt.Sprintf("p%d", len(m.tokens)+1)
+		}
+		m.tokens = append(m.tokens, pt)
+		return pt.ID, nil
 	case "auth/roles":
 		var role model.Role
 		if err := json.Unmarshal(data, &role); err != nil {
@@ -89,6 +102,13 @@ func (m *mockStorer) Create(collection string, data []byte) (string, error) {
 
 func (m *mockStorer) Get(collection string, id string) ([]byte, error) {
 	switch collection {
+	case "auth/personal_tokens":
+		for _, t := range m.tokens {
+			if t.ID == id {
+				return json.Marshal(t)
+			}
+		}
+		return nil, fmt.Errorf("not found")
 	case "auth/roles":
 		for _, role := range m.roles {
 			if role.ID == id {
@@ -117,6 +137,14 @@ func (m *mockStorer) Get(collection string, id string) ([]byte, error) {
 
 func (m *mockStorer) Delete(collection string, id string) error {
 	switch collection {
+	case "auth/personal_tokens":
+		for i := range m.tokens {
+			if m.tokens[i].ID == id {
+				m.tokens = append(m.tokens[:i], m.tokens[i+1:]...)
+				return nil
+			}
+		}
+		return fmt.Errorf("not found")
 	case "auth/roles":
 		for i := range m.roles {
 			if m.roles[i].ID == id {
@@ -145,6 +173,13 @@ func (m *mockStorer) Delete(collection string, id string) error {
 
 func (m *mockStorer) Update(collection string, id string, data []byte) error {
 	switch collection {
+	case "auth/personal_tokens":
+		for i := range m.tokens {
+			if m.tokens[i].ID == id {
+				return json.Unmarshal(data, &m.tokens[i])
+			}
+		}
+		return fmt.Errorf("not found")
 	case "auth/roles":
 		for i := range m.roles {
 			if m.roles[i].ID == id {
@@ -1145,6 +1180,17 @@ func (e *emptyManager) LoadRefreshToken(ctx context.Context, refresh string) (oa
 
 // ── UserInfo ──
 
+// authedReq 模拟 AuthMiddleware：解析 Bearer 并把 claims 注入上下文。
+// UserInfo 不再自己解析 Bearer，直接调 handler 的测试必须这样构造请求。
+func authedReq(t *testing.T, h *AuthHandler, req *http.Request) *http.Request {
+	t.Helper()
+	claims, err := h.parseToken(extractBearerToken(req))
+	if err != nil {
+		t.Fatalf("parse token: %v", err)
+	}
+	return req.WithContext(context.WithValue(req.Context(), ClaimsKey, claims))
+}
+
 func TestUserInfo_Success(t *testing.T) {
 	h := newTestHandler(t)
 	token := loginGetToken(t, h)
@@ -1152,7 +1198,7 @@ func TestUserInfo_Success(t *testing.T) {
 	r2 := httptest.NewRequest("GET", "/userinfo", nil)
 	r2.Header.Set("Authorization", "Bearer "+token)
 	w2 := httptest.NewRecorder()
-	h.UserInfo(w2, r2)
+	h.UserInfo(w2, authedReq(t, h, r2))
 
 	if w2.Code != http.StatusOK {
 		t.Fatalf("status = %d, body=%s", w2.Code, w2.Body.String())
@@ -1179,6 +1225,7 @@ func TestUserInfo_NoToken(t *testing.T) {
 }
 
 func TestUserInfo_InvalidToken(t *testing.T) {
+	// 非法 Bearer 在真实链路上由 AuthMiddleware 拦下（401），handler 拿不到 claims 也返回 401
 	h := newTestHandler(t)
 	r := httptest.NewRequest("GET", "/userinfo", nil)
 	r.Header.Set("Authorization", "Bearer invalid.token.here")
@@ -1199,7 +1246,7 @@ func TestUserInfo_UserNotFound(t *testing.T) {
 	r2 := httptest.NewRequest("GET", "/userinfo", nil)
 	r2.Header.Set("Authorization", "Bearer "+token)
 	w2 := httptest.NewRecorder()
-	h.UserInfo(w2, r2)
+	h.UserInfo(w2, authedReq(t, h, r2))
 
 	if w2.Code != http.StatusNotFound {
 		t.Errorf("expected 404, got %d: body=%s", w2.Code, w2.Body.String())
@@ -1216,7 +1263,7 @@ func TestUserInfo_UnmarshalError(t *testing.T) {
 	r := httptest.NewRequest("GET", "/userinfo", nil)
 	r.Header.Set("Authorization", "Bearer "+token)
 	w := httptest.NewRecorder()
-	h.UserInfo(w, r)
+	h.UserInfo(w, authedReq(t, h, r))
 
 	if w.Code != http.StatusInternalServerError {
 		t.Errorf("expected 500, got %d", w.Code)
@@ -1227,31 +1274,14 @@ func TestUserInfo_UnmarshalError(t *testing.T) {
 func TestUserInfo_NoSubClaim(t *testing.T) {
 	h := newTestHandler(t)
 
-	// 构造一个没有 sub 的 claims 注入到 context
 	claims := jwtlib.MapClaims{"foo": "bar"}
 	r := httptest.NewRequest("GET", "/userinfo", nil)
-	ctx := context.WithValue(r.Context(), ClaimsKey, claims)
-	r = r.WithContext(ctx)
+	r = r.WithContext(context.WithValue(r.Context(), ClaimsKey, claims))
 	w := httptest.NewRecorder()
 	h.UserInfo(w, r)
 
-	// UserInfo 用 parseToken 解析，但这里 context 中的 claims 没有 sub
-	// 但实际上 UserInfo 会重新从 Authorization header 解析 token
-	// 所以这个测试方式不 work，需要改为传给 parseToken 一个无 sub 的 token
-
-	// 正确做法：用 golang-jwt 签一个没有 sub 的 token
-	noSubToken, _ := jwtlib.NewWithClaims(jwtlib.SigningMethodRS256, jwtlib.MapClaims{
-		"foo": "bar",
-		"exp": time.Now().Add(time.Hour).Unix(),
-	}).SignedString(h.key)
-
-	r2 := httptest.NewRequest("GET", "/userinfo", nil)
-	r2.Header.Set("Authorization", "Bearer "+noSubToken)
-	w2 := httptest.NewRecorder()
-	h.UserInfo(w2, r2)
-
-	if w2.Code != http.StatusUnauthorized {
-		t.Errorf("expected 401 for missing sub, got %d: body=%s", w2.Code, w2.Body.String())
+	if w.Code != http.StatusUnauthorized {
+		t.Errorf("expected 401 for missing sub, got %d: body=%s", w.Code, w.Body.String())
 	}
 }
 

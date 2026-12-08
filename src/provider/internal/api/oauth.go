@@ -287,19 +287,9 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 // UserInfo GET /userinfo 获取当前用户信息（OIDC 标准 claims）.
 func (h *AuthHandler) UserInfo(w http.ResponseWriter, r *http.Request) {
-	tokenStr := extractBearerToken(r)
-	if tokenStr == "" {
-		WriteOAuthError(w, "invalid_token", "missing authorization header", http.StatusUnauthorized)
-		return
-	}
-
-	claims, err := h.parseToken(tokenStr)
-	if err != nil {
-		WriteOAuthError(w, "invalid_token", "invalid or expired token", http.StatusUnauthorized)
-		return
-	}
-
-	sub, _ := claims["sub"].(string)
+	// 鉴权只走一条路：AuthMiddleware 已经把 claims 注入上下文（登录态 JWT 与长期令牌都在这层验过），
+	// 这里不再自己解析 Bearer——否则长期令牌会被二次解析判成非法。
+	sub := UserIDFrom(r)
 	if sub == "" {
 		WriteOAuthError(w, "invalid_token", "invalid token claims", http.StatusUnauthorized)
 		return
