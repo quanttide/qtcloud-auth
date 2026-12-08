@@ -3,7 +3,7 @@
 // token 存 localStorage 键 qtcloud_account_jwt——两处约定随包收敛，页面不再各自实现。
 import { AuthClient } from 'quanttide-auth'
 
-export { AuthError } from 'quanttide-auth'
+export { AuthError, WAKING_HINT } from 'quanttide-auth'
 export type { UserInfo } from 'quanttide-auth'
 
 export const authClient = new AuthClient()

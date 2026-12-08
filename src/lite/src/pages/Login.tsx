@@ -3,7 +3,7 @@
 // 唤醒重试在 quanttide-auth 包内（502/503/504 自动重试 3 次 × 3 秒），
 // 页面通过 onRetry 拿到进度显示「第 n/N 次」，不各写重试循环。
 import { useState, type FormEvent } from 'react'
-import { AuthError, authClient } from '../services/auth'
+import { AuthError, WAKING_HINT, authClient } from '../services/auth'
 
 interface LoginProps {
   onSuccess: () => void
@@ -23,14 +23,14 @@ function Login({ onSuccess }: LoginProps) {
     setError(null)
     try {
       await authClient.login(username.trim(), password, {
-        onRetry: ({ attempt, retries }) =>
-          setHint(`认证服务正在唤醒（首次访问约 1 分钟），第 ${attempt}/${retries} 次重试…`),
+        // 唤醒提示口径由包提供（hint 已含「第 n/N 次」），页面不自写文案
+        onRetry: ({ hint }) => setHint(hint),
       })
       onSuccess()
     } catch (err) {
       setHint(null)
       if (err instanceof AuthError && err.waking) {
-        setError('认证服务正在唤醒（首次访问约 1 分钟），请稍后重试')
+        setError(WAKING_HINT)
       } else {
         setError(err instanceof AuthError ? err.message : '登录失败，请检查网络')
       }
