@@ -5,7 +5,7 @@ import Account from './pages/Account'
 import ChangePassword from './pages/ChangePassword'
 import Login from './pages/Login'
 import { ROUTE_PATHS } from './routes'
-import { authService } from './services/authService'
+import { authClient } from './services/auth'
 import './App.css'
 
 interface ShellProps {
@@ -30,14 +30,14 @@ export function AppRoutes({ onLogout }: ShellProps) {
 
 // 登录闸门：本地有 token 进账号页，否则进登录页；登出回登录页
 function App() {
-  const [token, setToken] = useState(() => authService.storedToken())
+  const [token, setToken] = useState(() => authClient.token())
 
   if (!token) {
-    return <Login onSuccess={() => setToken(authService.storedToken())} />
+    return <Login onSuccess={() => setToken(authClient.token())} />
   }
 
   const logout = () => {
-    authService.logout()
+    authClient.logout()
     setToken(null)
   }
 

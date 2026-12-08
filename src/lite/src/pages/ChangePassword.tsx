@@ -2,14 +2,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ROUTE_PATHS } from '../routes'
-import { AccountApi } from '../services/accountApi'
-import { authService } from '../services/authService'
+import { authClient } from '../services/auth'
 
 function ChangePassword() {
-  const [api] = useState(() => {
-    const token = authService.storedToken()
-    return token ? new AccountApi(token) : null
-  })
+  const [api] = useState(() => (authClient.hasToken() ? authClient : null))
   const [oldPassword, setOldPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')

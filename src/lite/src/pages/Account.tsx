@@ -2,14 +2,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ROUTE_PATHS } from '../routes'
-import { AccountApi, type UserInfo } from '../services/accountApi'
-import { authService } from '../services/authService'
+import { authClient, type UserInfo } from '../services/auth'
 
 function Account() {
-  const [api] = useState(() => {
-    const token = authService.storedToken()
-    return token ? new AccountApi(token) : null
-  })
+  const [api] = useState(() => (authClient.hasToken() ? authClient : null))
   const [info, setInfo] = useState<UserInfo | null>(null)
   const [error, setError] = useState<string | null>(api ? null : '未登录')
   const [loading, setLoading] = useState(api !== null)

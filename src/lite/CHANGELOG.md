@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### 变更
+
+- 登录接入收进 toolkit：删除手写的 `services/authService.ts` 与 `services/accountApi.ts`，改用 `quanttide-auth` 包（npm `0.1.0-alpha.1`）的 `AuthClient` 单例；唤醒重试（502/503/504 × 3 次 3 秒）由包内提供，页面只处理最终结果
+
 ## [0.1.0-alpha.2] - 2026-12-08
 
 ### Fixed

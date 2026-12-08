@@ -62,7 +62,8 @@ describe('登录闸门', () => {
 })
 
 describe('冷启动唤醒', () => {
-  it('网关 504 时提示正在唤醒并自动重试', async () => {
+  // 唤醒重试已收进 quanttide-auth 包内（502/503/504 自动重试 3 次 × 3 秒），页面只处理最终结果
+  it('网关 504 时包内自动重试，耗尽后提示稍后重试', async () => {
     vi.useFakeTimers()
     const fetchMock = vi.fn(async () => ({
       ok: false,
@@ -80,13 +81,20 @@ describe('冷启动唤醒', () => {
 
     await act(async () => {})
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(screen.getByText(/正在唤醒/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '登录中…' })).toBeDisabled()
 
-    // 3 秒后自动重试（第二次仍是 504，测试只验重试动作）
+    // 第二次仍 504
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3000)
     })
     expect(fetchMock).toHaveBeenCalledTimes(2)
+
+    // 第三次仍 504：重试耗尽，提示唤醒而不是登录失败
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(screen.getByText(/正在唤醒/)).toBeInTheDocument()
   })
 })
 

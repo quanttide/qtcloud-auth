@@ -1,10 +1,8 @@
 // 登录页：qtcloud-auth 账号登录（量潮账号统一入口）。
 // 登录成功后回调 onSuccess（由 App 的登录闸门切换主界面）。
+// 唤醒重试在 quanttide-auth 包内（502/503/504 自动重试 3 次 × 3 秒），页面只处理最终结果。
 import { useState, type FormEvent } from 'react'
-import { AuthError, authService } from '../services/authService'
-
-const ATTEMPTS = 3
-const RETRY_DELAY_MS = 3000
+import { AuthError, authClient } from '../services/auth'
 
 interface LoginProps {
   onSuccess: () => void
@@ -16,25 +14,19 @@ function Login({ onSuccess }: LoginProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // 网关 5xx 多为共享 RDS 冷启动：自动重试，不把「服务正在唤醒」当成登录失败
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    await login(ATTEMPTS)
-  }
-
-  async function login(retriesLeft: number) {
     setLoading(true)
     setError(null)
     try {
-      await authService.login(username.trim(), password)
+      await authClient.login(username.trim(), password)
       onSuccess()
     } catch (err) {
-      if (err instanceof AuthError && err.waking && retriesLeft > 1) {
-        setError('认证服务正在唤醒（首次访问约 1 分钟），正在重试…')
-        setTimeout(() => void login(retriesLeft - 1), RETRY_DELAY_MS)
-        return
+      if (err instanceof AuthError && err.waking) {
+        setError('认证服务正在唤醒（首次访问约 1 分钟），请稍后重试')
+      } else {
+        setError(err instanceof AuthError ? err.message : '登录失败，请检查网络')
       }
-      setError(err instanceof AuthError ? err.message : '登录失败，请检查网络')
       setLoading(false)
     }
   }
