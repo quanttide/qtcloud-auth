@@ -1,19 +1,22 @@
-# 事件总线（应用级）：身份事实的出口。
+# 事件总线：**一个体系一条**（quanttide），不按服务分。
 #
-# 为什么建自定义总线而不是让订阅方读库：账号事实（建号、改密、删号、角色变更）要在
-# 别的应用里触发失效动作（清身份缓存、刷名单），跨库读等于把 auth 的表结构变成公共契约；
-# 发事件则只把「谁、发生了什么、什么时候」播出去，订阅方按类型接。
+# 为什么不分服务：命名空间由事件自带的 source/type 字段管，总线只当传输介质；
+# 按服务分总线后，M 个订阅方 × N 个生产者 = M×N 条规则，新服务上线所有订阅方
+# 都要补规则，耦合从代码搬进控制台。权限不靠总线隔离：每服务一个角色、策略里
+# Resource 指向本总线、动作只给 PutEvents（见下）。
 #
-# 事件契约见 src/provider/internal/events/events.go：载荷只带 sub / event_id / occurred_at。
+# 事件契约见 src/provider/internal/events/events.go：载荷只带 sub / event_id / occurred_at，
+# source 为 qtcloud.auth。
 
 resource "alicloud_event_bridge_event_bus" "this" {
-  event_bus_name = local.app_name_prefix
-  description    = "qtcloud-auth 身份事件（user.created / user.updated / user.password_changed / user.deleted）"
+  event_bus_name = "quanttide"
+  description    = "量潮体系事件总线（事件自带 source 命名空间，如 qtcloud.auth）"
 }
 
 data "alicloud_account" "current" {}
 
 # 发事件只需要 PutEvents 一个动作，且只限本总线；不挂 EventBridge 全量系统策略。
+# 总线是体系级共享的，但这条策略只绑在 qtcloud-auth 的角色上——别人拿不到。
 resource "alicloud_ram_policy" "fc_put_events" {
   policy_name = "${local.app_name_prefix}-put-events"
 
@@ -28,7 +31,7 @@ resource "alicloud_ram_policy" "fc_put_events" {
     ]
   })
 
-  description = "允许 FC 角色向 qtcloud-auth 事件总线写事件"
+  description = "允许 qtcloud-auth 的 FC 角色向体系总线 quanttide 写事件"
 }
 
 resource "alicloud_ram_role_policy_attachment" "fc_put_events" {

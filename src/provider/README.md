@@ -142,7 +142,7 @@ DELETE /tokens/{id}                                                 → 204
 
 | 变量 | 说明 |
 |---|---|
-| `EVENTS_BUS` | 自定义总线名，留空则不启用 |
+| `EVENTS_BUS` | 体系总线名（当前 `quanttide`——一个体系一条，不分服务；事件的 source/type 才是命名空间），留空则不启用 |
 | `EVENTS_REGION` | 总线所在地域，默认 `cn-hangzhou` |
 | `ALIBABA_CLOUD_ECS_METADATA` | 指向 FC 角色名，SDK 默认凭证链据此向元数据服务取临时凭证（不把 AK 塞进容器） |
 
