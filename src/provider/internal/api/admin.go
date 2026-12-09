@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/quanttide/qtcloud-auth/internal/events"
 	"github.com/quanttide/qtcloud-auth/internal/model"
 )
 
@@ -153,6 +154,7 @@ func (h *AdminHandler) handleDeleteUser(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	slog.Info("admin deleted user", "actor", actor, "login", login, "id", user.ID)
+	h.auth.emit(events.Deleted, user.ID)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -207,6 +209,7 @@ func (h *AdminHandler) handleSetRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.Info("admin set role", "actor", actor, "login", login, "role", req.Role)
+	h.auth.emit(events.Updated, user.ID)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -269,6 +272,7 @@ func (h *AdminHandler) handleSetUsername(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	slog.Info("admin set username", "actor", actor, "login", login, "from", old, "to", req.Username)
+	h.auth.emit(events.Updated, user.ID)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -332,5 +336,6 @@ func (h *AdminHandler) handleSetEmail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.Info("admin set email", "actor", actor, "login", login, "from", old, "to", req.Email)
+	h.auth.emit(events.Updated, user.ID)
 	w.WriteHeader(http.StatusNoContent)
 }

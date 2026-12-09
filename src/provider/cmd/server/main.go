@@ -8,6 +8,7 @@ import (
 
 	"github.com/quanttide/qtcloud-auth/internal/api"
 	"github.com/quanttide/qtcloud-auth/internal/app"
+	"github.com/quanttide/qtcloud-auth/internal/events"
 	"github.com/quanttide/qtcloud-auth/internal/store"
 )
 
@@ -69,6 +70,20 @@ func main() {
 		os.Exit(1)
 	}
 	handler.SetupOAuth()
+
+	// ── 事件总线（不配 EVENTS_BUS 则不发事件）──
+	// 总线是身份事实的出口：订阅方（如 qtclass）据此知道自己缓存的账号过期了。
+	if bus := os.Getenv("EVENTS_BUS"); bus != "" {
+		bridge, err := events.NewBridge(getEnv("EVENTS_REGION", "cn-hangzhou"), bus)
+		if err != nil {
+			slog.Error("init event bridge", "error", err)
+			os.Exit(1)
+		}
+		handler.SetEmitter(events.New(bridge))
+		slog.Info("event bus enabled", "bus", bus)
+	} else {
+		slog.Info("event bus disabled", "reason", "EVENTS_BUS 未配置")
+	}
 
 	// 种子管理员（密码从环境变量读取，默认 123456）
 	adminPass := getEnv("ADMIN_PASSWORD", "123456")

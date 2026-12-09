@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/rsa"
 	"crypto/x509"
 	"encoding/json"
@@ -13,6 +14,7 @@ import (
 	"github.com/go-oauth2/oauth2/v4"
 	"github.com/go-oauth2/oauth2/v4/server"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/quanttide/qtcloud-auth/internal/events"
 	"github.com/quanttide/qtcloud-auth/internal/model"
 	"gorm.io/gorm"
 )
@@ -36,6 +38,22 @@ type AuthHandler struct {
 	oauthTokenStore oauth2.TokenStore // 可选：缺省用内存 TokenStore（单实例）
 	oauthMgr        oauth2.Manager
 	oauthSrv        *server.Server
+	emitter         *events.Emitter // 事件总线发布器；未接总线时为 nil（Emit 空操作）
+}
+
+// SetEmitter 接入事件总线。必须在开始服务前调用；不调用则不发事件。
+func (h *AuthHandler) SetEmitter(em *events.Emitter) {
+	h.emitter = em
+}
+
+// emit 发布一条身份事实。nil 安全：没接总线、subject 为空都是空操作。
+// 生命周期用 Background 而不是请求 context：请求返回不代表事件可以不发，
+// 而超时由发布器的连接/读取超时封顶。
+func (h *AuthHandler) emit(eventType, subject string) {
+	if h == nil {
+		return
+	}
+	h.emitter.Emit(context.Background(), eventType, subject)
 }
 
 // NewAuthHandler 创建认证处理器。

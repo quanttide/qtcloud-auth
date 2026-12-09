@@ -9,6 +9,8 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+
+	"github.com/quanttide/qtcloud-auth/internal/events"
 )
 
 // UpdateUserInfo 更新当前登录用户资料（昵称）。
@@ -52,6 +54,8 @@ func (h *AuthHandler) UpdateUserInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.Info("profile updated", "user", user.ID, "nickname", req.Nickname)
+	// 昵称是缓存的字段，下游需要知道它变了
+	h.emit(events.Updated, user.ID)
 	WriteJSON(w, map[string]any{
 		"sub":      user.ID,
 		"nickname": user.Nickname,

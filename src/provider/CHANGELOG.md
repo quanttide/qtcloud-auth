@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- 新增事件总线：六条写路径（注册、验证码首登建号、改昵称、改密、管理端删号/改角色/改用户名/改邮箱）在写库成功后向阿里云 EventBridge 自定义总线发一条事实事件，四种类型 `auth:user.created` / `auth:user.updated` / `auth:user.password_changed` / `auth:user.deleted`
+- 事件载荷只带 `sub` / `event_id` / `occurred_at`，不带昵称/邮箱/手机与口令；下游要详情回查 `/userinfo`，因此给载荷加字段不会破坏订阅方
+- 发布失败只记日志、不回滚、不阻塞：事实以数据库为准，事件丢了由消费方的回查与缓存 TTL 兜底（不做 outbox）
+- 未配 `EVENTS_BUS` 时不发事件（本地开发与测试不需要总线）
+
 ## 0.1.0-beta.5 (2026-12-08)
 
 - 令牌校验失败分三种错误码：`invalid_token`（不存在/格式不对）、`token_revoked`（已撤销）、`token_expired`（已过期），HTTP 一律 401——调用方据此给不同提示，不必再靠猜

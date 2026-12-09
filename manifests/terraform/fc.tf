@@ -53,12 +53,17 @@ resource "alicloud_fcv3_function" "this" {
   # DB_DRIVER / DATABASE_URL 对齐共享 RDS 方案；provider 存储后端当前为 BuntDB，PostgreSQL 支持见 TODO.md
   # 注意：密码/密钥会以明文落入 tfstate，生产环境建议改用 FC 配置中心/密钥管理注入
   environment_variables = {
-    DB_DRIVER      = "postgres"
-    DATABASE_URL   = "postgres://${alicloud_db_account.this.account_name}:${var.db_password}@${data.terraform_remote_state.platform.outputs.rds_connection_string}:${data.terraform_remote_state.platform.outputs.rds_port}/${alicloud_db_database.this.data_base_name}?sslmode=disable"
+    DB_DRIVER       = "postgres"
+    DATABASE_URL    = "postgres://${alicloud_db_account.this.account_name}:${var.db_password}@${data.terraform_remote_state.platform.outputs.rds_connection_string}:${data.terraform_remote_state.platform.outputs.rds_port}/${alicloud_db_database.this.data_base_name}?sslmode=disable"
     JWT_PRIVATE_KEY = var.jwt_private_key
-    ADMIN_PASSWORD = var.admin_password
-    SMS_DRIVER     = var.sms_driver
-    ADMIN_TOKEN    = var.admin_token
+    ADMIN_PASSWORD  = var.admin_password
+    SMS_DRIVER      = var.sms_driver
+    ADMIN_TOKEN     = var.admin_token
+    # 事件总线：EVENTS_BUS 为空则不发事件（本地/测试不需要总线）
+    EVENTS_BUS    = alicloud_event_bridge_event_bus.this.event_bus_name
+    EVENTS_REGION = var.region
+    # 让阿里云 SDK 默认凭证链从实例元数据服务取本角色临时凭证（IMPORTANT: 不把 AK 塞进容器）
+    ALIBABA_CLOUD_ECS_METADATA = alicloud_ram_role.fc.role_name
   }
 
   tags = {

@@ -17,6 +17,7 @@
 - **应用级**（`qtcloud-auth-<env>` 命名）：数据库与账号（`qtcloud_auth`）、FC 函数与默认角色
 - **应用级前端**（`lite.tf`）：lite 站（量潮账号中心）的 OSS 桶 `qtcloud-auth-lite`、CDN 域名 `lite.auth.cloud.quanttide.com`、DNS CNAME
 - **应用级前端**（`studio.tf`）：studio 管理后台的 OSS 桶 `qtcloud-auth-studio`、CDN 域名 `studio.auth.cloud.quanttide.com`、DNS CNAME
+- **应用级事件出口**（`events.tf`）：EventBridge 自定义总线（身份事实事件）+ 给 FC 角色的 `PutEvents` 最小权限策略
 - **不含** API 网关（系统层面预留）
 
 ## 运行时配置（注入 FC 环境变量）
@@ -29,6 +30,9 @@
 | `ADMIN_PASSWORD` | `var.admin_password` | 种子管理员密码，生产必须显式配置 |
 | `SMS_DRIVER` | `var.sms_driver` | 当前仅 `console`；阿里云短信接入见 dev-guide 与 [aliyun-sms-integration](../../../../data/library/aliyun-sms-integration.md) |
 | `DB_DRIVER` / `DATABASE_URL` | RDS 资源自动生成 | 对齐共享 RDS 方案，provider 已支持（GORM，见 docs/fc-adaptation.md） |
+| `EVENTS_BUS` | `alicloud_event_bridge_event_bus.this` | 事件总线名（events.tf 建），留空则不发事件 |
+| `EVENTS_REGION` | `var.region` | 总线所在地域 |
+| `ALIBABA_CLOUD_ECS_METADATA` | `alicloud_ram_role.fc.role_name` | SDK 默认凭证链从元数据服务取本角色临时凭证（PutEvents 所需），不向容器注入 AK |
 
 ## 使用
 

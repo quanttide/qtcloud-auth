@@ -16,6 +16,7 @@ import (
 	"github.com/go-oauth2/oauth2/v4/server"
 	"github.com/go-oauth2/oauth2/v4/store"
 	jwt "github.com/golang-jwt/jwt/v5"
+	"github.com/quanttide/qtcloud-auth/internal/events"
 	"github.com/quanttide/qtcloud-auth/internal/model"
 )
 
@@ -148,6 +149,8 @@ func (h *AuthHandler) tokenSMS(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		user.ID = id
+		// 建号事实：验证码首次登录即建号，下游需要它来预热缓存
+		h.emit(events.Created, user.ID)
 	} else if !user.PhoneVerified {
 		user.PhoneVerified = true
 		data, _ := json.Marshal(user)
@@ -270,6 +273,8 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user.ID = id
+	// 建号事实（注册）
+	h.emit(events.Created, user.ID)
 
 	// 注册成功即签发令牌（与验证码登录体验一致）
 	tgr := &oauth2.TokenGenerateRequest{

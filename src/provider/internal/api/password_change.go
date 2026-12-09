@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+
+	"github.com/quanttide/qtcloud-auth/internal/events"
 )
 
 // ChangePassword 修改当前登录用户密码。
@@ -55,5 +57,7 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.Info("password changed", "user", user.ID)
+	// 改密可能与下游令牌失效相联，单独一种事件
+	h.emit(events.PasswordChanged, user.ID)
 	WriteJSON(w, map[string]any{"success": true}, http.StatusOK)
 }
