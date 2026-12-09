@@ -4,21 +4,21 @@ provider 模块的变更记录见 `src/provider/CHANGELOG.md`，此处仅记录�
 
 ## Unreleased
 
-- 功能：provider 向 EventBridge 自定义总线发身份事实事件（`auth:user.created` / `updated` / `password_changed` / `deleted`），六条写路径埋点；载荷只带 `sub`/`event_id`/`occurred_at`，发布失败只记日志不阻塞；terraform 新增总线 + FC 角色 `PutEvents` 最小权限 + FC 环境变量（`EVENTS_BUS` 留空即关闭）
-- 变更：lite 登录接入收进 toolkit——改用 npm 包 `quanttide-auth`（`0.1.0-alpha.1`）的 `AuthClient`，删除手写 authService/accountApi（约 150 行）；唤醒重试由包内提供，行为不变
+- 功能：provider 向 EventBridge 自定义总线发身份事实事件（`auth:user.created` / `updated` / `password_changed` / `deleted`），六条写路径埋点；载荷只带 `sub`/`event_id`/`occurred_at`，发布失败只记日志不阻塞；terraform 新增总线 + FC 角色 `PutEvents` 最小权限 + FC 环境变量（`EVENTS_BUS` 留空即关闭；`provider/v0.1.0-rc.1`）
+- 变更：lite 登录接入收进 toolkit——改用 npm 包 `quanttide-auth`（`0.1.0-alpha.1`）的 `AuthClient`，删除手写 authService/accountApi（约 150 行）；唤醒重试由包内提供，行为不变（`lite/v0.1.0-beta.1`）
 - 修复：studio 登录遇网关 5xx（RDS 冷启动）自动重试，不再当登录失败（`studio/v0.1.0-alpha.3`）
-- 功能：运维端点新增 `PUT /admin/users/{login}/email`（改邮箱，邮箱作为登录凭证随之切换）
-- 功能：运维端点新增 `PUT /admin/users/{login}/username`（改用户名，ID 与手机号/邮箱登录凭证不变），补 `GET /admin/users` 的配套账号维护能力
+- 功能：运维端点新增 `PUT /admin/users/{login}/email`（改邮箱，邮箱作为登录凭证随之切换；`provider/v0.1.0-beta.3`）
+- 功能：运维端点新增 `PUT /admin/users/{login}/username`（改用户名，ID 与手机号/邮箱登录凭证不变），补 `GET /admin/users` 的配套账号维护能力（`provider/v0.1.0-beta.2`）
 - 修复：studio 站点标题 / PWA 名称从 `flutter create` 模板默认值改为「量潮身份云管理后台」（`studio/v0.1.0-alpha.2`）
-- 部署：`src/studio` 上站 `studio.auth.cloud.quanttide.com`（`deploy-studio.yml` + `manifests/terraform/studio.tf`：私有 OSS 桶 `qtcloud-auth-studio` + CDN 私有回源 + 根路径改写 + 强制 HTTPS + DNS CNAME；acme.sh 单域名证书），版本 `0.1.0-alpha.1`
-- 功能：新增 `GET /admin/users` 运维端点（列出全部账号，剔除口令散列）；`src/studio` 增加「系统账号」页（管理员登录 → 账号列表，含角色与创建时间）
+- 部署：`src/studio` 上站 `studio.auth.cloud.quanttide.com`（`deploy-studio.yml` + `manifests/terraform/studio.tf`：私有 OSS 桶 `qtcloud-auth-studio` + CDN 私有回源 + 根路径改写 + 强制 HTTPS + DNS CNAME；acme.sh 单域名证书），首个 tag `studio/v0.1.0-alpha.1`
+- 功能：新增 `GET /admin/users` 运维端点（列出全部账号，剔除口令散列；`provider/v0.1.0-beta.1`）；`src/studio` 增加「系统账号」页（管理员登录 → 账号列表，含角色与创建时间；`studio/v0.1.0-alpha.1`）
 - 修复：lite 登录遇 502/503/504（RDS 冷启动）自动重试，不再当登录失败（`lite/v0.1.0-alpha.2`）
-- 部署：`src/lite` 上站 `lite.auth.cloud.quanttide.com`（`deploy-lite.yml` + `manifests/terraform/lite.tf`：私有 OSS 桶 `qtcloud-auth-lite` + CDN 私有回源 + 根路径改写 + 强制 HTTPS + DNS CNAME；acme.sh 单域名证书）
-- 重构 `src/lite/`：改用 React + Vite + TypeScript（lite 家族惯例），下线 Flutter 客户端；页面自 qtaccount 账号侧迁入（登录 / 账号信息 / 修改密码）
+- 部署：`src/lite` 上站 `lite.auth.cloud.quanttide.com`（`deploy-lite.yml` + `manifests/terraform/lite.tf`：私有 OSS 桶 `qtcloud-auth-lite` + CDN 私有回源 + 根路径改写 + 强制 HTTPS + DNS CNAME；acme.sh 单域名证书；首个 tag `lite/v0.1.0-alpha.1`）
+- 重构 `src/lite/`：改用 React + Vite + TypeScript（lite 家族惯例），下线 Flutter 客户端；页面自 qtaccount 账号侧迁入（登录 / 账号信息 / 修改密码；`lite/v0.1.0-alpha.1`）
 - 新增 `src/lite/`：用户端自服务客户端（Flutter）骨架，定位用户管理自己的账号信息（自 qtaccount 迁入账号侧）
 - 新增 `src/studio/`：管理后台客户端（Flutter）骨架，定位为企业管理账号信息的后台系统
-- 功能：`GET /userinfo` 返回 `role` 字段；新增 CORS 中间件（浏览器 Web 客户端所需）
-- 功能：运维端点支持管理员账号鉴权（JWT + 角色 `admin` 权限），新增 `PUT /admin/users/{login}/role` 授予/撤销角色；共享 `ADMIN_TOKEN` 保留为兼容路径
+- 功能：`GET /userinfo` 返回 `role` 字段；新增 CORS 中间件（浏览器 Web 客户端所需；`provider/v0.1.0-beta.1`）
+- 功能：运维端点支持管理员账号鉴权（JWT + 角色 `admin` 权限），新增 `PUT /admin/users/{login}/role` 授予/撤销角色；共享 `ADMIN_TOKEN` 保留为兼容路径（`provider/v0.1.0-beta.1`）
 - 文档：API 参考迁至 `docs/api-references/provider.md` 并按《量潮科技文档格式章程》重写（表格改段落与列表，标题收敛至三级）
 - 文档：新增端点 `/oauth/register`、`POST /userinfo`、`/oauth/password/change`，修正 userinfo 响应字段与令牌有效期
 - 规划：重写 `src/provider/ROADMAP.md` 为协议合规升级规划（严格对齐 RFC 6749 / 6750 与 OIDC Core）
