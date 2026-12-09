@@ -64,6 +64,23 @@ func TestEmitWithoutPublisher(t *testing.T) {
 	nilEmitter.Emit(context.Background(), Created, "user-1") // nil 接收者不 panic
 }
 
+// panicPublisher 模拟 SDK 内部崩（真实发生过：凭证未配 → nil 解引用）。
+type panicPublisher struct{}
+
+func (panicPublisher) Publish(context.Context, Event) error { panic("sdk crash") }
+
+// 事件发布绝不拖垮写路径：panic 也收在 Emit 里，只记日志。
+// 事故记录：2026-12-09 凭证未配导致 panic，线上注册/改昵称全部 502，
+// 而写库早已成功——客户端看到失败、数据却变了。
+func TestEmitSwallowsPanic(t *testing.T) {
+	defer func() {
+		if r := recover(); r != nil {
+			t.Fatalf("Emit 把 panic 放了出来: %v", r)
+		}
+	}()
+	New(panicPublisher{}).Emit(context.Background(), Created, "user-1")
+}
+
 func TestEmitEmptySubject(t *testing.T) {
 	pub := &fakePublisher{}
 	New(pub).Emit(context.Background(), Created, "")
@@ -87,12 +104,17 @@ func TestCheckEntries(t *testing.T) {
 		resp    map[string]any
 		wantErr bool
 	}{
-		{"成功", map[string]any{"EntryList": []any{map[string]any{"EventId": "e1"}}}, false},
-		{"缺 EntryList", map[string]any{}, true},
-		{"空 EntryList", map[string]any{"EntryList": []any{}}, true},
-		{"逐条报错", map[string]any{"EntryList": []any{map[string]any{
+		// 实测成功形态（CallApi 包装 + body JSON）
+		{"包装内成功", map[string]any{"body": `{"Success":true,"Code":"Success","Data":{},"RequestId":"r1"}`}, false},
+		{"包装内业务失败", map[string]any{"body": `{"Success":false,"Code":"Throttling"}`}, true},
+		{"body 非 JSON", map[string]any{"body": `<html>502</html>`}, true},
+		// 逐条结果形态
+		{"顶层逐条成功", map[string]any{"EntryList": []any{map[string]any{"EventId": "e1"}}}, false},
+		{"Data 内逐条报错", map[string]any{"Data": map[string]any{"EntryList": []any{map[string]any{
 			"ErrorCode": "Throttling.User", "ErrorMessage": "too many",
-		}}}, true},
+		}}}}, true},
+		{"空逐条列表", map[string]any{"EntryList": []any{}}, true},
+		{"形态未知", map[string]any{}, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- 修复：事件发布致线上写路径全挂（注册/改昵称/改密/管理端操作 502，数据已写但响应断连）——`openapi.NewClient` 不会自动配凭证，`Credential` 为 nil 时 `CallApi` 签名处空指针；`NewBridge` 改显式创建凭证
+- 修复：PutEvents 请求形态对齐官方 CLI 插件 dry-run——数据面 endpoint 是 `eventbridge-console.<region>.aliyuncs.com`（非普通 endpoint）、RPC 风格；响应为 `{Success, Code, Data}` 包装，`checkEntries` 按实际形态判定
+- 防御：`Emitter.Emit` 吞 panic——事件发布是尽力而为，SDK 内部崩溃不再拖垮写路径（新增回归测试）
+
 ## 0.1.0-rc.1 (2026-12-09)
 
 - 新增事件总线：六条写路径（注册、验证码首登建号、改昵称、改密、管理端删号/改角色/改用户名/改邮箱）在写库成功后向阿里云 EventBridge 自定义总线发一条事实事件，四种类型 `auth:user.created` / `auth:user.updated` / `auth:user.password_changed` / `auth:user.deleted`

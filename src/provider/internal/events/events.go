@@ -57,6 +57,14 @@ func (e *Emitter) Emit(ctx context.Context, eventType, subject string) {
 	if e == nil || e.pub == nil || subject == "" {
 		return
 	}
+	// 契约：事件发布绝不影响写路径。错误要记，但 panic 也是失败的一种——
+	// SDK 内部崩过一次（凭证未配 → nil 解引用），当场把注册/改昵称全打成 502，
+	// 而写库早已成功，客户端看到失败、数据却变了。这类意外一律收在这里。
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("发布事件崩溃（已吞）", "type", eventType, "sub", subject, "panic", r)
+		}
+	}()
 	ev := Event{
 		ID:         uuid.NewString(),
 		Source:     Source,
