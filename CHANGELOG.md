@@ -4,6 +4,8 @@ provider 模块的变更记录见 `src/provider/CHANGELOG.md`，此处仅记录�
 
 ## Unreleased
 
+- 发布：`apps/qtcloud-auth` 三个 scope 同步发 0.1.0 正式版——`provider/v0.1.0`（代码同 rc.2，变更见 `src/provider/CHANGELOG.md`）、`lite/v0.1.0`（站点同 beta.5，变更见 `src/lite/CHANGELOG.md`）、`studio/v0.1.0`（构建号 `0.1.0+4`，studio 无独立 CHANGELOG，变更记在本文件）
+
 - 功能：provider 向 EventBridge 自定义总线发身份事实事件（`auth:user.created` / `updated` / `password_changed` / `deleted`），六条写路径埋点；载荷只带 `sub`/`event_id`/`occurred_at`，发布失败只记日志不阻塞；terraform 新增总线 + FC 角色 `PutEvents` 最小权限 + FC 环境变量（`EVENTS_BUS` 留空即关闭；`provider/v0.1.0-rc.1`）
 - 变更：lite 登录接入收进 toolkit——改用 npm 包 `quanttide-auth`（`0.1.0-alpha.1`）的 `AuthClient`，删除手写 authService/accountApi（约 150 行）；唤醒重试由包内提供，行为不变（`lite/v0.1.0-beta.1`）
 - 修复：studio 登录遇网关 5xx（RDS 冷启动）自动重试，不再当登录失败（`studio/v0.1.0-alpha.3`）
