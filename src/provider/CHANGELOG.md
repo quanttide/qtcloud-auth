@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.1 (2026-12-09)
 
 - 新增事件总线：六条写路径（注册、验证码首登建号、改昵称、改密、管理端删号/改角色/改用户名/改邮箱）在写库成功后向阿里云 EventBridge 自定义总线发一条事实事件，四种类型 `auth:user.created` / `auth:user.updated` / `auth:user.password_changed` / `auth:user.deleted`
 - 事件载荷只带 `sub` / `event_id` / `occurred_at`，不带昵称/邮箱/手机与口令；下游要详情回查 `/userinfo`，因此给载荷加字段不会破坏订阅方
