@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.2 (2026-12-09)
 
 - 修复：事件发布致线上写路径全挂（注册/改昵称/改密/管理端操作 502，数据已写但响应断连）——`openapi.NewClient` 不会自动配凭证，`Credential` 为 nil 时 `CallApi` 签名处空指针；`NewBridge` 改显式创建凭证
 - 修复：PutEvents 请求形态对齐官方 CLI 插件 dry-run——数据面 endpoint 是 `eventbridge-console.<region>.aliyuncs.com`（非普通 endpoint）、RPC 风格；响应为 `{Success, Code, Data}` 包装，`checkEntries` 按实际形态判定
