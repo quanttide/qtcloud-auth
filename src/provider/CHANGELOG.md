@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1-alpha.4
+
+- 安全：长期令牌（PAT）不能再铸新令牌、不能再批准设备授权。新增登录态专用门 `LoginOnlyMiddleware`（claims 带 `scope: pat` 一律 401 `login_required`），挂在 `POST /tokens` 与 `POST /oauth/device/approve` 上——此前一个 `qtpat_` 令牌既能给自己续一条新 PAT，也能批准设备码换回整套登录态。读端点（`/userinfo`、`GET /tokens`、`DELETE /tokens/{id}`）口径不变。
+
 ## 0.1.1-alpha.3
 
 - 修：设备授权写库失败。`auth/device_codes` 没进 AutoMigrate，建表缺失导致 `cannot store device code`。

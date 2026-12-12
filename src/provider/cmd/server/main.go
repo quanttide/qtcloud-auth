@@ -101,12 +101,13 @@ func main() {
 	handler.SetActivateURL(getEnv("DEVICE_ACTIVATE_URL", ""))
 	mux.HandleFunc("POST /oauth/device_authorization", handler.DeviceAuthorize)
 	mux.HandleFunc("POST /oauth/device/approve",
-		handler.AuthMiddleware(http.HandlerFunc(handler.DeviceApprove)).ServeHTTP)
+		handler.LoginOnlyMiddleware(http.HandlerFunc(handler.DeviceApprove)).ServeHTTP)
 	mux.HandleFunc("GET /userinfo", handler.AuthMiddleware(http.HandlerFunc(handler.UserInfo)).ServeHTTP)
 	mux.HandleFunc("POST /oauth/password/change", handler.AuthMiddleware(http.HandlerFunc(handler.ChangePassword)).ServeHTTP)
 	mux.HandleFunc("POST /userinfo", handler.AuthMiddleware(http.HandlerFunc(handler.UpdateUserInfo)).ServeHTTP)
-	// 长期访问令牌（PAT）：浏览器之外的客户端（连接器、Agent、CI）用它替代登录态 JWT
-	mux.HandleFunc("POST /tokens", handler.AuthMiddleware(http.HandlerFunc(handler.CreateToken)).ServeHTTP)
+	// 长期访问令牌（PAT）：浏览器之外的客户端（连接器、Agent、CI）用它替代登录态 JWT。
+	// 铸新令牌只认登录态：PAT 能铸 PAT，等于泄露一次就自动续命（上限 10 年）。
+	mux.HandleFunc("POST /tokens", handler.LoginOnlyMiddleware(http.HandlerFunc(handler.CreateToken)).ServeHTTP)
 	mux.HandleFunc("GET /tokens", handler.AuthMiddleware(http.HandlerFunc(handler.ListTokens)).ServeHTTP)
 	mux.HandleFunc("DELETE /tokens/{id}", handler.AuthMiddleware(http.HandlerFunc(handler.RevokeToken)).ServeHTTP)
 	// 运维端点（fail-closed：管理员 JWT 角色鉴权，兼容共享 ADMIN_TOKEN；两者都不通过一律 403）

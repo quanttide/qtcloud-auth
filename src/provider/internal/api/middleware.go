@@ -60,7 +60,7 @@ func (h *AuthHandler) AuthMiddleware(next http.Handler) http.Handler {
 			userID, status := h.verifyPersonalToken(tokenStr)
 			switch status {
 			case tokenOK:
-				claims = jwt.MapClaims{"sub": userID, "scope": "pat"}
+				claims = jwt.MapClaims{"sub": userID, "scope": PATScope}
 			case tokenRevoked:
 				WriteOAuthError(w, "token_revoked", "令牌已撤销，请重新创建", http.StatusUnauthorized)
 				return
@@ -76,4 +76,33 @@ func (h *AuthHandler) AuthMiddleware(next http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), ClaimsKey, claims)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// PATScope 长期令牌的 claims 标记：AuthMiddleware 的 PAT 分支注入 scope=pat。
+const PATScope = "pat"
+
+// IsPersonalToken 判断本次请求是否由长期令牌（PAT）鉴权。
+// 区分依据是 AuthMiddleware 注入的 scope，而非令牌明文前缀——调用方不必知道形态。
+func IsPersonalToken(r *http.Request) bool {
+	if claims, ok := r.Context().Value(ClaimsKey).(jwt.MapClaims); ok {
+		scope, _ := claims["scope"].(string)
+		return scope == PATScope
+	}
+	return false
+}
+
+// LoginOnlyMiddleware 只认登录态 JWT：长期令牌（PAT）一律 401 login_required。
+//
+// 为什么需要这道门：AuthMiddleware 把登录态与 PAT 抹平成同一个入口，下游只看 sub。
+// 对读取这是便利，对凭证治理与租户写操作是口子——PAT 有效期可达 10 年、散在连接器与
+// CI 手里，拿它铸新 PAT 或换一套登录态，等于长期持有账号。挂在这道门后的端点，
+// 持 PAT 者必须走用户交互重新登录。
+func (h *AuthHandler) LoginOnlyMiddleware(next http.Handler) http.Handler {
+	return h.AuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if IsPersonalToken(r) {
+			WriteOAuthError(w, "login_required", "该操作只接受登录态，请用账号登录后重试", http.StatusUnauthorized)
+			return
+		}
+		next.ServeHTTP(w, r)
+	}))
 }
