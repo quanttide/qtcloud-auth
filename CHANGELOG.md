@@ -4,6 +4,7 @@ provider 模块的变更记录见 `src/provider/CHANGELOG.md`，此处仅记录�
 
 ## Unreleased
 
+- 功能：邮箱验证（`POST /oauth/email/send`、`POST /oauth/email/verify`，只认登录态、收件地址取自账号自己的记录），验证通过置 `email_verified` 并推进 `updated_at`；换邮箱自动作废旧验证；验证码发送器默认打日志，可替换
 - 用户模型补三字段：`email_verified`、`is_active`、`updated_at`。停用账号即拒绝登录与已签出令牌（`account_disabled`），改邮箱作废旧验证，改口令/资料/角色/换邮箱/补手机验证统一推进 `updated_at`；列默认 `is_active=true`，AutoMigrate 加列时存量行自动补为可用
 - 文档：删除仓库级 `ROADMAP.md`（内容与代码脱节：仍写 BuntDB 内存存储、P2 持久化 0%）；`README.md`、`manifests/terraform/README.md`、`docs/dev-guide/auth.md` 中引用它的一并清理，风险表的「ROADMAP P3.x」改为直接写风险与措施
 - 安全：provider 新增登录态专用门，长期令牌（PAT）不能再铸新令牌、不能批准设备授权（`POST /tokens`、`POST /oauth/device/approve` 改为只认登录态，401 `login_required`）；读端点口径不变（`provider/v0.1.1-alpha.4`）
