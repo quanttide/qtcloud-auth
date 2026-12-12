@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1-alpha.6
+
+- 邮箱验证：`POST /oauth/email/send` 给当前账号的邮箱发验证码，`POST /oauth/email/verify` 验码。两个端点都只认登录态，收件地址取自账号自己的记录——调用方不能指定收件人，否则谁都能让服务给别人发码。
+- 验证通过置 `email_verified=true` 并推进 `updated_at`；换邮箱自动把 `email_verified` 置回 `false`。发码与短信同口径限流（同址 60 秒一次，5 分钟过期），验码成功即标记已用。
+- `VerificationCode` 增 `email` 列，短信码该列为空，两类码共用一张表。
+
 ## 0.1.1-alpha.5
 
 - 用户模型补三字段：`email_verified`、`is_active`、`updated_at`。新列默认 `is_active=true`，AutoMigrate 加列时存量行自动补为可用，不必另写回填。
