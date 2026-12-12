@@ -11,6 +11,8 @@
 - 受保护资源缺少 `WWW-Authenticate: Bearer error="invalid_token"` 响应头（RFC 6750 §3）；
 - userinfo claims 命名偏离 OIDC：`phone` / `phone_verified` 应为 `phone_number` / `phone_number_verified`，`updated_at` 应为 NumericDate 而非 RFC3339 字符串（OIDC Core §5.1）；
 - 缺少 OIDC 核心要素：无 `id_token` 签发、无 scope 支持、无 authorization code 流程、无发现与密钥分发端点。
+- 访问令牌不符合 JWT access token profile（RFC 9068）：没有 `typ: at+jwt`，`iss` / `aud` 不保证存在，公钥不自动分发，资源服务器只能靠人工分发 PEM 做本地验签；
+- `/userinfo` 承担了写语义：`POST /userinfo` 改昵称。OIDC Core §5.3 里 userinfo 是读端点，借它写数据会让标准客户端与资源服务器的假设失效（同一端点的 GET/POST 语义不同）；根因是网关不支持 PATCH 方法。
 
 ## Phase 1 — 错误处理对齐 RFC 6749 / 6750
 
@@ -57,11 +59,27 @@
 
 1. refresh token 轮换：每次刷新签发新 refresh_token 并作废旧值；
 2. 令牌撤销端点 `POST /oauth/revoke`（RFC 7009）；
-3. 内省端点 `POST /oauth/introspect`（RFC 7662），供资源服务器使用。
+3. 内省端点 `POST /oauth/introspect`（RFC 7662），供资源服务器使用——资源服务器以自身 client 凭证调用，取 `{active, sub, scope, exp}`，取代「拿终端用户 token 打 `/userinfo` 猜有效性」的做法。
+
+## Phase 7 — 访问令牌 profile 对齐（RFC 9068，P2）
+
+1. token 端点签发的 JWT 加 `typ: at+jwt` 头，`iss` / `aud` / `exp` 必填（`iss` 取对外根 URL，`aud` 取目标资源）；
+2. Phase 5 的 JWKS 端点成为唯一公钥来源，资源服务器按 `jwks_uri` 自动发现与轮换，不再人工分发 PEM；
+3. 资源服务器可据此本地验签，省掉一跳；不透明长期令牌仍需 Phase 6 的内省端点。
+
+验证：用标准 OIDC 客户端库取到的 access token 在资源服务器侧验签通过，`typ` / `iss` / `aud` 逐项断言。
+
+## Phase 8 — `/userinfo` 回归只读（破坏性变更，P1）
+
+1. 新增业务端点承接写操作（`POST /profile` 一类，或在网关注入转发头后改用 `PATCH /userinfo`），`/userinfo` 只保留读语义（OIDC Core §5.3）；
+2. 旧写法保留一个兼容窗口，响应里带废弃提示；窗口结束后移除；
+3. 同步更新 API 文档与前端/客户端调用方，属破坏性变更。
+
+验证：`/userinfo` 上不再接受写请求；旧路径在兼容窗口内仍可用并有废弃标记。
 
 ## 实施顺序与约束
 
-Phase 1 → 2 可直接实施，无兼容性影响；Phase 3 是破坏性变更，实施前需盘点调用方；Phase 4 → 5 依赖密钥管理与 `iss` 配置就绪；Phase 6 优先级最低。
+Phase 1 → 2 可直接实施，无兼容性影响；Phase 3 与 Phase 8 是破坏性变更，实施前需盘点调用方；Phase 4 → 5 依赖密钥管理与 `iss` 配置就绪；Phase 7 依赖 Phase 5 的 JWKS 端点；Phase 6 优先级最低。
 
 统一约束：
 
