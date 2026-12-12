@@ -111,6 +111,7 @@ git push origin provider/v0.1.0-alpha.N
 ```
 
 - 失败版本**直接发 alpha.N+1**，不重发旧 tag（语义更干净）
+- **预发布不许跳版本**：同一预发布系列只能递增末位序号（`0.1.0-alpha.7` → `0.1.0-alpha.8`），不得改发 `0.1.0-beta.1`（阶段跳跃）或 `0.2.0-alpha.1`（版本号跳跃）；阶段晋级与版本号提升须用户明示
 - 发布成功判定：ACR tags/list 匿名可列 + `terraform output fc_http_url` 登录闭环可用
 
 ## 调试方法
