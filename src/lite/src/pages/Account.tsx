@@ -76,8 +76,8 @@ function Account() {
   }
 
   const value = (text: string, empty: string) => (text === '' ? empty : text)
-  // SDK 类型还没有 email_verified（新版未发 npm），按可选字段读；缺失时不显示验证入口
-  const emailVerified = (info as { email_verified?: boolean } | null)?.email_verified
+  // 缺失（老服务端）时不显示验证入口
+  const emailVerified = info?.email_verified
 
   return (
     <main>
@@ -128,8 +128,8 @@ function Account() {
         <div className="accountRow">
           <span className="rowLabel">邮箱</span>
           <span className="rowValue">
-            {value(info?.email ?? '', '未绑定')}
-            {emailVerified !== undefined && info?.email ? (emailVerified ? '（已验证）' : '（未验证）') : ''}
+            <span>{value(info?.email ?? '', '未绑定')}</span>
+            {info?.email ? <span className="rowNote">{emailVerified ? '（已验证）' : '（未验证）'}</span> : null}
           </span>
           {!emailVerified && info?.email && code === null && (
             <button type="button" className="rowAction" disabled={sending} onClick={() => void startEmailVerify()}>

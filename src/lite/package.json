@@ -1,6 +1,6 @@
 {
   "name": "qtcloud-auth-lite",
-  "version": "0.1.2-alpha.1",
+  "version": "0.1.2-alpha.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,10 +11,10 @@
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
-    "quanttide-auth": "^0.1.0-alpha.7",
+    "quanttide-auth": "0.1.0-beta.2",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
-    "react-quanttide-auth": "^0.1.0-alpha.2",
+    "react-quanttide-auth": "0.1.0-alpha.9",
     "react-router-dom": "^7.18.2"
   },
   "devDependencies": {
