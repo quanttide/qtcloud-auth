@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1-alpha.5
+
+- 用户模型补三字段：`email_verified`、`is_active`、`updated_at`。新列默认 `is_active=true`，AutoMigrate 加列时存量行自动补为可用，不必另写回填。
+- 停用账号即时生效：密码登录对外仍是 `invalid_grant`（不透露停用状态），验证码登录与已签出的令牌（JWT 与 PAT 两条路径）一律 401 `account_disabled`；中间件在解析出 `sub` 后回查一次账号，这是唯一卡点。
+- 换邮箱把 `email_verified` 置回 `false`；改口令、改资料、改角色、改用户名、换邮箱、补手机验证统一推进 `updated_at`，建号时 `updated_at` 与 `created_at` 同值。
+
 ## 0.1.1-alpha.4
 
 - 安全：长期令牌（PAT）不能再铸新令牌、不能再批准设备授权。新增登录态专用门 `LoginOnlyMiddleware`（claims 带 `scope: pat` 一律 401 `login_required`），挂在 `POST /tokens` 与 `POST /oauth/device/approve` 上——此前一个 `qtpat_` 令牌既能给自己续一条新 PAT，也能批准设备码换回整套登录态。读端点（`/userinfo`、`GET /tokens`、`DELETE /tokens/{id}`）口径不变。
@@ -109,16 +115,6 @@
 - 支持密码登录、短信验证码登录（含自动注册）、令牌刷新
 - 支持 JWT (HS256) 签发与验证
 - 支持 AuthMiddleware 中间件
-
-## [0.1.1-alpha.5] - 2026-12-12
-
-## Added
-- 用户信息新增 email_verified、is_active、updated_at 字段
-- 补充 scope 级 CHANGELOG 及 provider 登录态专用门的发布说明
-
-## Changed
-- 停用账号后登录态即时失效，提升账号安全性
-- studio 版本发布至 0.1.1-alpha.1，并迁移变更记录至 scope 级 CHANGELOG
 
 ## Fixed
 - 修正 studio pubspec 版本，移除多余的构建号 +4
