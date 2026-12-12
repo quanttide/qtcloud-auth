@@ -1,0 +1,23 @@
+[package]
+name = "qtcloud-auth-cli"
+version = "0.1.0-alpha.1"
+edition = "2021"
+description = "量潮身份云命令行：设备码登录、查身份、退出"
+authors = ["QuantTide <opensource@quanttide.com>"]
+license = "Apache-2.0"
+repository = "https://github.com/quanttide/qtcloud-auth"
+
+[lib]
+name = "qtcloud_auth_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "qtcloud-auth"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive", "env"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+ureq = { version = "2", features = ["json"] }
