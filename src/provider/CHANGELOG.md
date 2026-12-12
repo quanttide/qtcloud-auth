@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1-alpha.3
+
+- 修：设备授权写库失败。`auth/device_codes` 没进 AutoMigrate，建表缺失导致 `cannot store device code`。
+- lite 的 CDN 改写从「只兜根路径」改成「无扩展名路径都回 index.html」，`/activate`、`/tokens` 这类深链不再 404。
+
 ## 0.1.1-alpha.2
 
 - 设备授权的确认页地址接上线上 lite（`DEVICE_ACTIVATE_URL`），设备授权自本版起可用。

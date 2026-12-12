@@ -61,14 +61,16 @@ resource "alicloud_cdn_domain_config" "lite_private_back" {
   }
 }
 
-# 根路径改写：私有回源与 OSS 网站托管默认首页重写的已知冲突（/ 回源 403）
+# 前端路由兜底：无扩展名的路径一律回 index.html（/activate、/tokens 这类深链直接访问时，
+# OSS 上没有对应对象，回源会 404；站点是 BrowserRouter，路由由前端接管）。
+# 私有回源与 OSS 网站托管默认首页重写的已知冲突（/ 回源 403）也一并由这条解决。
 resource "alicloud_cdn_domain_config" "lite_root_rewrite" {
   count         = var.enable_lite ? 1 : 0
   domain_name   = alicloud_cdn_domain_new.lite[0].domain_name
   function_name = "back_to_origin_url_rewrite"
   function_args {
     arg_name  = "source_url"
-    arg_value = "^/$"
+    arg_value = "^/([^.]*)$"
   }
   function_args {
     arg_name  = "target_url"
