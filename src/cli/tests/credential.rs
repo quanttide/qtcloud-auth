@@ -1,6 +1,7 @@
 //! 凭据文件：按身份云地址分节，覆盖写，删掉即退出。
 
 use qtcloud_auth_cli::credential::{Credentials, Entry};
+use qtcloud_auth_cli::token_prefix;
 
 fn entry(token: &str) -> Entry {
     Entry {
@@ -52,4 +53,12 @@ fn missing_file_is_empty_not_error() {
     let file = std::env::temp_dir().join("qtcloud-auth-不存在/credentials.json");
     let credentials = Credentials::load_from(&file).unwrap();
     assert!(credentials.entries.is_empty());
+}
+
+#[test]
+fn token_prefix_matches_server_prefix() {
+    // 身份云 /tokens 返回的 prefix 形如 qtpat_ZIKUFOqA：取同样长度才对得上，撤销时才找得到那条。
+    let token = "qtpat_ZIKUFOqAxyz123";
+    assert_eq!(token_prefix(token), "qtpat_ZIKUFOqA");
+    assert_eq!(token_prefix("short"), "short");
 }

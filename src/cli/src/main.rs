@@ -91,7 +91,7 @@ fn login(client: &Client, name: Option<String>) -> Result<(), Error> {
         "已登录，令牌存在 {}",
         qtcloud_auth_cli::credential::path().display()
     );
-    println!("令牌前缀：{}", prefix(&token));
+    println!("令牌前缀：{}", qtcloud_auth_cli::token_prefix(&token));
     Ok(())
 }
 
@@ -122,7 +122,7 @@ fn logout(client: &Client) -> Result<(), Error> {
         return Ok(());
     };
 
-    let prefix = prefix(&entry.token);
+    let prefix = qtcloud_auth_cli::token_prefix(&entry.token);
     match client.list_tokens(&entry.token) {
         Ok(tokens) => {
             for token in tokens
@@ -146,12 +146,6 @@ fn local_entry(client: &Client) -> Result<Entry, Error> {
         .get(client.base())
         .cloned()
         .ok_or(Error::NotLoggedIn)
-}
-
-/// 令牌前缀：`qtpat_` 之后取前 6 位，用来在列表里认出它。
-fn prefix(token: &str) -> String {
-    let body = token.strip_prefix("qtpat_").unwrap_or(token);
-    body.chars().take(6).collect()
 }
 
 fn now() -> String {
