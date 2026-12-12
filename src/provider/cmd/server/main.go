@@ -97,6 +97,11 @@ func main() {
 	mux.HandleFunc("POST /oauth/token", handler.Token)
 	mux.HandleFunc("POST /oauth/sms/send", handler.SendCode)
 	mux.HandleFunc("POST /oauth/register", handler.Register)
+	// 设备授权（RFC 8628）：命令行、连接器、CI 这类开不了浏览器的客户端
+	handler.SetActivateURL(getEnv("DEVICE_ACTIVATE_URL", ""))
+	mux.HandleFunc("POST /oauth/device_authorization", handler.DeviceAuthorize)
+	mux.HandleFunc("POST /oauth/device/approve",
+		handler.AuthMiddleware(http.HandlerFunc(handler.DeviceApprove)).ServeHTTP)
 	mux.HandleFunc("GET /userinfo", handler.AuthMiddleware(http.HandlerFunc(handler.UserInfo)).ServeHTTP)
 	mux.HandleFunc("POST /oauth/password/change", handler.AuthMiddleware(http.HandlerFunc(handler.ChangePassword)).ServeHTTP)
 	mux.HandleFunc("POST /userinfo", handler.AuthMiddleware(http.HandlerFunc(handler.UpdateUserInfo)).ServeHTTP)

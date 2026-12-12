@@ -39,6 +39,7 @@ type AuthHandler struct {
 	oauthMgr        oauth2.Manager
 	oauthSrv        *server.Server
 	emitter         *events.Emitter // 事件总线发布器；未接总线时为 nil（Emit 空操作）
+	activateURL     string          // 设备授权确认页地址；为空则设备授权不可用
 }
 
 // SetEmitter 接入事件总线。必须在开始服务前调用；不调用则不发事件。

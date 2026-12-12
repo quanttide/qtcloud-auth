@@ -30,14 +30,15 @@ import (
 // mockStorer 内存模拟：users / roles / verification_codes 三个集合。
 // 注：错误字段仅作用于 users 集合，保证验证码写入/读取路径可控。
 type mockStorer struct {
-	users     []model.User
-	roles     []model.Role
-	codes     []model.VerificationCode
-	tokens    []model.PersonalToken
-	listErr   error
-	createErr error
-	getErr    error
-	updateErr error
+	users       []model.User
+	roles       []model.Role
+	codes       []model.VerificationCode
+	tokens      []model.PersonalToken
+	deviceCodes []model.DeviceCode
+	listErr     error
+	createErr   error
+	getErr      error
+	updateErr   error
 }
 
 func (m *mockStorer) List(collection string) ([]byte, error) {
@@ -48,6 +49,8 @@ func (m *mockStorer) List(collection string) ([]byte, error) {
 		return json.Marshal(m.tokens)
 	case "auth/verification_codes":
 		return json.Marshal(m.codes)
+	case "auth/device_codes":
+		return json.Marshal(m.deviceCodes)
 	default:
 		if m.listErr != nil {
 			return nil, m.listErr
@@ -86,6 +89,14 @@ func (m *mockStorer) Create(collection string, data []byte) (string, error) {
 		c.ID = fmt.Sprintf("c%d", len(m.codes)+1)
 		m.codes = append(m.codes, c)
 		return c.ID, nil
+	case "auth/device_codes":
+		var dc model.DeviceCode
+		if err := json.Unmarshal(data, &dc); err != nil {
+			return "", err
+		}
+		dc.ID = fmt.Sprintf("d%d", len(m.deviceCodes)+1)
+		m.deviceCodes = append(m.deviceCodes, dc)
+		return dc.ID, nil
 	default:
 		if m.createErr != nil {
 			return "", m.createErr
@@ -120,6 +131,12 @@ func (m *mockStorer) Get(collection string, id string) ([]byte, error) {
 		for _, c := range m.codes {
 			if c.ID == id {
 				return json.Marshal(c)
+			}
+		}
+	case "auth/device_codes":
+		for _, dc := range m.deviceCodes {
+			if dc.ID == id {
+				return json.Marshal(dc)
 			}
 		}
 	default:
@@ -160,6 +177,13 @@ func (m *mockStorer) Delete(collection string, id string) error {
 				return nil
 			}
 		}
+	case "auth/device_codes":
+		for i := range m.deviceCodes {
+			if m.deviceCodes[i].ID == id {
+				m.deviceCodes = append(m.deviceCodes[:i], m.deviceCodes[i+1:]...)
+				return nil
+			}
+		}
 	default:
 		for i := range m.users {
 			if m.users[i].ID == id {
@@ -191,6 +215,12 @@ func (m *mockStorer) Update(collection string, id string, data []byte) error {
 		for i := range m.codes {
 			if m.codes[i].ID == id {
 				return json.Unmarshal(data, &m.codes[i])
+			}
+		}
+	case "auth/device_codes":
+		for i := range m.deviceCodes {
+			if m.deviceCodes[i].ID == id {
+				return json.Unmarshal(data, &m.deviceCodes[i])
 			}
 		}
 	default:

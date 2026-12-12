@@ -98,9 +98,12 @@ func (h *AuthHandler) Token(w http.ResponseWriter, r *http.Request) {
 	case "sms_code":
 		h.tokenSMS(w, r)
 
+	case deviceCodeGrant:
+		h.tokenDevice(w, r)
+
 	default:
 		WriteOAuthError(w, "unsupported_grant_type",
-			"supported: password, sms_code, refresh_token", http.StatusBadRequest)
+			"supported: password, sms_code, refresh_token, "+deviceCodeGrant, http.StatusBadRequest)
 	}
 }
 

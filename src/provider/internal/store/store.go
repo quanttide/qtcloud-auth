@@ -18,6 +18,8 @@ const (
 	ColRoles  = "auth/roles"
 	ColCodes  = "auth/verification_codes"
 	ColTokens = "auth/personal_tokens"
+	// ColDeviceCodes 设备授权（RFC 8628）的一次申请。
+	ColDeviceCodes = "auth/device_codes"
 )
 
 // Store 是 api.Storer 的 GORM 实现。
@@ -52,6 +54,12 @@ func (s *Store) List(collection string) ([]byte, error) {
 		return json.Marshal(items)
 	case ColTokens:
 		var items []model.PersonalToken
+		if err := s.db.Order("created_at, id").Find(&items).Error; err != nil {
+			return nil, err
+		}
+		return json.Marshal(items)
+	case ColDeviceCodes:
+		var items []model.DeviceCode
 		if err := s.db.Order("created_at, id").Find(&items).Error; err != nil {
 			return nil, err
 		}
@@ -112,6 +120,18 @@ func (s *Store) Create(collection string, data []byte) (string, error) {
 			return "", err
 		}
 		return pt.ID, nil
+	case ColDeviceCodes:
+		var dc model.DeviceCode
+		if err := json.Unmarshal(data, &dc); err != nil {
+			return "", err
+		}
+		if dc.ID == "" {
+			dc.ID = uuid.New().String()
+		}
+		if err := s.db.Create(&dc).Error; err != nil {
+			return "", err
+		}
+		return dc.ID, nil
 	default:
 		return "", fmt.Errorf("store: unknown collection %q", collection)
 	}
@@ -144,6 +164,12 @@ func (s *Store) Get(collection string, id string) ([]byte, error) {
 			return nil, err
 		}
 		return json.Marshal(pt)
+	case ColDeviceCodes:
+		var dc model.DeviceCode
+		if err := s.db.First(&dc, "id = ?", id).Error; err != nil {
+			return nil, err
+		}
+		return json.Marshal(dc)
 	default:
 		return nil, fmt.Errorf("store: unknown collection %q", collection)
 	}
@@ -188,6 +214,15 @@ func (s *Store) Update(collection string, id string, data []byte) error {
 			pt.ID = id
 		}
 		return s.db.Save(&pt).Error
+	case ColDeviceCodes:
+		var dc model.DeviceCode
+		if err := json.Unmarshal(data, &dc); err != nil {
+			return err
+		}
+		if dc.ID == "" {
+			dc.ID = id
+		}
+		return s.db.Save(&dc).Error
 	default:
 		return fmt.Errorf("store: unknown collection %q", collection)
 	}
@@ -204,9 +239,20 @@ func (s *Store) Delete(collection string, id string) error {
 		return s.db.Delete(&model.VerificationCode{}, "id = ?", id).Error
 	case ColTokens:
 		return s.db.Delete(&model.PersonalToken{}, "id = ?", id).Error
+	case ColDeviceCodes:
+		return s.db.Delete(&model.DeviceCode{}, "id = ?", id).Error
 	default:
 		return fmt.Errorf("store: unknown collection %q", collection)
 	}
+}
+
+// FindDeviceCodeByUserCode 按短码直查设备授权记录（短码重复即视为不存在）。
+func (s *Store) FindDeviceCodeByUserCode(userCode string) ([]byte, error) {
+	var dc model.DeviceCode
+	if err := s.db.First(&dc, "user_code = ?", userCode).Error; err != nil {
+		return nil, err
+	}
+	return json.Marshal(dc)
 }
 
 // FindPersonalToken 按哈希直查单条令牌（哈希列有唯一索引：一次索引查询，不拉全表）。

@@ -57,6 +57,12 @@ variable "sms_driver" {
   default     = "console"
 }
 
+variable "device_activate_url" {
+  description = "设备授权确认页地址（DEVICE_ACTIVATE_URL），留空则设备授权不可用"
+  type        = string
+  default     = ""
+}
+
 variable "fc_memory" {
   description = "FC 函数内存（MB）"
   type        = number

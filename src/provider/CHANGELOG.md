@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1-alpha.1
+
+- 设备授权（RFC 8628）：`POST /oauth/device_authorization` 领 `device_code` 与 `user_code`；`/oauth/token` 增 `grant_type=urn:ietf:params:oauth:grant-type:device_code`，按 `authorization_pending` / `slow_down` 口径轮询；`POST /oauth/device/approve` 由已登录的人在浏览器确认（也可拒绝）。
+- 命令行走这条流程取令牌，不再需要把口令交给工具；`DEVICE_ACTIVATE_URL` 未配置时设备授权返回 503。
+
 ## 0.1.0 (2026-12-09)
 
 首个正式版，代码与 `0.1.0-rc.2` 一致，无新增变更。此前 alpha / beta / rc 各版累积的能力自本版起按正式版维护：OAuth 2.0 登录与令牌签发、长期访问令牌（PAT）、`/admin/*` 运维端点、EventBridge 身份事实事件。
