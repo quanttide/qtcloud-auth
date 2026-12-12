@@ -47,6 +47,7 @@ func (h *AuthHandler) UpdateUserInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user.Nickname = req.Nickname
+	touchUser(user)
 	data, _ := json.Marshal(user)
 	if err := h.store.Update("auth/users", user.ID, data); err != nil {
 		slog.Error("update profile: update", "error", err)

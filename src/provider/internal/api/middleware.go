@@ -73,6 +73,19 @@ func (h *AuthHandler) AuthMiddleware(next http.Handler) http.Handler {
 			}
 		}
 
+		// 停用账号：已签出的令牌立即失效，不等到过期。
+		if sub, _ := claims["sub"].(string); sub != "" {
+			u, uErr := h.loadActiveUser(sub)
+			if uErr != nil {
+				WriteOAuthError(w, "server_error", "internal error", http.StatusInternalServerError)
+				return
+			}
+			if u == nil {
+				WriteOAuthError(w, "account_disabled", "账号已停用", http.StatusUnauthorized)
+				return
+			}
+		}
+
 		ctx := context.WithValue(r.Context(), ClaimsKey, claims)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})

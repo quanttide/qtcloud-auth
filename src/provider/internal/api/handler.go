@@ -161,6 +161,33 @@ func (h *AuthHandler) findUserByID(id string) (*model.User, error) {
 	return &u, nil
 }
 
+// touchUser 记下最后修改时间。改写用户的地方都要调。
+func touchUser(u *model.User) {
+	u.UpdatedAt = time.Now().Format(time.RFC3339)
+}
+
+// newUser 建号时的公共默认值：可用、创建与修改时间同源。
+func newUser() (model.User, time.Time) {
+	now := time.Now()
+	return model.User{
+		IsActive:  true,
+		CreatedAt: now.Format(time.RFC3339),
+		UpdatedAt: now.Format(time.RFC3339),
+	}, now
+}
+
+// loadActiveUser 取用户并校验是否启用。nil 表示用户不存在或已停用，调用方一律当作不可用。
+func (h *AuthHandler) loadActiveUser(id string) (*model.User, error) {
+	u, err := h.findUserByID(id)
+	if err != nil {
+		return nil, err
+	}
+	if u == nil || !u.IsActive {
+		return nil, nil
+	}
+	return u, nil
+}
+
 // ── JWT 令牌验证（供中间件和 UserInfo 使用） ──
 
 // parseToken 解析并验证 Bearer JWT（RS256，公钥验签）。
@@ -210,12 +237,10 @@ func (h *AuthHandler) EnsureAdmin(password string) error {
 	if err != nil {
 		return err
 	}
-	user := model.User{
-		Username:     "admin",
-		PasswordHash: hash,
-		RoleID:       AdminRoleID,
-		CreatedAt:    time.Now().Format(time.RFC3339),
-	}
+	user, _ := newUser()
+	user.Username = "admin"
+	user.PasswordHash = hash
+	user.RoleID = AdminRoleID
 	data, _ := json.Marshal(user)
 	id, err := h.store.Create("auth/users", data)
 	if err != nil {

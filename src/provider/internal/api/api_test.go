@@ -23,6 +23,7 @@ import (
 	"github.com/quanttide/qtcloud-auth/internal/app"
 	"github.com/quanttide/qtcloud-auth/internal/model"
 	qtstore "github.com/quanttide/qtcloud-auth/internal/store"
+	"gorm.io/gorm"
 )
 
 // ── Mocks ──
@@ -149,7 +150,7 @@ func (m *mockStorer) Get(collection string, id string) ([]byte, error) {
 			}
 		}
 	}
-	return nil, fmt.Errorf("not found")
+	return nil, gorm.ErrRecordNotFound
 }
 
 func (m *mockStorer) Delete(collection string, id string) error {
@@ -542,7 +543,7 @@ func TestParseToken_NoClaims(t *testing.T) {
 
 func TestFindUserByUsername(t *testing.T) {
 	st := &mockStorer{users: []model.User{
-		{ID: "u1", Username: "alice", PasswordHash: "hash1"},
+		{ID: "u1", Username: "alice", PasswordHash: "hash1", IsActive: true},
 	}}
 	h, err := NewAuthHandler(st, testKeyPEM(t), &mockSMSSender{})
 	if err != nil {
@@ -598,7 +599,7 @@ func TestFindUserByUsername_BadJSON(t *testing.T) {
 
 func TestFindUserByPhone(t *testing.T) {
 	st := &mockStorer{users: []model.User{
-		{ID: "u1", Phone: "13800138000"},
+		{ID: "u1", Phone: "13800138000", IsActive: true},
 	}}
 	h, err := NewAuthHandler(st, testKeyPEM(t), &mockSMSSender{})
 	if err != nil {
@@ -1110,7 +1111,7 @@ func TestTokenSMS_FindUserError(t *testing.T) {
 func TestTokenSMS_UpdatePhoneVerifiedError(t *testing.T) {
 	st := &mockStorer{
 		users: []model.User{
-			{ID: "u1", Phone: "13800138000", PhoneVerified: false},
+			{ID: "u1", Phone: "13800138000", PhoneVerified: false, IsActive: true},
 		},
 		updateErr: fmt.Errorf("disk full"),
 	}
@@ -1460,7 +1461,7 @@ func TestConsoleSender(t *testing.T) {
 
 func TestTokenSMS_UpdatesPhoneVerified(t *testing.T) {
 	st := &mockStorer{users: []model.User{
-		{ID: "u1", Username: "13800138000", Phone: "13800138000", PasswordHash: "x"},
+		{ID: "u1", Username: "13800138000", Phone: "13800138000", PasswordHash: "x", IsActive: true},
 	}}
 	h, err := NewAuthHandler(st, testKeyPEM(t), &mockSMSSender{})
 	if err != nil {

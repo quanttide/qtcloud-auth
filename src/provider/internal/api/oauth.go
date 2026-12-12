@@ -63,6 +63,11 @@ func (h *AuthHandler) SetupOAuth() *server.Server {
 		if !verifyPassword(password, user.PasswordHash) {
 			return "", errors.ErrInvalidGrant
 		}
+		if !user.IsActive {
+			// 停用账号：对外一律 invalid_grant，不透露停用状态
+			slog.Warn("login rejected: account disabled", "user_id", user.ID)
+			return "", errors.ErrInvalidGrant
+		}
 		return user.ID, nil
 	}
 
@@ -132,13 +137,12 @@ func (h *AuthHandler) tokenSMS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if user == nil {
-		user = &model.User{
-			Username:      phone,
-			Phone:         phone,
-			PhoneVerified: true,
-			Nickname:      maskPhone(phone),
-			CreatedAt:     time.Now().Format(time.RFC3339),
-		}
+		created, _ := newUser()
+		created.Username = phone
+		created.Phone = phone
+		created.PhoneVerified = true
+		created.Nickname = maskPhone(phone)
+		user = &created
 		data, mErr := json.Marshal(user)
 		if mErr != nil {
 			slog.Error("marshal user", "error", mErr)
@@ -154,8 +158,14 @@ func (h *AuthHandler) tokenSMS(w http.ResponseWriter, r *http.Request) {
 		user.ID = id
 		// 建号事实：验证码首次登录即建号，下游需要它来预热缓存
 		h.emit(events.Created, user.ID)
+	} else if !user.IsActive {
+		// 停用账号：验证码登录同样拒绝
+		slog.Warn("login rejected: account disabled", "user_id", user.ID)
+		WriteOAuthError(w, "account_disabled", "账号已停用", http.StatusUnauthorized)
+		return
 	} else if !user.PhoneVerified {
 		user.PhoneVerified = true
+		touchUser(user)
 		data, _ := json.Marshal(user)
 		_ = h.store.Update("auth/users", user.ID, data)
 	}
@@ -255,14 +265,12 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	if nickname == "" {
 		nickname = req.Username
 	}
-	user := model.User{
-		Username:     req.Username,
-		Email:        req.Email,
-		PasswordHash: hash,
-		Phone:        req.Phone,
-		Nickname:     nickname,
-		CreatedAt:    time.Now().Format(time.RFC3339),
-	}
+	user, _ := newUser()
+	user.Username = req.Username
+	user.Email = req.Email
+	user.PasswordHash = hash
+	user.Phone = req.Phone
+	user.Nickname = nickname
 	data, mErr := json.Marshal(user)
 	if mErr != nil {
 		slog.Error("marshal user", "error", mErr)

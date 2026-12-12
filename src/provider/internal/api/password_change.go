@@ -50,6 +50,7 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user.PasswordHash = hash
+	touchUser(user)
 	data, _ := json.Marshal(user)
 	if err := h.store.Update("auth/users", user.ID, data); err != nil {
 		slog.Error("change password: update", "error", err)

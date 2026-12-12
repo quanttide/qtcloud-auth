@@ -197,6 +197,7 @@ func (h *AdminHandler) handleSetRole(w http.ResponseWriter, r *http.Request) {
 	}
 
 	user.RoleID = req.Role
+	touchUser(user)
 	data, mErr := json.Marshal(user)
 	if mErr != nil {
 		slog.Error("admin set role: marshal user", "login", login, "error", mErr)
@@ -260,6 +261,7 @@ func (h *AdminHandler) handleSetUsername(w http.ResponseWriter, r *http.Request)
 
 	old := user.Username
 	user.Username = req.Username
+	touchUser(user)
 	data, mErr := json.Marshal(user)
 	if mErr != nil {
 		slog.Error("admin set username: marshal user", "login", login, "error", mErr)
@@ -324,6 +326,9 @@ func (h *AdminHandler) handleSetEmail(w http.ResponseWriter, r *http.Request) {
 
 	old := user.Email
 	user.Email = req.Email
+	// 换邮箱即作废旧邮箱的验证状态，避免拿未验证的新邮箱登录
+	user.EmailVerified = false
+	touchUser(user)
 	data, mErr := json.Marshal(user)
 	if mErr != nil {
 		slog.Error("admin set email: marshal user", "login", login, "error", mErr)

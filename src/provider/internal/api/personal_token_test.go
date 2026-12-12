@@ -181,6 +181,8 @@ func TestAuthMiddleware_AcceptsPersonalToken(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// 中间件现在回查账号是否启用，测试数据要有这个用户
+	st.users = []model.User{{ID: "u1", Username: "alice", IsActive: true}}
 	st.tokens = []model.PersonalToken{{
 		ID: "p1", UserID: "u1", Name: "连接器", Prefix: prefix, Hash: hash, CreatedAt: time.Now(),
 	}}
