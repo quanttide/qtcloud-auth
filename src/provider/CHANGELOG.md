@@ -1,12 +1,9 @@
 # Changelog
 
-## [0.1.1-alpha.7] - 2026-12-13
+## 0.1.1-alpha.7
 
-### Added
-- 各端同步展示账号状态：运维列表补充邮箱验证、账号启用状态与更新时间字段，Studio 列表展示状态与邮箱验证，CLI `whoami` 输出邮箱与账号状态，Lite 接入邮箱验证。
+- 运维端点 `GET /admin/users` 的账号视图补 `email_verified`、`is_active`、`updated_at`，管理后台据此显示状态。
 
-### Changed
-- 清理变更记录中 provider 0.1.1-alpha.6 的自动生成段落，并调整归档位置。
 
 ## 0.1.1-alpha.6
 
