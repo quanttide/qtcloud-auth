@@ -109,3 +109,19 @@
 - 支持密码登录、短信验证码登录（含自动注册）、令牌刷新
 - 支持 JWT (HS256) 签发与验证
 - 支持 AuthMiddleware 中间件
+
+## [0.1.1-alpha.5] - 2026-12-12
+
+## Added
+- 用户信息新增 email_verified、is_active、updated_at 字段
+- 补充 scope 级 CHANGELOG 及 provider 登录态专用门的发布说明
+
+## Changed
+- 停用账号后登录态即时失效，提升账号安全性
+- studio 版本发布至 0.1.1-alpha.1，并迁移变更记录至 scope 级 CHANGELOG
+
+## Fixed
+- 修正 studio pubspec 版本，移除多余的构建号 +4
+
+## Removed
+- 删除与代码脱节的仓库级 ROADMAP
