@@ -97,6 +97,9 @@ func main() {
 	mux.HandleFunc("POST /oauth/token", handler.Token)
 	mux.HandleFunc("POST /oauth/sms/send", handler.SendCode)
 	mux.HandleFunc("POST /oauth/register", handler.Register)
+	// 邮箱验证：只认登录态，收件地址取自账号自己的记录
+	mux.HandleFunc("POST /oauth/email/send", handler.AuthMiddleware(http.HandlerFunc(handler.SendEmailCode)).ServeHTTP)
+	mux.HandleFunc("POST /oauth/email/verify", handler.AuthMiddleware(http.HandlerFunc(handler.VerifyEmail)).ServeHTTP)
 	// 设备授权（RFC 8628）：命令行、连接器、CI 这类开不了浏览器的客户端
 	handler.SetActivateURL(getEnv("DEVICE_ACTIVATE_URL", ""))
 	mux.HandleFunc("POST /oauth/device_authorization", handler.DeviceAuthorize)

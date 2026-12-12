@@ -35,6 +35,7 @@ type AuthHandler struct {
 	key             *rsa.PrivateKey // JWT RS256 签名私钥（签发）；验签用其公钥
 	keyPEM          []byte          // 原始 PEM（go-oauth2 签发用）
 	smsSender       SMSSender
+	emailSender     EmailSender
 	oauthTokenStore oauth2.TokenStore // 可选：缺省用内存 TokenStore（单实例）
 	oauthMgr        oauth2.Manager
 	oauthSrv        *server.Server
@@ -76,10 +77,11 @@ func NewAuthHandler(st Storer, keyPEM string, sender SMSSender, tokenStore ...oa
 		return nil, fmt.Errorf("auth: JWT key must be RSA")
 	}
 	h := &AuthHandler{
-		store:     st,
-		key:       rsaKey,
-		keyPEM:    []byte(keyPEM),
-		smsSender: sender,
+		store:       st,
+		key:         rsaKey,
+		keyPEM:      []byte(keyPEM),
+		smsSender:   sender,
+		emailSender: &ConsoleEmailSender{},
 	}
 	if len(tokenStore) > 0 {
 		h.oauthTokenStore = tokenStore[0]
