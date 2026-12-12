@@ -1,6 +1,6 @@
 [package]
 name = "qtcloud-auth-cli"
-version = "0.1.0-alpha.1"
+version = "0.1.1-alpha.1"
 edition = "2021"
 description = "量潮身份云命令行：设备码登录、查身份、退出"
 authors = ["QuantTide <opensource@quanttide.com>"]
