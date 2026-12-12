@@ -7,7 +7,7 @@ provider 模块的变更记录见 `src/provider/CHANGELOG.md`，此处仅记录�
 - 安全：provider 新增登录态专用门，长期令牌（PAT）不能再铸新令牌、不能批准设备授权（`POST /tokens`、`POST /oauth/device/approve` 改为只认登录态，401 `login_required`）；读端点口径不变（`provider/v0.1.1-alpha.4`）
 - 文档：路线图从 `docs/dev-guide/` 移到各 scope 根——仓库级 `ROADMAP.md`、`src/provider/ROADMAP.md`；`docs/dev-guide/` 只放开发运维指南，不再放路线图。`src/provider/ROADMAP.md` 补两条合规偏差（RFC 9068 访问令牌 profile、`/userinfo` 写语义）与 Phase 7 / Phase 8。
 
-- 发布：`apps/qtcloud-auth` 三个 scope 同步发 0.1.0 正式版——`provider/v0.1.0`（代码同 rc.2，变更见 `src/provider/CHANGELOG.md`）、`lite/v0.1.0`（站点同 beta.5，变更见 `src/lite/CHANGELOG.md`）、`studio/v0.1.0`（构建号 `0.1.0+4`，studio 无独立 CHANGELOG，变更记在本文件）
+- 发布：`apps/qtcloud-auth` 三个 scope 同步发 0.1.0 正式版——`provider/v0.1.0`（代码同 rc.2，变更见 `src/provider/CHANGELOG.md`）、`lite/v0.1.0`（站点同 beta.5，变更见 `src/lite/CHANGELOG.md`）、`studio/v0.1.0`（变更见 `src/studio/CHANGELOG.md`）
 
 - 功能：provider 向 EventBridge 自定义总线发身份事实事件（`auth:user.created` / `updated` / `password_changed` / `deleted`），六条写路径埋点；载荷只带 `sub`/`event_id`/`occurred_at`，发布失败只记日志不阻塞；terraform 新增总线 + FC 角色 `PutEvents` 最小权限 + FC 环境变量（`EVENTS_BUS` 留空即关闭；`provider/v0.1.0-rc.1`）
 - 变更：lite 登录接入收进 toolkit——改用 npm 包 `quanttide-auth`（`0.1.0-alpha.1`）的 `AuthClient`，删除手写 authService/accountApi（约 150 行）；唤醒重试由包内提供，行为不变（`lite/v0.1.0-beta.1`）
