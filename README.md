@@ -21,7 +21,6 @@
 | `src/lite/` | 用户端自服务轻量端（React + Vite + TypeScript）：用户管理自己的账号信息（量潮账号中心 lite），线上 <https://lite.auth.cloud.quanttide.com> |
 | `src/studio/` | 管理后台客户端（Flutter）：企业管理账号信息的后台系统 |
 | `docs/` | 产品文档 |
-| `ROADMAP.md` | 本仓路线图；各 scope 的路线图放在该 scope 根（`src/provider/ROADMAP.md`），不进 `docs/dev-guide/` |
 
 ## 许可
 

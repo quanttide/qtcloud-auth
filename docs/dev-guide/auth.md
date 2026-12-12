@@ -57,18 +57,18 @@
 | 风险 | 等级 | 现状 | 缓解/规划 |
 |------|------|------|-----------|
 | FC 入口无网关层鉴权（anonymous） | 中 | 任何人可调用函数端点 | 系统级 API 网关接入（鉴权/限流/WAF） |
-| `/oauth/token` 无限流防刷 | 中 | 可暴力尝试（Argon2id 校验有成本，但无 IP 级限流） | 网关限流 / ROADMAP P3.1 频率限制 |
-| JWT 为 HS256 单密钥 | 低 | 密钥已强化；无算法协商风险 | ROADMAP P3.2 RS256 非对称 |
+| `/oauth/token` 无限流防刷 | 中 | 可暴力尝试（Argon2id 校验有成本，但无 IP 级限流） | 网关限流 / IP 与手机号级频率限制 |
+| JWT 为 HS256 单密钥 | 低 | 密钥已强化；无算法协商风险 | RS256 非对称签名 |
 | refresh_token 存储于 DB | 低 | 轮换 + 过期摘除 | — |
 | 验证码仅 console 发送器 | 低 | 生产不真实下发 | Phase 2：阿里云 SMS |
-| 无 MFA / 会话管理 | 规划 | — | ROADMAP P1/P3 |
+| 无 MFA / 会话管理 | 规划 | — | — |
 
 ## 四、分层防护路线（按优先级）
 
 1. **系统级 API 网关**（`api.quanttide.com/qtcloud-auth`）：网关层统一鉴权、限流、WAF；接入后 FC 触发器可改 `disableURLInternet=true` 关闭公网直连
 2. **FC 触发器 `authType=function`**：仅适合服务间调用（签名头不适合浏览器/移动端 OAuth 客户端），不用于面向用户入口
 3. **密钥管理**：`JWT_SECRET` / `ADMIN_PASSWORD` / `DATABASE_URL` 从环境变量迁移到 FC 配置中心 / KMS
-4. **ROADMAP P3**：IP/手机号级频率限制、RS256、MFA、健康检查与指标
+4. **频率与密钥**：IP/手机号级频率限制、RS256、MFA、健康检查与指标
 
 ## 五、鉴权决策记录
 

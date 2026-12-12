@@ -4,6 +4,7 @@ provider 模块的变更记录见 `src/provider/CHANGELOG.md`，此处仅记录�
 
 ## Unreleased
 
+- 文档：删除仓库级 `ROADMAP.md`（内容与代码脱节：仍写 BuntDB 内存存储、P2 持久化 0%）；`README.md`、`manifests/terraform/README.md`、`docs/dev-guide/auth.md` 中引用它的一并清理，风险表的「ROADMAP P3.x」改为直接写风险与措施
 - 安全：provider 新增登录态专用门，长期令牌（PAT）不能再铸新令牌、不能批准设备授权（`POST /tokens`、`POST /oauth/device/approve` 改为只认登录态，401 `login_required`）；读端点口径不变（`provider/v0.1.1-alpha.4`）
 - 文档：路线图从 `docs/dev-guide/` 移到各 scope 根——仓库级 `ROADMAP.md`、`src/provider/ROADMAP.md`；`docs/dev-guide/` 只放开发运维指南，不再放路线图。`src/provider/ROADMAP.md` 补两条合规偏差（RFC 9068 访问令牌 profile、`/userinfo` 写语义）与 Phase 7 / Phase 8。
 
