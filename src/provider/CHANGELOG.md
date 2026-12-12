@@ -121,9 +121,3 @@
 - 支持密码登录、短信验证码登录（含自动注册）、令牌刷新
 - 支持 JWT (HS256) 签发与验证
 - 支持 AuthMiddleware 中间件
-
-## Fixed
-- 修正 studio pubspec 版本，移除多余的构建号 +4
-
-## Removed
-- 删除与代码脱节的仓库级 ROADMAP
