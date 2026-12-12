@@ -90,11 +90,14 @@ type AdminUser struct {
 	ID            string `json:"id"`
 	Username      string `json:"username"`
 	Email         string `json:"email"`
+	EmailVerified bool   `json:"email_verified"`
 	Phone         string `json:"phone"`
 	PhoneVerified bool   `json:"phone_verified"`
 	Nickname      string `json:"nickname"`
 	RoleID        string `json:"role_id"`
+	IsActive      bool   `json:"is_active"`
 	CreatedAt     string `json:"created_at"`
+	UpdatedAt     string `json:"updated_at"`
 }
 
 // handleListUsers GET /admin/users 列出全部账号（按创建时间排序，不含口令散列）。
@@ -120,11 +123,14 @@ func (h *AdminHandler) handleListUsers(w http.ResponseWriter, r *http.Request) {
 			ID:            u.ID,
 			Username:      u.Username,
 			Email:         u.Email,
+			EmailVerified: u.EmailVerified,
 			Phone:         u.Phone,
 			PhoneVerified: u.PhoneVerified,
 			Nickname:      u.Nickname,
 			RoleID:        u.RoleID,
+			IsActive:      u.IsActive,
 			CreatedAt:     u.CreatedAt,
+			UpdatedAt:     u.UpdatedAt,
 		})
 	}
 	WriteJSON(w, views, http.StatusOK)

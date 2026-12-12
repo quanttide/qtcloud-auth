@@ -13,9 +13,12 @@ class Account {
     required this.nickname,
     required this.phone,
     required this.email,
+    required this.emailVerified,
     required this.phoneVerified,
     required this.roleId,
+    required this.isActive,
     required this.createdAt,
+    required this.updatedAt,
   });
 
   final String id;
@@ -23,9 +26,14 @@ class Account {
   final String nickname;
   final String phone;
   final String email;
+  final bool emailVerified;
   final bool phoneVerified;
   final String roleId;
+
+  /// 账号是否可用：false 为已停用，停用后登录与已有令牌一律被拒。
+  final bool isActive;
   final String createdAt;
+  final String updatedAt;
 
   /// 管理员角色（后端内置角色 ID 为 admin）。
   bool get isAdmin => roleId == 'admin';
@@ -37,9 +45,12 @@ class Account {
       nickname: (json['nickname'] ?? '') as String,
       phone: (json['phone'] ?? '') as String,
       email: (json['email'] ?? '') as String,
+      emailVerified: (json['email_verified'] ?? false) as bool,
       phoneVerified: (json['phone_verified'] ?? false) as bool,
       roleId: (json['role_id'] ?? '') as String,
+      isActive: (json['is_active'] ?? true) as bool,
       createdAt: (json['created_at'] ?? '') as String,
+      updatedAt: (json['updated_at'] ?? '') as String,
     );
   }
 }

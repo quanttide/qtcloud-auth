@@ -3,13 +3,16 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from 'react-quanttide-auth'
 import { ROUTE_PATHS } from '../routes'
-import { authClient } from '../services/auth'
+import { authClient, sendEmailCode, verifyEmail } from '../services/auth'
 
 function Account() {
   // 账号信息与登录态来自 react-quanttide-auth（装载时已拉取，401 自动退登录态）
   const { info, infoError, reload } = useAuth()
   const [draft, setDraft] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  // 邮箱验证：code 为 null 表示还没发码，非 null 时展示输入框
+  const [code, setCode] = useState<string | null>(null)
+  const [sending, setSending] = useState(false)
   // 还没拉到信息也没报错 = 加载中
   const loading = info === null && infoError === null
 
@@ -25,6 +28,35 @@ function Account() {
       await reload()
     } catch {
       setNotice('昵称更新失败，请稍后重试')
+    }
+  }
+
+  const startEmailVerify = async () => {
+    setSending(true)
+    setNotice(null)
+    try {
+      await sendEmailCode()
+      setCode('')
+      setNotice('验证码已发到你的邮箱，5 分钟内有效')
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : '验证码发送失败')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const submitEmailCode = async () => {
+    const value = (code ?? '').trim()
+    if (value === '') {
+      return
+    }
+    try {
+      await verifyEmail(value)
+      setCode(null)
+      setNotice('邮箱已验证')
+      await reload()
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : '验证失败')
     }
   }
 
@@ -44,6 +76,8 @@ function Account() {
   }
 
   const value = (text: string, empty: string) => (text === '' ? empty : text)
+  // SDK 类型还没有 email_verified（新版未发 npm），按可选字段读；缺失时不显示验证入口
+  const emailVerified = (info as { email_verified?: boolean } | null)?.email_verified
 
   return (
     <main>
@@ -93,8 +127,39 @@ function Account() {
         </div>
         <div className="accountRow">
           <span className="rowLabel">邮箱</span>
-          <span className="rowValue">{value(info?.email ?? '', '未绑定')}</span>
+          <span className="rowValue">
+            {value(info?.email ?? '', '未绑定')}
+            {emailVerified !== undefined && info?.email ? (emailVerified ? '（已验证）' : '（未验证）') : ''}
+          </span>
+          {!emailVerified && info?.email && code === null && (
+            <button type="button" className="rowAction" disabled={sending} onClick={() => void startEmailVerify()}>
+              验证
+            </button>
+          )}
         </div>
+        {code !== null && (
+          <div className="accountRow">
+            <span className="rowLabel">验证码</span>
+            <span className="nicknameForm">
+              <input
+                className="field"
+                style={{ marginTop: 0 }}
+                aria-label="邮箱验证码"
+                inputMode="numeric"
+                maxLength={6}
+                autoFocus
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+              <button type="button" className="rowAction" onClick={() => void submitEmailCode()}>
+                确认
+              </button>
+              <button type="button" className="rowAction" onClick={() => setCode(null)}>
+                取消
+              </button>
+            </span>
+          </div>
+        )}
       </section>
       <Link className="accountLink" to={ROUTE_PATHS.tokens}>
         访问令牌

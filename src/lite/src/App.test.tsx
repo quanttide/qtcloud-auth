@@ -7,6 +7,8 @@ const USERINFO = {
   sub: 'u-1',
   username: 'alice',
   email: 'alice@example.com',
+  email_verified: false,
+  is_active: true,
   phone: '13800000000',
   nickname: '量潮同学',
 }
@@ -131,5 +133,34 @@ describe('修改密码页', () => {
     fill('确认新密码', 'new-pass-2')
     fireEvent.click(screen.getByRole('button', { name: '确认修改' }))
     expect(await screen.findByText('两次输入的新密码不一致')).toBeInTheDocument()
+  })
+})
+
+
+describe('邮箱验证', () => {
+  it('未验证邮箱时给出验证入口，发码走登录态接口', async () => {
+    const calls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push(`${init?.method ?? 'GET'} ${url}`)
+        if (String(url).endsWith('/oauth/email/send')) {
+          return { ok: true, status: 200, json: async () => ({ message: 'code sent' }) }
+        }
+        return { ok: true, status: 200, json: async () => USERINFO }
+      }),
+    )
+    window.history.pushState({}, '', '/')
+    localStorage.setItem('quanttide-auth-jwt', 'fake-token')
+
+    render(<App />)
+    await screen.findByText('量潮同学')
+    const verifyButton = await screen.findByRole('button', { name: '验证' })
+    fireEvent.click(verifyButton)
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('邮箱验证码')).toBeInTheDocument()
+    })
+    expect(calls.some((c) => c.includes('POST') && c.includes('/oauth/email/send'))).toBe(true)
   })
 })

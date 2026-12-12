@@ -48,10 +48,13 @@ Account _account(String username, {String roleId = ''}) => Account(
   username: username,
   nickname: '',
   phone: '',
-  email: '',
+  email: 'alice@example.com',
+  emailVerified: true,
   phoneVerified: false,
   roleId: roleId,
+  isActive: true,
   createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
 );
 
 void main() {

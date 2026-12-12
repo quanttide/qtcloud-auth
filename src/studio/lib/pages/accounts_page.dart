@@ -102,6 +102,7 @@ class _AccountsPageState extends State<AccountsPage> {
           DataColumn(label: Text('昵称')),
           DataColumn(label: Text('手机号')),
           DataColumn(label: Text('邮箱')),
+          DataColumn(label: Text('状态')),
           DataColumn(label: Text('角色')),
           DataColumn(label: Text('创建时间')),
         ],
@@ -112,7 +113,16 @@ class _AccountsPageState extends State<AccountsPage> {
                 DataCell(Text(account.username)),
                 DataCell(Text(account.nickname)),
                 DataCell(Text(account.phone)),
-                DataCell(Text(account.email)),
+                DataCell(
+                  Text(
+                    account.email.isEmpty
+                        ? '-'
+                        : account.emailVerified
+                            ? '${account.email}（已验证）'
+                            : '${account.email}（未验证）',
+                  ),
+                ),
+                DataCell(Text(account.isActive ? '启用' : '已停用')),
                 DataCell(Text(account.isAdmin ? '管理员' : '普通用户')),
                 DataCell(Text(account.createdAt)),
               ],

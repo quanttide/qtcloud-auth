@@ -187,6 +187,18 @@ pub struct UserInfo {
     pub username: String,
     #[serde(default)]
     pub nickname: String,
+    #[serde(default)]
+    pub email: String,
+    /// 邮箱是否已验证；未验证时 whoami 给出提示。
+    #[serde(default)]
+    pub email_verified: bool,
+    /// 账号是否可用；false 表示已停用（此时 /userinfo 已被服务端拒绝）。
+    #[serde(default = "default_active")]
+    pub is_active: bool,
+}
+
+fn default_active() -> bool {
+    true
 }
 
 fn parse<T: serde::de::DeserializeOwned>(
