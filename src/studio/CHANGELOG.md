@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.2-alpha.1] - 2026-12-13
+
+### Added
+- 运维端用户列表新增 `email_verified`、`is_active`、`updated_at` 字段
+- Studio 用户列表展示账号状态与邮箱验证信息
+- CLI `whoami` 命令输出邮箱与账号状态
+- Lite 端接入邮箱验证
+
+### Changed
+- Lite 与 Studio 版本号同步至 0.1.2-alpha.1
+- 各端统一跟进账号状态信息，保持展示与数据一致
+
 ## 0.1.1-alpha.1
 
 - 补 scope 级 CHANGELOG：`0.1.0` 与此前 alpha 的变更从仓库级 CHANGELOG 迁入本文件。
