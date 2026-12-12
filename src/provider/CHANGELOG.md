@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1-alpha.2
+
+- 设备授权的确认页地址接上线上 lite（`DEVICE_ACTIVATE_URL`），设备授权自本版起可用。
+
 ## 0.1.1-alpha.1
 
 - 设备授权（RFC 8628）：`POST /oauth/device_authorization` 领 `device_code` 与 `user_code`；`/oauth/token` 增 `grant_type=urn:ietf:params:oauth:grant-type:device_code`，按 `authorization_pending` / `slow_down` 口径轮询；`POST /oauth/device/approve` 由已登录的人在浏览器确认（也可拒绝）。

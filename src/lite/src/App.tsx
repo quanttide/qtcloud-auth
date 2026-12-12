@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from 'react-quanttide-auth'
 import AppBar from './components/AppBar'
 import Account from './pages/Account'
+import Activate from './pages/Activate'
 import ChangePassword from './pages/ChangePassword'
 import Login from './pages/Login'
 import Tokens from './pages/Tokens'
@@ -18,6 +19,7 @@ export function AppRoutes() {
           <Route path={ROUTE_PATHS.account} element={<Account />} />
           <Route path={ROUTE_PATHS.changePassword} element={<ChangePassword />} />
           <Route path={ROUTE_PATHS.tokens} element={<Tokens />} />
+          <Route path={ROUTE_PATHS.activate} element={<Activate />} />
           <Route path="*" element={<Navigate to={ROUTE_PATHS.account} replace />} />
         </Routes>
       </div>

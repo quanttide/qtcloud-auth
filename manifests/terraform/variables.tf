@@ -58,9 +58,9 @@ variable "sms_driver" {
 }
 
 variable "device_activate_url" {
-  description = "设备授权确认页地址（DEVICE_ACTIVATE_URL），留空则设备授权不可用"
+  description = "设备授权确认页地址（DEVICE_ACTIVATE_URL）：在 lite 的自服务页上确认那台设备"
   type        = string
-  default     = ""
+  default     = "https://lite.auth.cloud.quanttide.com/activate"
 }
 
 variable "fc_memory" {
