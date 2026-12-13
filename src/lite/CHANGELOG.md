@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## lite/v0.1.2-alpha.3
+
+- 依赖固定 `quanttide-auth` `0.1.1`、`react-quanttide-auth` `0.1.1`（都写死版本）。
+- 身份云地址改由 `QTCLOUD_AUTH_BASE_URL` 注入：`vite.config.ts` 的 `injectEnv` 映射进产物，正式构建缺项直接失败；变量名不带 `VITE_` 前缀。
+
 ## lite/v0.1.2-alpha.2
 
 - 邮箱验证改走 SDK：`quanttide-auth` 升到 `0.1.0-beta.2`、`react-quanttide-auth` 升到 `0.1.0-alpha.9`，删掉上版的页内 `fetch` 兜底与 `email_verified` 类型断言。
