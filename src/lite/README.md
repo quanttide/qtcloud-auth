@@ -36,7 +36,7 @@ src/
 | 改昵称 | `POST /userinfo`（网关不支持 PATCH） |
 | 改密码 | `POST /oauth/password/change` |
 
-服务地址经 `VITE_QTCLOUD_AUTH_BASE_URL` 注入（部署指向生产网关），未注入时默认本地 `http://localhost:8080`。
+服务地址经 `QTCLOUD_AUTH_BASE_URL` 注入（不带 `VITE_` 前缀，部署指向生产网关）；正式构建缺它直接失败。
 
 ## 部署
 

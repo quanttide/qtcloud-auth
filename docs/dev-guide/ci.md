@@ -88,7 +88,7 @@ terraform state pull | jq -r '.resources[] | select(.type=="terraform_remote_sta
 - **触发**：推送 `lite/*` tag（如 `lite/v0.1.0-alpha.1`）；无手动触发
 - **job 1 `terraform`**：与 provider 共用远程状态 `qtcloud-auth/terraform.tfstate`，只 `-target` 站点资源（桶 / CDN / 私有回源 / 根路径改写 / 强制 HTTPS / DNS），无关资源不碰
 - **job 2 `quality-gates`**：`npm ci` + `npm run lint` + `npm test`
-- **job 3 `build-and-deploy`**：`VITE_QTCLOUD_AUTH_BASE_URL` 取自 repo var（`https://api.quanttide.com/qtcloud-auth`）构建 → ossutil 上传（哈希资源长缓存、入口 no-cache）→ 刷 CDN
+- **job 3 `build-and-deploy`**：`QTCLOUD_AUTH_BASE_URL` 取自 repo var（`https://api.quanttide.com/qtcloud-auth`）构建 → ossutil 上传（哈希资源长缓存、入口 no-cache）→ 刷 CDN
 - **证书**：`lite.auth.cloud.quanttide.com` 是三层子域，`*.quanttide.com` 泛域名不覆盖，用 acme.sh DNS-01 单域名证书（ZeroSSL ECC）；续期 reloadcmd 为 `~/.acme.sh/deploy-cdn-cert-auth-cloud-lite.sh`，续期后自动重绑 CDN。terraform 不管理证书内容
 
 ## studio 站部署
