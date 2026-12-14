@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1-alpha.8 - 2026-12-14
 
 - 新增 `GET /healthz` 存活检查（免鉴权），探活口径全树统一为 `/healthz`。
 
