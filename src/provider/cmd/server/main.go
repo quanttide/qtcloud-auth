@@ -94,6 +94,8 @@ func main() {
 
 	// ── 路由 ──
 	mux := http.NewServeMux()
+	// 存活检查：免鉴权，FC 与 k8s 探活打这个路径
+	mux.HandleFunc("GET /healthz", api.Healthz)
 	mux.HandleFunc("POST /oauth/token", handler.Token)
 	mux.HandleFunc("POST /oauth/sms/send", handler.SendCode)
 	mux.HandleFunc("POST /oauth/register", handler.Register)

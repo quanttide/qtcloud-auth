@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- 新增 `GET /healthz` 存活检查（免鉴权），探活口径全树统一为 `/healthz`。
+
 ## 0.1.1-alpha.7
 
 - 运维端点 `GET /admin/users` 的账号视图补 `email_verified`、`is_active`、`updated_at`，管理后台据此显示状态。
