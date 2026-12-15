@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.1.1-beta.1] - 2026-12-15
+
 - 修复：密码/短信/注册签发的 access_token 实际只有 2 小时——`SetupOAuth` 只挂了 `SetAuthorizeCodeTokenCfg`（授权码流程），而这三条路径都以 `PasswordCredentials` 授权类型签发，落回 go-oauth2 库默认值。补挂 `SetPasswordTokenCfg`，恢复既定口径：access 7 天、refresh 30 天（`expires_in=604800`）。API 参考文档此前已按 7 天/30 天书写，本次为代码向文档对齐。测试断言改为精确锁定 7 天。
 - 文档：`docs/user-guide/provider.md` 重写为面向接入方的 API 使用指南（服务契约 → 认证流程 → 异常语义 → 集成参考）；补 502/503/504 冷启动唤醒语义与重试策略、刷新轮换要求、429 频控、令牌生命周期表；写明 `client_id`/`client_secret` 当前不校验的现状。
 
