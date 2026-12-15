@@ -75,13 +75,6 @@ variable "fc_timeout" {
   default     = 60
 }
 
-variable "admin_token" {
-  description = "运维端点保护令牌（X-Admin-Token，DELETE /admin/users/*）。由 CI 注入（TF_VAR_admin_token = secret ADMIN_TOKEN）；留空时端点返回 403（fail-closed）"
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
 variable "enable_lite" {
   description = "是否管理 lite 站（量潮账号中心）的桶 / CDN / DNS。lite 域名与桶全局唯一，只有 prod 管；dev 环境置 false，否则 dev 状态里会把同一套资源当新建（域名已存在直接失败）"
   type        = bool

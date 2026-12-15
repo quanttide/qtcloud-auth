@@ -4,6 +4,8 @@ provider 模块的变更记录见 `src/provider/CHANGELOG.md`，此处仅记录�
 
 ## Unreleased
 
+- provider 部署配置移除 `ADMIN_TOKEN` 注入：qtcloud-auth 运维端点不再接受共享口令，只认管理员账号 JWT
+
 - provider：种子管理员只在系统内没有任何管理员时初始化；已有个人管理员后不再重建 `admin` 初始化账号
 
 - 协议合规 Phase 1：provider 错误处理对齐 RFC 6749 / 6750——token 端点错误一律 400（仅 `invalid_client` 保留 401），受保护资源 401 补 `WWW-Authenticate` 响应头；`sms_code` 标注为私有扩展授权类型

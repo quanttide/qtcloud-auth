@@ -58,7 +58,6 @@ resource "alicloud_fcv3_function" "this" {
     JWT_PRIVATE_KEY = var.jwt_private_key
     ADMIN_PASSWORD  = var.admin_password
     SMS_DRIVER      = var.sms_driver
-    ADMIN_TOKEN     = var.admin_token
     # 设备授权确认页：命令行类客户端拿 PAT 时，人在这里确认那台设备
     DEVICE_ACTIVATE_URL = var.device_activate_url
     # 事件总线：EVENTS_BUS 为空则不发事件（本地/测试不需要总线）
