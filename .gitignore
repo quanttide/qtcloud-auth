@@ -6,3 +6,6 @@ __pycache__/
 *.iml
 .dart_tool/
 src/studio/build/
+
+# Rust（src/cli）
+src/cli/target/
