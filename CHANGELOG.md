@@ -4,6 +4,8 @@ provider 模块的变更记录见 `src/provider/CHANGELOG.md`，此处仅记录�
 
 ## Unreleased
 
+- provider：种子管理员只在系统内没有任何管理员时初始化；已有个人管理员后不再重建 `admin` 初始化账号
+
 - 协议合规 Phase 1：provider 错误处理对齐 RFC 6749 / 6750——token 端点错误一律 400（仅 `invalid_client` 保留 401），受保护资源 401 补 `WWW-Authenticate` 响应头；`sms_code` 标注为私有扩展授权类型
 
 - 修复：provider 密码/短信登录的 access_token 实际有效期 2 小时，与文档声明的 7 天不符——令牌配置只挂了授权码流程，补挂 `SetPasswordTokenCfg`（access 7 天 / refresh 30 天），测试锁定精确值

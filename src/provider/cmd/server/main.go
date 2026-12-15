@@ -85,7 +85,7 @@ func main() {
 		slog.Info("event bus disabled", "reason", "EVENTS_BUS 未配置")
 	}
 
-	// 种子管理员（密码从环境变量读取，默认 123456）
+	// 种子管理员：仅在系统内还没有管理员时用于初始化（密码从环境变量读取，默认 123456）
 	adminPass := getEnv("ADMIN_PASSWORD", "123456")
 	if err := handler.EnsureAdmin(adminPass); err != nil {
 		slog.Error("ensure admin", "error", err)

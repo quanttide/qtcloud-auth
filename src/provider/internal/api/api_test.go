@@ -697,6 +697,22 @@ func TestEnsureAdmin_Idempotent(t *testing.T) {
 	}
 }
 
+func TestEnsureAdmin_SkipsWhenOtherAdminExists(t *testing.T) {
+	h := newTestHandler(t)
+	data, _ := json.Marshal(model.User{Username: "boss", RoleID: AdminRoleID, PasswordHash: "hash"})
+	if _, err := h.store.Create("auth/users", data); err != nil {
+		t.Fatalf("create boss: %v", err)
+	}
+
+	if err := h.EnsureAdmin("pw"); err != nil {
+		t.Fatalf("EnsureAdmin: %v", err)
+	}
+
+	if u, _ := h.findUserByUsername("admin"); u != nil {
+		t.Fatal("admin seed user should not be created when another admin exists")
+	}
+}
+
 func TestEnsureAdmin_CreateError(t *testing.T) {
 	st := &mockStorer{createErr: fmt.Errorf("disk full")}
 	h, err := NewAuthHandler(st, testKeyPEM(t), &mockSMSSender{})

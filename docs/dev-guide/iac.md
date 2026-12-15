@@ -61,7 +61,7 @@ aliyun rds ReleaseInstancePublicConnection --DBInstanceId $IID --CurrentConnecti
 | `JWT_SECRET` / `ADMIN_PASSWORD` / `DB_PASSWORD` | FC 环境变量注入（明文落 tfstate 已知风险） | FC 配置中心 / 密钥管理（KMS）注入 |
 | `DATABASE_URL`（含明文密码） | FC env 可读（`aliyun fc GetFunction` 能提取） | 同上 |
 | CI 凭证 | RAM 用户 AccessKey（org secrets） | OIDC 联邦升级（CI 不落长期凭证） |
-| admin 密码轮换 | 删库重建（`DELETE FROM users WHERE username='admin'` + 冷启动重新 seed） | 提供密码变更 API |
+| admin 密码轮换 | 已有个人管理员时直接删除 `admin` 即可（冷启动不再 seed）；空库初始化仍用 `ADMIN_PASSWORD` + 冷启动 seed | 提供密码变更 API |
 
 ## 已知问题 / 待办
 

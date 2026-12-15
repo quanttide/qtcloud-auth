@@ -217,22 +217,37 @@ func (h *AuthHandler) EnsureAdmin(password string) error {
 		return err
 	}
 
-	existing, err := h.findUserByUsername("admin")
+	// 种子账号只用于初始化：系统里已有任何 admin 角色账号时不再创建或补挂 admin，
+	// 避免删掉初始化账号后冷启动又把它重建出来。
+	data, err := h.store.List("auth/users")
 	if err != nil {
 		return err
 	}
-	if existing != nil {
-		// 旧种子用户无角色，补挂 admin 角色
-		if existing.RoleID == "" {
-			existing.RoleID = AdminRoleID
-			if data, mErr := json.Marshal(existing); mErr == nil {
-				if uErr := h.store.Update("auth/users", existing.ID, data); uErr != nil {
-					return uErr
+	var users []model.User
+	if err := json.Unmarshal(data, &users); err != nil {
+		return err
+	}
+	for _, u := range users {
+		if u.RoleID == AdminRoleID {
+			slog.Info("admin account exists, skipping seed", "username", u.Username)
+			return nil
+		}
+	}
+
+	for i := range users {
+		if users[i].Username == "admin" {
+			// 旧种子用户无角色，补挂 admin 角色
+			if users[i].RoleID == "" {
+				users[i].RoleID = AdminRoleID
+				if data, mErr := json.Marshal(&users[i]); mErr == nil {
+					if uErr := h.store.Update("auth/users", users[i].ID, data); uErr != nil {
+						return uErr
+					}
 				}
 			}
+			slog.Info("admin user already exists, skipping seed")
+			return nil
 		}
-		slog.Info("admin user already exists, skipping seed")
-		return nil
 	}
 
 	hash, err := hashPassword(password)
@@ -243,7 +258,7 @@ func (h *AuthHandler) EnsureAdmin(password string) error {
 	user.Username = "admin"
 	user.PasswordHash = hash
 	user.RoleID = AdminRoleID
-	data, _ := json.Marshal(user)
+	data, _ = json.Marshal(user)
 	id, err := h.store.Create("auth/users", data)
 	if err != nil {
 		return err
