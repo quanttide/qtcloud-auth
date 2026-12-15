@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 0.1.2-alpha.4 - 2026-12-15
+
+- 依赖升 `quanttide-auth` `0.1.2`、`react-quanttide-auth` `0.1.2`：登录凭证错误兼容服务端 400 `invalid_grant`（保留旧版 401），登录失败提示仍是「账号或密码错误」。
+
 ## lite/v0.1.2-alpha.3
 
 - 依赖固定 `quanttide-auth` `0.1.1`、`react-quanttide-auth` `0.1.1`（都写死版本）。
