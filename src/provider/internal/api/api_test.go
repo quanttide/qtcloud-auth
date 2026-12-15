@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/go-oauth2/oauth2/v4"
+	oautherrors "github.com/go-oauth2/oauth2/v4/errors"
 	"github.com/go-oauth2/oauth2/v4/manage"
 	"github.com/go-oauth2/oauth2/v4/store"
 	jwtlib "github.com/golang-jwt/jwt/v5"
@@ -474,6 +475,15 @@ func TestWriteOAuthError(t *testing.T) {
 	}
 }
 
+func TestWriteOAuthError_WWWAuthenticate(t *testing.T) {
+	w := httptest.NewRecorder()
+	WriteOAuthError(w, "invalid_token", "bad token", http.StatusUnauthorized, BearerInvalidToken)
+
+	if got := w.Header().Get("WWW-Authenticate"); got != `Bearer error="invalid_token"` {
+		t.Errorf("WWW-Authenticate = %q", got)
+	}
+}
+
 // ── AuthHandler 创建 ──
 
 func TestNewAuthHandler(t *testing.T) {
@@ -873,8 +883,34 @@ func TestToken_Password_WrongCreds(t *testing.T) {
 	w := httptest.NewRecorder()
 	h.Token(w, r)
 
-	if w.Code != http.StatusUnauthorized {
+	if w.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, body=%s", w.Code, w.Body.String())
+	}
+	// RFC 6749 §5.2：token 端点错误用 400 + invalid_grant
+	var errResp OAuthErrorResponse
+	_ = json.NewDecoder(w.Body).Decode(&errResp)
+	if errResp.Error != "invalid_grant" {
+		t.Errorf("error = %q, want invalid_grant", errResp.Error)
+	}
+}
+
+// RFC 6749 §5.2：token 端点错误一律 400，仅 invalid_client 保留 401。
+func TestTokenErrorStatusMapping(t *testing.T) {
+	h := newTestHandler(t)
+	cases := []struct {
+		err    error
+		status int
+	}{
+		{oautherrors.ErrInvalidGrant, http.StatusBadRequest},
+		{oautherrors.ErrUnsupportedGrantType, http.StatusBadRequest},
+		{oautherrors.ErrUnauthorizedClient, http.StatusBadRequest},
+		{oautherrors.ErrInvalidClient, http.StatusUnauthorized},
+	}
+	for _, tc := range cases {
+		_, status, _ := h.oauthSrv.GetErrorData(tc.err)
+		if status != tc.status {
+			t.Errorf("%v status = %d, want %d", tc.err, status, tc.status)
+		}
 	}
 }
 
@@ -1021,8 +1057,8 @@ func TestToken_SMSCode_WrongCode(t *testing.T) {
 	w := httptest.NewRecorder()
 	h.Token(w, r)
 
-	if w.Code != http.StatusUnauthorized {
-		t.Errorf("expected 401, got %d", w.Code)
+	if w.Code != http.StatusBadRequest {
+		t.Errorf("expected 400, got %d", w.Code)
 	}
 }
 
@@ -1427,6 +1463,9 @@ func TestAuthMiddleware_NoToken(t *testing.T) {
 	if w.Code != http.StatusUnauthorized {
 		t.Errorf("status = %d", w.Code)
 	}
+	if got := w.Header().Get("WWW-Authenticate"); got != "Bearer" {
+		t.Errorf("WWW-Authenticate = %q, want Bearer", got)
+	}
 }
 
 func TestAuthMiddleware_InvalidToken(t *testing.T) {
@@ -1445,6 +1484,9 @@ func TestAuthMiddleware_InvalidToken(t *testing.T) {
 	}
 	if w.Code != http.StatusUnauthorized {
 		t.Errorf("status = %d", w.Code)
+	}
+	if got := w.Header().Get("WWW-Authenticate"); got != `Bearer error="invalid_token"` {
+		t.Errorf("WWW-Authenticate = %q", got)
 	}
 }
 
@@ -2030,8 +2072,8 @@ func TestChangePassword(t *testing.T) {
 	r3.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w4 := httptest.NewRecorder()
 	h.Token(w4, r3)
-	if w4.Code != http.StatusUnauthorized {
-		t.Fatalf("old password login: %d, want 401", w4.Code)
+	if w4.Code != http.StatusBadRequest {
+		t.Fatalf("old password login: %d, want 400", w4.Code)
 	}
 
 	// 新密码登录成功

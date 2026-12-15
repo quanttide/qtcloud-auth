@@ -31,7 +31,7 @@
 
 密码登录时携带 `grant_type=password`，并附 `username` 与 `password`。`username` 支持用户名、邮箱或手机号任一登录标识。
 
-短信验证码登录时携带 `grant_type=sms_code`，并附 `phone` 与 `code`。首次使用该手机号时自动注册账号，并将手机号标记为已验证。
+短信验证码登录时携带 `grant_type=sms_code`，并附 `phone` 与 `code`。`sms_code` 是私有扩展授权类型（非 RFC 6749 定义）；首次使用该手机号时自动注册账号，并将手机号标记为已验证。错误码沿用标准集合（`invalid_request` / `invalid_grant` / `unsupported_grant_type`），账号停用时额外返回私有错误码 `account_disabled`。
 
 刷新令牌时携带 `grant_type=refresh_token`，并附 `refresh_token` 参数。
 
@@ -51,7 +51,7 @@
 - `expires_in`：过期时间，单位秒；
 - `refresh_token`：刷新令牌，有效期 30 天。
 
-错误响应中，`grant_type` 不支持返回 400；密码错误或验证码无效、已过期返回 401。
+错误响应遵循 RFC 6749 §5.2：token 端点的错误一律返回 400（含密码错误、验证码无效或过期、`grant_type` 不支持），响应体为 `{"error": "invalid_grant", "error_description": "..."}`；仅 `invalid_client`（客户端身份无效）返回 401。
 
 ## POST /oauth/sms/send
 
@@ -97,7 +97,7 @@
 
 响应不包含 `password_hash` 等敏感字段。
 
-未携带 `Authorization` 头、或 `access_token` 无效或已过期时，返回 401；令牌对应的用户不存在时返回 404。
+未携带 `Authorization` 头、或 `access_token` 无效或已过期时，返回 401，并携带 `WWW-Authenticate` 响应头（`Bearer` 或 `Bearer error="invalid_token"`，见 RFC 6750 §3）；令牌对应的用户不存在时返回 404。
 
 ## POST /userinfo
 
@@ -114,7 +114,7 @@
 }
 ```
 
-缺少 `Authorization` 头或令牌无效返回 401；`nickname` 缺失、为空或超过 64 个字符返回 400。
+缺少 `Authorization` 头或令牌无效返回 401（携带 `WWW-Authenticate` 响应头）；`nickname` 缺失、为空或超过 64 个字符返回 400。
 
 ## POST /oauth/password/change
 
@@ -131,7 +131,7 @@
 }
 ```
 
-未携带 `Authorization` 头或令牌无效返回 401；旧密码错误返回 401；新密码少于 6 个字符或请求体非法返回 400。
+未携带 `Authorization` 头或令牌无效返回 401（携带 `WWW-Authenticate` 响应头）；旧密码错误返回 401；新密码少于 6 个字符或请求体非法返回 400。
 
 ## GET /admin/users
 

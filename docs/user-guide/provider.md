@@ -140,7 +140,7 @@ grant_type=refresh_token&refresh_token=<refresh_token>
 服务端采用刷新轮换机制：
 
 1. 每次刷新都会签发新的 `refresh_token`，同时**作废旧的 `refresh_token`**。
-2. 旧 `refresh_token` 再次使用会返回 401 `invalid_grant`。
+2. 旧 `refresh_token` 再次使用会返回 400 `invalid_grant`。
 3. 客户端每次刷新成功后必须保存新返回的 `refresh_token`，覆盖旧值。
 4. 刷新不延长 Refresh Token 的 30 天总期限——该期限自首次登录起算，连续刷新也需在 30 天内完成，否则需重新登录。
 
@@ -205,12 +205,16 @@ Authorization: Bearer <access_token>
 
 | HTTP 状态码 | 错误类型 | 常见原因 | 客户端处理 |
 | -------- | ------ | -------------------------------- | -------- |
-| 400 | 请求参数错误 | 不支持的 `grant_type`、缺少必填参数、手机号格式无效 | 检查请求参数 |
-| 401 | 认证失败 | 密码错误、验证码错误、令牌过期、已轮换的旧 Refresh Token | 提示用户重新认证 |
+| 400 | 请求错误或认证失败 | 不支持的 `grant_type`、缺少必填参数、手机号格式无效、密码错误、验证码错误、令牌过期、已轮换的旧 Refresh Token | 按 `error` 字段区分：`invalid_request` 检查参数，`invalid_grant` 提示用户重新认证 |
+| 401 | 令牌无效 | 访问受保护资源时凭证缺失、无效、过期或已撤销；`invalid_client`（客户端身份无效） | 提示用户重新登录或重新创建令牌 |
 | 429 | 请求过于频繁 | 同一手机号 60 秒内重复请求验证码 | 按 `error_description` 中的 `retry after N seconds` 等待后重试 |
 | 502 | 网关错误 | 服务冷启动或上游暂时不可用 | 自动重试 |
 | 503 | 服务不可用 | 服务或依赖暂时不可用 | 自动重试 |
 | 504 | 网关超时 | 上游响应超时 | 自动重试 |
+
+认证端点（`/oauth/token`）的错误遵循 RFC 6749 §5.2：一律返回 400，仅 `invalid_client` 返回 401。访问受保护资源返回 401 时携带 `WWW-Authenticate` 响应头（`Bearer` 或 `Bearer error="invalid_token"`，见 RFC 6750 §3）。
+
+`grant_type=sms_code` 是私有扩展授权类型，非 RFC 6749 定义；错误码沿用标准集合（`invalid_request` / `invalid_grant` / `unsupported_grant_type`），账号停用时还会返回私有错误码 `account_disabled`。
 
 ### 5.1 服务冷启动
 

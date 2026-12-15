@@ -108,7 +108,7 @@ func (h *AuthHandler) DeviceAuthorize(w http.ResponseWriter, r *http.Request) {
 func (h *AuthHandler) DeviceApprove(w http.ResponseWriter, r *http.Request) {
 	subject := UserIDFrom(r)
 	if subject == "" {
-		WriteOAuthError(w, "invalid_token", "需要登录态", http.StatusUnauthorized)
+		WriteOAuthError(w, "invalid_token", "需要登录态", http.StatusUnauthorized, BearerInvalidToken)
 		return
 	}
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 协议合规 Phase 1：错误处理对齐 RFC 6749 / 6750。token 端点错误一律 400（`invalid_grant` / `unsupported_grant_type` 等），仅 `invalid_client` 保留 401；受保护资源 401 补 `WWW-Authenticate` 响应头（无凭证 `Bearer`，令牌无效 `Bearer error="invalid_token"`）；`sms_code` 文档标注为私有扩展授权类型。
+
 ## [0.1.1-beta.1] - 2026-12-15
 
 - 修复：密码/短信/注册签发的 access_token 实际只有 2 小时——`SetupOAuth` 只挂了 `SetAuthorizeCodeTokenCfg`（授权码流程），而这三条路径都以 `PasswordCredentials` 授权类型签发，落回 go-oauth2 库默认值。补挂 `SetPasswordTokenCfg`，恢复既定口径：access 7 天、refresh 30 天（`expires_in=604800`）。API 参考文档此前已按 7 天/30 天书写，本次为代码向文档对齐。测试断言改为精确锁定 7 天。

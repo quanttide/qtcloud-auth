@@ -14,7 +14,7 @@ import (
 func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	userID := UserIDFrom(r)
 	if userID == "" {
-		WriteOAuthError(w, "invalid_token", "missing or invalid authorization header", http.StatusUnauthorized)
+		WriteOAuthError(w, "invalid_token", "missing or invalid authorization header", http.StatusUnauthorized, BearerInvalidToken)
 		return
 	}
 	var req struct {
@@ -36,11 +36,11 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if user == nil {
-		WriteOAuthError(w, "invalid_token", "user not found", http.StatusUnauthorized)
+		WriteOAuthError(w, "invalid_token", "user not found", http.StatusUnauthorized, BearerInvalidToken)
 		return
 	}
 	if !verifyPassword(req.OldPassword, user.PasswordHash) {
-		WriteOAuthError(w, "invalid_grant", "old password incorrect", http.StatusUnauthorized)
+		WriteOAuthError(w, "invalid_grant", "old password incorrect", http.StatusUnauthorized, BearerInvalidToken)
 		return
 	}
 	hash, err := hashPassword(req.NewPassword)

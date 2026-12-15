@@ -47,7 +47,7 @@ func (h *AuthHandler) SendEmailCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if user == nil {
-		WriteOAuthError(w, "invalid_token", "user not found", http.StatusUnauthorized)
+		WriteOAuthError(w, "invalid_token", "user not found", http.StatusUnauthorized, BearerInvalidToken)
 		return
 	}
 	if user.Email == "" || !isValidEmail(user.Email) {
@@ -125,7 +125,7 @@ func (h *AuthHandler) VerifyEmail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if user == nil {
-		WriteOAuthError(w, "invalid_token", "user not found", http.StatusUnauthorized)
+		WriteOAuthError(w, "invalid_token", "user not found", http.StatusUnauthorized, BearerInvalidToken)
 		return
 	}
 	if user.Email == "" {

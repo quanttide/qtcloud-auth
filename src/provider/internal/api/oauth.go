@@ -87,6 +87,11 @@ func (h *AuthHandler) SetupOAuth() *server.Server {
 	}
 	srv.ResponseErrorHandler = func(re *errors.Response) {
 		slog.Debug("oauth response error", "code", re.Error, "desc", re.Description)
+		// RFC 6749 §5.2：token 端点的错误一律 400，仅 invalid_client 保留 401。
+		// go-oauth2 默认把 invalid_grant / unsupported_grant_type 等标成 401，这里改回 400。
+		if re.StatusCode == http.StatusUnauthorized && re.Error != errors.ErrInvalidClient {
+			re.StatusCode = http.StatusBadRequest
+		}
 	}
 
 	h.oauthSrv = srv
@@ -128,7 +133,7 @@ func (h *AuthHandler) tokenSMS(w http.ResponseWriter, r *http.Request) {
 
 	vc := h.findValidCode(phone, code)
 	if vc == nil {
-		WriteOAuthError(w, "invalid_grant", "invalid or expired verification code", http.StatusUnauthorized)
+		WriteOAuthError(w, "invalid_grant", "invalid or expired verification code", http.StatusBadRequest)
 		return
 	}
 	h.markCodeUsed(phone, code)
@@ -163,9 +168,10 @@ func (h *AuthHandler) tokenSMS(w http.ResponseWriter, r *http.Request) {
 		// 建号事实：验证码首次登录即建号，下游需要它来预热缓存
 		h.emit(events.Created, user.ID)
 	} else if !user.IsActive {
-		// 停用账号：验证码登录同样拒绝
+		// 停用账号：验证码登录同样拒绝。
+		// token 端点一律 400（RFC 6749 §5.2），错误码用私有扩展 account_disabled。
 		slog.Warn("login rejected: account disabled", "user_id", user.ID)
-		WriteOAuthError(w, "account_disabled", "账号已停用", http.StatusUnauthorized)
+		WriteOAuthError(w, "account_disabled", "账号已停用", http.StatusBadRequest)
 		return
 	} else if !user.PhoneVerified {
 		user.PhoneVerified = true
@@ -311,7 +317,7 @@ func (h *AuthHandler) UserInfo(w http.ResponseWriter, r *http.Request) {
 	// 这里不再自己解析 Bearer——否则长期令牌会被二次解析判成非法。
 	sub := UserIDFrom(r)
 	if sub == "" {
-		WriteOAuthError(w, "invalid_token", "invalid token claims", http.StatusUnauthorized)
+		WriteOAuthError(w, "invalid_token", "invalid token claims", http.StatusUnauthorized, BearerInvalidToken)
 		return
 	}
 

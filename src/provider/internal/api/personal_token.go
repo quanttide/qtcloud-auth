@@ -65,7 +65,7 @@ type tokenResponse struct {
 func (h *AuthHandler) CreateToken(w http.ResponseWriter, r *http.Request) {
 	userID := UserIDFrom(r)
 	if userID == "" {
-		WriteOAuthError(w, "invalid_token", "missing user", http.StatusUnauthorized)
+		WriteOAuthError(w, "invalid_token", "missing user", http.StatusUnauthorized, BearerInvalidToken)
 		return
 	}
 

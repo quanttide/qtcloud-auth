@@ -4,6 +4,8 @@ provider 模块的变更记录见 `src/provider/CHANGELOG.md`，此处仅记录�
 
 ## Unreleased
 
+- 协议合规 Phase 1：provider 错误处理对齐 RFC 6749 / 6750——token 端点错误一律 400（仅 `invalid_client` 保留 401），受保护资源 401 补 `WWW-Authenticate` 响应头；`sms_code` 标注为私有扩展授权类型
+
 - 修复：provider 密码/短信登录的 access_token 实际有效期 2 小时，与文档声明的 7 天不符——令牌配置只挂了授权码流程，补挂 `SetPasswordTokenCfg`（access 7 天 / refresh 30 天），测试锁定精确值
 - 文档：`docs/user-guide/provider.md` 重写为面向接入方的 API 使用指南（服务契约 → 认证流程 → 异常语义 → 集成参考），补冷启动 502/503/504 重试策略、刷新轮换、429 频控与令牌生命周期
 

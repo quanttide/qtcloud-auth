@@ -46,7 +46,8 @@ func (h *AuthHandler) AuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tokenStr := extractBearerToken(r)
 		if tokenStr == "" {
-			WriteOAuthError(w, "invalid_token", "missing or invalid authorization header", http.StatusUnauthorized)
+			// RFC 6750 §3：未携带凭证时不给 error 码，只给挑战类型
+			WriteOAuthError(w, "invalid_token", "missing or invalid authorization header", http.StatusUnauthorized, "Bearer")
 			return
 		}
 
@@ -62,13 +63,13 @@ func (h *AuthHandler) AuthMiddleware(next http.Handler) http.Handler {
 			case tokenOK:
 				claims = jwt.MapClaims{"sub": userID, "scope": PATScope}
 			case tokenRevoked:
-				WriteOAuthError(w, "token_revoked", "令牌已撤销，请重新创建", http.StatusUnauthorized)
+				WriteOAuthError(w, "token_revoked", "令牌已撤销，请重新创建", http.StatusUnauthorized, BearerInvalidToken)
 				return
 			case tokenExpired:
-				WriteOAuthError(w, "token_expired", "令牌已过期，请重新创建", http.StatusUnauthorized)
+				WriteOAuthError(w, "token_expired", "令牌已过期，请重新创建", http.StatusUnauthorized, BearerInvalidToken)
 				return
 			default:
-				WriteOAuthError(w, "invalid_token", "invalid or expired token", http.StatusUnauthorized)
+				WriteOAuthError(w, "invalid_token", "invalid or expired token", http.StatusUnauthorized, BearerInvalidToken)
 				return
 			}
 		}
@@ -81,7 +82,7 @@ func (h *AuthHandler) AuthMiddleware(next http.Handler) http.Handler {
 				return
 			}
 			if u == nil {
-				WriteOAuthError(w, "account_disabled", "账号已停用", http.StatusUnauthorized)
+				WriteOAuthError(w, "account_disabled", "账号已停用", http.StatusUnauthorized, BearerInvalidToken)
 				return
 			}
 		}
@@ -113,7 +114,7 @@ func IsPersonalToken(r *http.Request) bool {
 func (h *AuthHandler) LoginOnlyMiddleware(next http.Handler) http.Handler {
 	return h.AuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if IsPersonalToken(r) {
-			WriteOAuthError(w, "login_required", "该操作只接受登录态，请用账号登录后重试", http.StatusUnauthorized)
+			WriteOAuthError(w, "login_required", "该操作只接受登录态，请用账号登录后重试", http.StatusUnauthorized, BearerInvalidToken)
 			return
 		}
 		next.ServeHTTP(w, r)

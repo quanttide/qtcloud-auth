@@ -17,7 +17,7 @@ import (
 func (h *AuthHandler) UpdateUserInfo(w http.ResponseWriter, r *http.Request) {
 	userID := UserIDFrom(r)
 	if userID == "" {
-		WriteOAuthError(w, "invalid_token", "missing or invalid authorization header", http.StatusUnauthorized)
+		WriteOAuthError(w, "invalid_token", "missing or invalid authorization header", http.StatusUnauthorized, BearerInvalidToken)
 		return
 	}
 	var req struct {
@@ -43,7 +43,7 @@ func (h *AuthHandler) UpdateUserInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if user == nil {
-		WriteOAuthError(w, "invalid_token", "user not found", http.StatusUnauthorized)
+		WriteOAuthError(w, "invalid_token", "user not found", http.StatusUnauthorized, BearerInvalidToken)
 		return
 	}
 	user.Nickname = req.Nickname
