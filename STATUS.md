@@ -1,0 +1,31 @@
+# STATUS
+
+qtcloud-auth 各 scope 的当前状态快照（2026-12-15）。版本事实源在各 scope 的 tag 与 CHANGELOG；本文件只做快照，过时即刷新。
+
+> 最新提交：`0027cf3` chore: add CHANGELOG entry for 0.1.1-beta.2
+> 工作区：`uv.lock` 1 处未提交改动（registry 镜像源切换，非业务改动）
+
+## 各 scope
+
+| scope | 目录 | 技术栈 | 版本 | 最新 tag | 发布 / 部署 | 现状 |
+|:--|:--|:--|:--|:--|:--|:--|
+| `provider` | `src/provider` | Go | `0.1.1-beta.2` | `provider/v0.1.1-beta.2` | `deploy-provider.yml`（`provider/*` tag → Docker 双通道 → FC 3.0，Terraform 见 `manifests/terraform`） | 已是最新，未发布提交 0。协议合规 Phase 1 已上线：token 端点错误一律 400（仅 `invalid_client` 保留 401）、受保护资源 401 补 `WWW-Authenticate`、`sms_code` 标注为私有扩展授权类型。部署形态：FC 3.0 custom-container + 共享 RDS Serverless（空闲 AutoPause，首次访问冷启动约 1 分钟，网关可能回 502/503/504，官方客户端按「提示唤醒 + 重试 3 次 × 3 秒」处理）。下一阶段为 ROADMAP 的 v0.2.0 |
+| `lite` | `src/lite` | TypeScript（React + Vite） | `0.1.2-alpha.4` | `lite/v0.1.2-alpha.4` | `lite.auth.cloud.quanttide.com`（`deploy-lite.yml`，`lite/**` tag） | 已是最新，未发布提交 0。依赖 `quanttide-auth@0.1.2`、`react-quanttide-auth@0.1.2`；登录凭证错误已兼容服务端 400 `invalid_grant`（保留旧版 401），提示仍为「账号或密码错误」。用户端自服务：登录 / 账号信息 / 修改密码 / 长期令牌 / 设备码确认 |
+| `studio` | `src/studio` | Dart（Flutter Web） | `0.1.2-alpha.1` | `studio/v0.1.2-alpha.1` | `studio.auth.cloud.quanttide.com`（`deploy-studio.yml`，`studio/*` tag） | 待发布：1 笔未发布提交（`a094be7` 四个 scope 的 CHANGELOG 归位，仅文档）。管理后台：管理员登录、系统账号列表（含启用状态与邮箱验证标记），登录遇 5xx 唤醒重试 |
+| `cli` | `src/cli` | Rust | `0.1.1-alpha.1` | `cli/v0.1.1-alpha.1` | GitHub Release（`cli/*` tag，无独立 CI 发布流水线） | 待发布：1 笔未发布提交（同上 CHANGELOG 归位）。设备码登录（RFC 8628）、`whoami`（含邮箱验证与账号状态）、`logout`（先在身份云撤销 PAT） |
+| `(root)` | `.` | Python（uv） | `0.0.1` | `v0.0.1` | — | 仓级配置、脚本、文档与 CHANGELOG；自 `v0.0.1` 以来积累大量仓级改动未发版 |
+
+`docs/` 为用户指南、API 参考与开发指南，随仓维护，无独立版本与 tag。
+
+## 本轮已发（2026-12-15）
+
+- `provider/v0.1.1-beta.2`：协议合规 Phase 1——错误处理对齐 RFC 6749 / 6750。Deploy Provider CI ✓（Terraform apply + 镜像构建）。
+- `lite/v0.1.2-alpha.4`：依赖升 `quanttide-auth@0.1.2` / `react-quanttide-auth@0.1.2`，版本号升至 `0.1.2-alpha.4`。Deploy Lite CI ✓（构建 + OSS 上传 + CDN 刷新）。
+- 配套 toolkit `quanttide-auth@0.1.2`、`react-quanttide-auth@0.1.2` 已发布（见 `packages/quanttide-auth-toolkit/STATUS.md`）。
+
+## 已知事项 / 待办
+
+- **provider v0.2.0 计划**（破坏性变更打包一次发版，详见 `src/provider/ROADMAP.md`）：Phase 2 强制 `client_id`（须先改全部第一方客户端）、Phase 3 OIDC claims 重命名（`phone` → `phone_number` 等，影响 lite 账号页）、Phase 4 scope 与 id_token、Phase 5 authorization code + 发现端点 + JWKS、Phase 6 剩余（revoke / introspect）、Phase 7 RFC 9068、Phase 8 `/userinfo` 只读（影响 lite 改昵称）。
+- **冷启动**：共享 RDS Serverless AutoPause 保留省钱；首次访问数据库唤醒约 1 分钟、可能超过网关超时（502/503/504），属基础设施暂时不可用，不是认证失败——已在 `docs/user-guide/provider.md` 写明重试策略。
+- **API 网关**：`api.quanttide.com/qtcloud-auth` 统一入口由系统层预留，不在本仓 Terraform 内。
+- **`uv.lock`**：工作区有未提交的镜像源切换 diff，未进入任何发布提交。
