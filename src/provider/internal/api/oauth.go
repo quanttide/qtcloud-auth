@@ -24,12 +24,16 @@ import (
 func (h *AuthHandler) SetupOAuth() *server.Server {
 	// Manager
 	mgr := manage.NewDefaultManager()
-	// access_token 7 天（默认 2h 过短，用户频繁重登）；refresh_token 30 天
-	mgr.SetAuthorizeCodeTokenCfg(&manage.Config{
+	// access_token 7 天（默认 2h 过短，用户频繁重登）；refresh_token 30 天。
+	// 密码/短信/注册三条路径都以 PasswordCredentials 授权类型签发，
+	// 必须挂 SetPasswordTokenCfg——只挂 SetAuthorizeCodeTokenCfg 不生效（落回库默认 2h/7d）。
+	tokenCfg := &manage.Config{
 		AccessTokenExp:    time.Hour * 24 * 7,
 		RefreshTokenExp:   time.Hour * 24 * 30,
 		IsGenerateRefresh: true,
-	})
+	}
+	mgr.SetAuthorizeCodeTokenCfg(tokenCfg)
+	mgr.SetPasswordTokenCfg(tokenCfg)
 	mgr.MapAccessGenerate(generates.NewJWTAccessGenerate("", h.keyPEM, jwt.SigningMethodRS256))
 
 	ts, _ := store.NewMemoryTokenStore()

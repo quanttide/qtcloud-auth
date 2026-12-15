@@ -854,8 +854,9 @@ func TestToken_Password_Success(t *testing.T) {
 	if tokenResp.TokenType != "Bearer" {
 		t.Errorf("token_type = %q", tokenResp.TokenType)
 	}
-	if tokenResp.ExpiresIn == 0 {
-		t.Error("expires_in is 0")
+	if tokenResp.ExpiresIn != 7*24*3600 {
+		// 固定 7 天：曾因只挂 SetAuthorizeCodeTokenCfg 落回库默认 2h（用户频繁重登）
+		t.Errorf("expires_in = %d, want %d (7 days)", tokenResp.ExpiresIn, 7*24*3600)
 	}
 	if tokenResp.RefreshToken == "" {
 		t.Error("refresh_token is empty")
