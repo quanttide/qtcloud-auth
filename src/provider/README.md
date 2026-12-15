@@ -58,7 +58,7 @@
 {
   "access_token": "eyJ...",
   "token_type": "Bearer",
-  "expires_in": 3600,
+  "expires_in": 604800,
   "refresh_token": "eyJ..."
 }
 ```

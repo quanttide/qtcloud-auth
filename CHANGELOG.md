@@ -4,6 +4,9 @@ provider 模块的变更记录见 `src/provider/CHANGELOG.md`，此处仅记录�
 
 ## Unreleased
 
+- 修复：provider 密码/短信登录的 access_token 实际有效期 2 小时，与文档声明的 7 天不符——令牌配置只挂了授权码流程，补挂 `SetPasswordTokenCfg`（access 7 天 / refresh 30 天），测试锁定精确值
+- 文档：`docs/user-guide/provider.md` 重写为面向接入方的 API 使用指南（服务契约 → 认证流程 → 异常语义 → 集成参考），补冷启动 502/503/504 重试策略、刷新轮换、429 频控与令牌生命周期
+
 - 功能：邮箱验证（`POST /oauth/email/send`、`POST /oauth/email/verify`，只认登录态、收件地址取自账号自己的记录），验证通过置 `email_verified` 并推进 `updated_at`；换邮箱自动作废旧验证；验证码发送器默认打日志，可替换
 - 用户模型补三字段：`email_verified`、`is_active`、`updated_at`。停用账号即拒绝登录与已签出令牌（`account_disabled`），改邮箱作废旧验证，改口令/资料/角色/换邮箱/补手机验证统一推进 `updated_at`；列默认 `is_active=true`，AutoMigrate 加列时存量行自动补为可用
 - 文档：删除仓库级 `ROADMAP.md`（内容与代码脱节：仍写 BuntDB 内存存储、P2 持久化 0%）；`README.md`、`manifests/terraform/README.md`、`docs/dev-guide/auth.md` 中引用它的一并清理，风险表的「ROADMAP P3.x」改为直接写风险与措施
