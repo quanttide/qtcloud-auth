@@ -43,6 +43,12 @@ function stubFetch(calls: Array<{ url: string; body?: unknown }> = []) {
       if (url.endsWith('/oauth/phone/bind')) {
         return new Response(null, { status: 204 })
       }
+      if (url.endsWith('/oauth/email/send')) {
+        return jsonResponse(200, { message: 'code sent' })
+      }
+      if (url.endsWith('/oauth/email/verify')) {
+        return jsonResponse(200, { email_verified: true })
+      }
       throw new Error(`unexpected fetch: ${url}`)
     }),
   )
@@ -108,6 +114,31 @@ describe('个人资料页 · 绑定手机', () => {
     await waitFor(() => expect(screen.getByText('已验证')).toBeInTheDocument())
     expect(screen.getByText('139****9000')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '绑定' })).not.toBeInTheDocument()
+  })
+
+  it('邮箱未验证：点验证发码，输入验证码后状态变为已验证', async () => {
+    const calls: Array<{ url: string; body?: unknown }> = []
+    stubFetch(calls)
+    userinfo = { ...BASE_USERINFO, email: 'alice@example.com', email_verified: false }
+    renderAccount()
+
+    await waitFor(() => expect(screen.getByText('未验证')).toBeInTheDocument())
+    expect(screen.getByText('alice@example.com')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '验证' }))
+
+    await waitFor(() => expect(screen.getByLabelText('邮箱验证码')).toBeInTheDocument())
+    expect(calls.some((c) => c.url.endsWith('/oauth/email/send'))).toBe(true)
+
+    // 验证通过后 reload 会拿到 email_verified=true 的新 userinfo
+    userinfo = { ...BASE_USERINFO, email: 'alice@example.com', email_verified: true }
+    fireEvent.change(screen.getByLabelText('邮箱验证码'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: '确认' }))
+
+    const verified = calls.find((c) => c.url.endsWith('/oauth/email/verify'))
+    expect(verified?.body).toEqual({ code: '123456' })
+    await waitFor(() => expect(screen.getByText('邮箱已验证')).toBeInTheDocument())
+    expect(screen.getByText('已验证')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '验证' })).not.toBeInTheDocument()
   })
 
   it('已绑定但未验证：显示验证入口，验证流程发码到既有手机号', async () => {
