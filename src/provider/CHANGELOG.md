@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.2-rc.4] - 2026-12-16
+
+- 文档：短信签名统一为“[短信签名已脱敏]”（代码注释、Terraform 默认值、README、开发者文档），不再使用被驳回的[已驳回签名已脱敏]；开发者文档新增《短信送达与签名报备》，记录签名命名规则、运营商实名报备周期与送达排查步骤
+
 ## [0.1.2-rc.3] - 2026-12-16
 
 - 新增换邮箱：`POST /oauth/email/change` 向新邮箱发验证码、`POST /oauth/email/change/verify` 校验后切换邮箱并置 `email_verified=true`，旧邮箱立即失效、新邮箱可登录；两个端点只认登录态（LoginOnly，长期令牌 401 `login_required`），邮箱被占用 409 `email_taken`、与当前邮箱相同 400、同目标邮箱 60 秒限流，发送失败清理验证码记录。手机号换绑继续走既有 `POST /oauth/phone/bind`
