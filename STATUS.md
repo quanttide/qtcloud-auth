@@ -2,14 +2,14 @@
 
 qtcloud-auth 各 scope 的当前状态快照（2026-12-16）。版本事实源在各 scope 的 tag 与 CHANGELOG；本文件只做快照，过时即刷新。
 
-> 最新提交：`0a6fd75` chore: add CHANGELOG entry for 0.1.1-rc.1
+> 最新提交：`4615e6d` chore: add CHANGELOG entry for 0.1.1
 > 工作区：干净
 
 ## 各 scope
 
 | scope | 目录 | 技术栈 | 版本 | 最新 tag | 发布 / 部署 | 现状 |
 |:--|:--|:--|:--|:--|:--|:--|
-| `provider` | `src/provider` | Go | `0.1.1-rc.1` | `provider/v0.1.1-rc.1` | `deploy-provider.yml`（`provider/*` tag → Docker 双通道 → FC 3.0，Terraform 见 `manifests/terraform`） | 已是最新，未发布提交 0。0.1.1 发布候选：集成测试密码错误断言对齐 400 后全套通过。协议合规 Phase 1 已上线：token 端点错误一律 400（仅 `invalid_client` 保留 401）、受保护资源 401 补 `WWW-Authenticate`、`sms_code` 标注为私有扩展授权类型；部署配置移除 `ADMIN_TOKEN` 注入（运维端点只认管理员 JWT）；种子管理员只在系统内没有管理员时初始化。部署形态：FC 3.0 custom-container + 共享 RDS Serverless（空闲 AutoPause，首次访问冷启动约 1 分钟，网关可能回 502/503/504，官方客户端按「提示唤醒 + 重试 3 次 × 3 秒」处理）。下一阶段为 ROADMAP 的 v0.2.0 |
+| `provider` | `src/provider` | Go | `0.1.1` | `provider/v0.1.1` | `deploy-provider.yml`（`provider/*` tag → Docker 双通道 → FC 3.0，Terraform 见 `manifests/terraform`） | 已是最新，未发布提交 0。0.1.1 正式版（代码与 0.1.1-rc.1 一致）：集成测试密码错误断言对齐 400 后全套通过。协议合规 Phase 1 已上线：token 端点错误一律 400（仅 `invalid_client` 保留 401）、受保护资源 401 补 `WWW-Authenticate`、`sms_code` 标注为私有扩展授权类型；部署配置移除 `ADMIN_TOKEN` 注入（运维端点只认管理员 JWT）；种子管理员只在系统内没有管理员时初始化。部署形态：FC 3.0 custom-container + 共享 RDS Serverless（空闲 AutoPause，首次访问冷启动约 1 分钟，网关可能回 502/503/504，官方客户端按「提示唤醒 + 重试 3 次 × 3 秒」处理）。下一阶段为 ROADMAP 的 v0.2.0 |
 | `lite` | `src/lite` | TypeScript（React + Vite） | `0.1.2-alpha.4` | `lite/v0.1.2-alpha.4` | `lite.auth.cloud.quanttide.com`（`deploy-lite.yml`，`lite/**` tag） | 已是最新，未发布提交 0。依赖 `quanttide-auth@0.1.2`、`react-quanttide-auth@0.1.2`；登录凭证错误已兼容服务端 400 `invalid_grant`（保留旧版 401），提示仍为「账号或密码错误」。用户端自服务：登录 / 账号信息 / 修改密码 / 长期令牌 / 设备码确认 |
 | `studio` | `src/studio` | Dart（Flutter Web） | `0.1.2-alpha.1` | `studio/v0.1.2-alpha.1` | `studio.auth.cloud.quanttide.com`（`deploy-studio.yml`，`studio/*` tag） | 待发布：1 笔未发布提交（`a094be7` 四个 scope 的 CHANGELOG 归位，仅文档）。管理后台：管理员登录、系统账号列表（含启用状态与邮箱验证标记），登录遇 5xx 唤醒重试 |
 | `cli` | `src/cli` | Rust | `0.1.1-alpha.1` | `cli/v0.1.1-alpha.1` | GitHub Release（`cli/*` tag，无独立 CI 发布流水线） | 待发布：2 笔未发布提交（`a094be7` CHANGELOG 归位；`714d2cb` 移除误入版本控制的构建产物 `target` 并加入忽略）。设备码登录（RFC 8628）、`whoami`（含邮箱验证与账号状态）、`logout`（先在身份云撤销 PAT） |
@@ -19,6 +19,7 @@ qtcloud-auth 各 scope 的当前状态快照（2026-12-16）。版本事实源�
 
 ## 近期已发（2026-12-15 ~ 2026-12-16）
 
+- `provider/v0.1.1`：0.1.1 正式版（代码与 `0.1.1-rc.1` 一致）。Deploy Provider CI ✓。
 - `provider/v0.1.1-rc.1`：0.1.1 首个发布候选——集成测试密码错误断言对齐 Phase 1（400 `invalid_grant`），`go test ./...` 与 `pytest -m integration` 全绿。Deploy Provider CI ✓。
 - `provider/v0.1.1-beta.4`：部署配置移除 `ADMIN_TOKEN` 注入，运维端点只认管理员 JWT。Deploy Provider CI ✓。
 - `provider/v0.1.1-beta.3`：种子管理员只在系统内没有任何管理员时创建，已有管理员后不再重建初始化 `admin`。Deploy Provider CI ✓。
