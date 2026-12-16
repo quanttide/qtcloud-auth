@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../brand_mark.dart';
+import '../theme.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, required this.api, required this.onLoggedIn});
@@ -74,56 +76,122 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('量潮身份云管理后台')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Padding(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text('请用管理员账号登录', style: TextStyle(fontSize: 18)),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _username,
-                  decoration: const InputDecoration(
-                    labelText: '账号（手机号/邮箱/用户名）',
-                  ),
-                  autofocus: true,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _password,
-                  decoration: const InputDecoration(labelText: '密码'),
-                  obscureText: true,
-                  onSubmitted: (_) => _loading ? null : _submit(),
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: _loading ? null : _submit,
-                  child: _loading
-                      ? const SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('登录'),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    _error!,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const BrandMark(size: 44),
+                  const SizedBox(height: 14),
+                  const Text(
+                    '量潮身份云管理后台',
                     style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    '企业管理入口 · 仅限具有管理员权限的账号访问',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: AppColors.inkSoft),
+                  ),
+                  const SizedBox(height: 24),
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: AppColors.card,
+                      borderRadius: BorderRadius.circular(kRadius),
+                      border: Border.all(color: AppColors.line),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x0A101828),
+                          blurRadius: 20,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          '请用管理员账号登录',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextField(
+                          controller: _username,
+                          decoration: const InputDecoration(
+                            labelText: '账号（手机号/邮箱/用户名）',
+                          ),
+                          autofocus: true,
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _password,
+                          decoration: const InputDecoration(labelText: '密码'),
+                          obscureText: true,
+                          onSubmitted: (_) => _loading ? null : _submit(),
+                        ),
+                        const SizedBox(height: 20),
+                        FilledButton(
+                          onPressed: _loading ? null : _submit,
+                          child: _loading
+                              ? const SizedBox(
+                                  height: 18,
+                                  width: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('登录'),
+                        ),
+                        if (_error != null) ...[
+                          const SizedBox(height: 16),
+                          _ErrorNotice(message: _error!),
+                        ],
+                      ],
                     ),
                   ),
                 ],
-              ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ErrorNotice extends StatelessWidget {
+  const _ErrorNotice({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final waking = message.contains('唤醒');
+    final foreground = waking ? AppColors.warn : AppColors.danger;
+    final background = waking ? AppColors.warnSoft : AppColors.dangerSoft;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(kRadiusSm),
+      ),
+      child: Text(
+        message,
+        style: TextStyle(color: foreground, fontSize: 13, height: 1.5),
       ),
     );
   }

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'pages/accounts_page.dart';
 import 'pages/login_page.dart';
+import 'theme.dart';
 
 void main() {
   runApp(const MainApp());
@@ -29,9 +30,7 @@ class _MainAppState extends State<MainApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: '量潮身份云管理后台',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
+      theme: buildStudioTheme(),
       home: _token == null
           ? LoginPage(
               api: _api,
