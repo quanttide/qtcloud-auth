@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.2-beta.2] - 2026-12-16
+
+- 0.1.2 第二个 beta，代码与 `0.1.2-beta.1` 一致，无新增变更。本版携带生产短信签名修正：签名由「[短信签名已脱敏]」改为[已驳回签名已脱敏]——实测回执 `PORT_NOT_REGISTERED`（该签名与模板未按名报备），改后实测回执成功；Terraform `sms_sign_name` 默认值与 README 同步，随本版 CI apply 生效
+- 随本版附带 lite 验证码旅程端到端测试（`tests/test_lite_system.py` + `scripts/run-lite-system-tests.sh`，真实浏览器 + 真实 lite + 真实 provider，SMS 与手机侧以 `SMS_TEST_CODE` 模拟）与用户指南验证码登录（`docs/user-guide/sms-login.md`，含时序图）
+
 ## [0.1.2-beta.1] - 2026-12-16
 
 - 0.1.2 首个 beta，阶段晋级（alpha → beta），代码与 `0.1.2-alpha.2` 一致，无新增变更。自 `0.1.1` 起累积的能力自本版起按 beta 维护：注册与登录安全加固（注册开关 `REGISTRATION_DISABLED`、密码失败锁定、验证码日配额、绑定手机 `POST /oauth/phone/bind`）、邮箱验证接入阿里云邮件推送 DirectMail。发布验证：`go test ./...` 全绿；OAuth 集成测试 14/14（真实 provider 二进制 + 真实 HTTP，独立测试库）；Studio 系统测试 7/7（真实浏览器 + 真实 Studio Web + 真实 provider）；生产网关 `/qtcloud-auth/healthz` 200（Deploy Provider CI ✓）
