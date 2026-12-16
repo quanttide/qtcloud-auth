@@ -93,6 +93,11 @@ jobs:
       TF_VAR_db_password: unused-by-studio
       TF_VAR_jwt_private_key: unused-by-studio
       TF_VAR_admin_password: unused-by-studio
+      # 短信 / 邮件 AccessKey 同样是模块级必填变量，本清单不用，占位满足校验
+      TF_VAR_sms_access_key_id: unused-by-studio
+      TF_VAR_sms_access_key_secret: unused-by-studio
+      TF_VAR_email_access_key_id: unused-by-studio
+      TF_VAR_email_access_key_secret: unused-by-studio
       TF_STUDIO_TARGETS: >-
         -target=alicloud_oss_bucket.studio
         -target=alicloud_cdn_domain_new.studio
