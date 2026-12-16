@@ -115,10 +115,10 @@ def users(api_url: str, admin_token: str):
 def _login(page: Page, username: str, password: str) -> None:
     account = page.locator('input[aria-label="账号（手机号/邮箱/用户名）"]')
     account.click()
-    page.keyboard.type(username)
+    page.keyboard.insert_text(username)
     password_input = page.locator('input[aria-label="密码"]')
     password_input.click()
-    page.keyboard.type(password)
+    page.keyboard.insert_text(password)
     page.get_by_role("button", name="登录").click()
 
 
@@ -132,7 +132,7 @@ def _search(page: Page, text: str) -> None:
     box.click()
     page.keyboard.press("Control+A")
     if text:
-        page.keyboard.type(text)
+        page.keyboard.insert_text(text)
     else:
         page.keyboard.press("Backspace")
     page.wait_for_timeout(300)
@@ -142,7 +142,7 @@ def _replace_input(page: Page, label: str, text: str) -> None:
     field = page.get_by_label(label)
     field.click()
     page.keyboard.press("Control+A")
-    page.keyboard.type(text)
+    page.keyboard.insert_text(text)
 
 
 def _open_row_menu(page: Page, username: str) -> None:
