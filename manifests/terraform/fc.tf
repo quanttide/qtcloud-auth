@@ -83,6 +83,15 @@ resource "alicloud_fcv3_function" "this" {
     project     = var.project
     environment = var.environment
   }
+
+  # 运行日志投递 SLS（logs.tf）：不配置时 FC 不落日志，线上排障无日志可查
+  log_config {
+    project                 = alicloud_log_project.this.project_name
+    logstore                = alicloud_log_store.fc.logstore_name
+    enable_request_metrics  = false
+    enable_instance_metrics = false
+    log_begin_rule          = "None"
+  }
 }
 
 # HTTP 触发器：使服务可直接访问（后续由系统级 API 网关统一接入，此触发器保留为直连通道）

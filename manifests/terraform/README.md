@@ -18,6 +18,7 @@
 - **应用级前端**（`lite.tf`）：lite 站（量潮账号中心）的 OSS 桶 `qtcloud-auth-lite`、CDN 域名 `lite.auth.cloud.quanttide.com`、DNS CNAME
 - **应用级前端**（`studio.tf`）：studio 管理后台的 OSS 桶 `qtcloud-auth-studio`、CDN 域名 `studio.auth.cloud.quanttide.com`、DNS CNAME
 - **应用级事件出口**（`events.tf`）：EventBridge 自定义总线（身份事实事件）+ 给 FC 角色的 `PutEvents` 最小权限策略
+- **应用级日志**（`logs.tf`）：SLS 日志项目 `qtcloud-auth-<env>` 与 logstore `fc-logs`（FC 运行日志投递）+ 给 FC 角色的最小写日志权限
 - **不含** API 网关（系统层面预留）
 
 ## 运行时配置（注入 FC 环境变量）
