@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.2-rc.2] - 2026-12-16
+
+- 修复：验证码发送失败不再留下记录——短信 / 邮件发送器报错时删除已落库的验证码（`internal/api/sms.go`、`internal/api/email.go`），不再占用 60 秒重发间隔与当日配额，用户可直接重试；补发送失败路径单测
+- 运维更正：生产短信签名恢复为审核通过的「[短信签名已脱敏]」——[已驳回签名已脱敏]审核未通过（简称省略企业主体信息），生产发送回执 `isv.SMS_SIGNATURE_ILLEGAL`；Terraform `sms_sign_name` 默认值与 README 同步，实测发送成功
+
 ## [0.1.2-rc.1] - 2026-12-16
 
 - 0.1.2 首个 rc，阶段晋级（beta → rc），代码与 `0.1.2-beta.2` 一致，无新增变更。功能冻结，只修 bug。生产验证：短信回执成功（签名[已驳回签名已脱敏]+ 模板 `[模板 ID 已脱敏]`）；邮件发信成功（`noreply@notify.quanttide.com`，DirectMail `250 Send Mail OK`）；FC 运行日志投递 SLS（`qtcloud-auth-prod/fc-logs`）；`go test ./...` 全绿、lite 验证码旅程端到端 2/2 通过
