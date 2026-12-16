@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.2-beta.1] - 2026-12-16
+
+- 0.1.2 首个 beta，阶段晋级（alpha → beta），代码与 `0.1.2-alpha.2` 一致，无新增变更。自 `0.1.1` 起累积的能力自本版起按 beta 维护：注册与登录安全加固（注册开关 `REGISTRATION_DISABLED`、密码失败锁定、验证码日配额、绑定手机 `POST /oauth/phone/bind`）、邮箱验证接入阿里云邮件推送 DirectMail。发布验证：`go test ./...` 全绿；OAuth 集成测试 14/14（真实 provider 二进制 + 真实 HTTP，独立测试库）；Studio 系统测试 7/7（真实浏览器 + 真实 Studio Web + 真实 provider）；生产网关 `/qtcloud-auth/healthz` 200（Deploy Provider CI ✓）
+
 ## [0.1.2-alpha.2] - 2026-12-16
 
 - 邮箱验证接入真实发信：`EMAIL_DRIVER=aliyun` 时走阿里云邮件推送（DirectMail `SingleSendMail`，`internal/api/email_aliyun.go`），`EMAIL_ACCOUNT_NAME` / `EMAIL_FROM_ALIAS` / `EMAIL_ACCESS_KEY_ID` / `EMAIL_ACCESS_KEY_SECRET` 四项环境变量；默认仍为 `console`（打日志）。Terraform 新增对应变量并注入 FC，CI 复用 org 的 `ALIYUN_ACCESS_KEY_ID/SECRET` 并固定 `TF_VAR_registration_disabled=true`（防 CI apply 重开注册旁门）
