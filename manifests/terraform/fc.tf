@@ -57,6 +57,11 @@ resource "alicloud_fcv3_function" "this" {
     JWT_PRIVATE_KEY = var.jwt_private_key
     ADMIN_PASSWORD  = var.admin_password
     SMS_DRIVER      = var.sms_driver
+    # 阿里云短信发送器（SMS_DRIVER=aliyun 时必需）：签名、验证码模板、AccessKey（复用 org 的 ALIYUN_ACCESS_KEY_ID/SECRET）
+    SMS_SIGN_NAME         = var.sms_sign_name
+    SMS_TEMPLATE_CODE     = var.sms_template_code
+    SMS_ACCESS_KEY_ID     = var.sms_access_key_id
+    SMS_ACCESS_KEY_SECRET = var.sms_access_key_secret
     # 注册开关：true 关闭免验证注册旁门（/oauth/register 403），建号统一走验证码首登
     REGISTRATION_DISABLED = var.registration_disabled ? "true" : ""
     # 设备授权确认页：命令行类客户端拿 PAT 时，人在这里确认那台设备

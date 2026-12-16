@@ -57,6 +57,30 @@ variable "sms_driver" {
   default     = "console"
 }
 
+variable "sms_sign_name" {
+  description = "短信签名（provider 环境变量 SMS_SIGN_NAME；如『[短信签名已脱敏]』，资质审核通过）"
+  type        = string
+  default     = "[短信签名已脱敏]"
+}
+
+variable "sms_template_code" {
+  description = "短信模板 ID（provider 环境变量 SMS_TEMPLATE_CODE；验证码模板，参数 $${code}）"
+  type        = string
+  default     = "[模板 ID 已脱敏]"
+}
+
+variable "sms_access_key_id" {
+  description = "阿里云短信 AccessKey ID（provider 环境变量 SMS_ACCESS_KEY_ID；复用 org 的 ALIYUN_ACCESS_KEY_ID，CI 注入 TF_VAR_sms_access_key_id）"
+  type        = string
+  sensitive   = true
+}
+
+variable "sms_access_key_secret" {
+  description = "阿里云短信 AccessKey Secret（provider 环境变量 SMS_ACCESS_KEY_SECRET；复用 org 的 ALIYUN_ACCESS_KEY_SECRET，CI 注入 TF_VAR_sms_access_key_secret）"
+  type        = string
+  sensitive   = true
+}
+
 variable "registration_disabled" {
   description = "注册开关（provider 环境变量 REGISTRATION_DISABLED）：true 关闭免验证注册旁门（/oauth/register 403），建号统一走验证码首登；生产建议 true"
   type        = bool

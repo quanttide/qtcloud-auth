@@ -26,6 +26,9 @@ TEST_BASE_URL=http://localhost:8081 pytest -v
 | `JWT_PRIVATE_KEY` | 必配 | RS256 签名私钥，`base64(PEM)` 单行（GitHub Actions env 不支持多行值） |
 | `ADMIN_PASSWORD` | `123456` | 种子管理员密码，仅系统内无管理员时生效；生产必须显式配置强随机值 |
 | `SMS_DRIVER` | `console` | `console` 输出到日志，`aliyun` 走阿里云短信 |
+| `SMS_SIGN_NAME` | 未设置 | 阿里云短信签名（`SMS_DRIVER=aliyun` 时必需） |
+| `SMS_TEMPLATE_CODE` | 未设置 | 验证码模板 ID，模板参数 `code`（`SMS_DRIVER=aliyun` 时必需） |
+| `SMS_ACCESS_KEY_ID` / `SMS_ACCESS_KEY_SECRET` | 未设置 | 阿里云短信 AccessKey（`SMS_DRIVER=aliyun` 时必需） |
 | `REGISTRATION_DISABLED` | 未设置 | `true` 关闭免验证注册旁门（`/oauth/register` 403），建号统一走验证码首登；生产建议开启 |
 | `SMS_TEST_CODE` | 未设置 | 固定验证码，仅集成测试，生产禁止配置 |
 | `DB_DRIVER` | SQLite | `postgres` 时使用 `DATABASE_URL` |

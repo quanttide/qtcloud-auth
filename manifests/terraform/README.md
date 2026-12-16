@@ -29,6 +29,9 @@
 | `JWT_PRIVATE_KEY` | `var.jwt_private_key` | RS256 签名私钥，`base64(PEM)` 单行，生产必须显式配置 |
 | `ADMIN_PASSWORD` | `var.admin_password` | 种子管理员密码，生产必须显式配置 |
 | `SMS_DRIVER` | `var.sms_driver` | `console` 输出到日志，`aliyun` 走阿里云短信，对接参考 [aliyun-sms-integration](../../../../data/library/aliyun-sms-integration.md) |
+| `SMS_SIGN_NAME` | `var.sms_sign_name` | 短信签名（如“[短信签名已脱敏]”，资质审核通过） |
+| `SMS_TEMPLATE_CODE` | `var.sms_template_code` | 验证码模板 ID（`[模板 ID 已脱敏]`，模板参数 `${code}`） |
+| `SMS_ACCESS_KEY_ID` / `SMS_ACCESS_KEY_SECRET` | `var.sms_access_key_id` / `var.sms_access_key_secret` | 短信 AccessKey（复用 org 的 `ALIYUN_ACCESS_KEY_ID/SECRET`，CI 注入 `TF_VAR_sms_access_key_*`） |
 | `REGISTRATION_DISABLED` | `var.registration_disabled` | `true` 关闭免验证注册旁门（`/oauth/register` 403），建号统一走验证码首登；生产建议 `true` |
 | `DEVICE_ACTIVATE_URL` | `var.device_activate_url` | 设备授权确认页地址，指向 lite 自服务页 |
 | `DB_DRIVER` / `DATABASE_URL` | RDS 资源自动生成 | 对齐共享 RDS 方案，provider 已支持（GORM） |
