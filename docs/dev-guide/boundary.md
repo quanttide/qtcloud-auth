@@ -33,7 +33,8 @@ Agent（编码助手、自动化脚本）与管理员共用同一台机器、同
 
 - `POST /oauth/password/change` 只挂 `AuthMiddleware`，收 PAT：持有某人 PAT 的机器侧程序可改其密码再登录拿 JWT，若该账号有 `admin` 角色则成为管理员。待办是收紧为 LoginOnly。
 - 管理员代开账号端点（`POST /admin/users`，LoginOnly）讨论过，本期不做；原则保留，需要时按此实现。
-- 速率类防线（密码失败锁定、验证码日配额、注册开关）均待实现，见各自主题文档。
+
+速率类防线已全部落地：建号旁门关闭（`REGISTRATION_DISABLED`，见[建号与注册](./registration.md)）、密码失败锁定（见[登录与令牌](./login.md)）、验证码日配额（见[验证码](./verification-code.md)）。
 
 身份事实出口是 `EVENTS_BUS` 事件总线：建号、更新、删除等事实经 EventBridge 发布，订阅方可做异常量告警，是行为边界的兜底观测。
 

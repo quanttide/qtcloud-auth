@@ -13,12 +13,7 @@
 
 验证码是人机门：没有真实手机收不到码，机器无法批量建号。免验证注册旁门关闭，注册统一走验证码首登建号，需要密码的账号注册后经 `/oauth/password/change` 设置。
 
-落地为方案 A 与方案 B 二选一：
-
-- 方案 A（推荐）：新增环境开关 `REGISTRATION_DISABLED`，生产置真后 `POST /oauth/register` 返回 403；改动最小，建号通路只剩验证码首登。
-- 方案 B：改造 `POST /oauth/register`，携带手机号时必须同时携带验证码，验证码不通过不建号，建号即 `phone_verified` 置真；保留注册时设密码的体验。
-
-当前状态：两方案均待实现。
+落地采用方案 A（已实现）：环境开关 `REGISTRATION_DISABLED`，置真后 `POST /oauth/register` 返回 403 `access_denied`；Terraform 经 `var.registration_disabled` 注入，生产建议开启。方案 B（register 必须带验证码）不再需要。
 
 邮箱验证端点已存在（`POST /oauth/email/send`、`POST /oauth/email/verify`，只认登录态），本期不作为注册门。
 
