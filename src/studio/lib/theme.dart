@@ -69,6 +69,23 @@ ThemeData buildStudioTheme() {
         ),
       ),
     ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.ink,
+        disabledForegroundColor: AppColors.inkFaint,
+        minimumSize: const Size(64, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        textStyle: const TextStyle(fontSize: 14),
+        side: const BorderSide(color: AppColors.lineStrong),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(kRadiusSm),
+        ),
+      ),
+    ),
+    drawerTheme: const DrawerThemeData(
+      scrimColor: Color(0x33101828),
+      elevation: 8,
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.card,

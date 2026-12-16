@@ -14,7 +14,7 @@
 - 账号操作：调整或撤销管理员角色、修改用户名与邮箱、删除账号；菜单按账号维护与危险操作分组，修改操作需二次确认。当前登录账号不能改自己的角色或删除自己，不能撤销或删除最后一个有效管理员（服务端同步保护）。启用状态当前只读（provider 未提供启停端点）
 - 唤醒重试：登录遇网关 5xx（数据库冷启动）时隔 3 秒自动重试，最多 3 次，期间提示「认证服务正在唤醒」
 
-视觉上与同仓 lite 共用品牌主色、状态色与圆角 token（见 `lib/theme.dart` 与 `src/lite/src/index.css`），页面骨架按管理后台定位独立实现。
+视觉上与同仓 lite 共用品牌主色、状态色与圆角 token（见 `lib/theme.dart` 与 `src/lite/src/index.css`），页面骨架按管理后台定位独立实现：左侧导航（品牌与模块入口，桌面可折叠、窄屏转抽屉）+ 顶栏 + 主内容区。
 
 数据来自 provider 的 `GET /admin/users`（需管理员角色或共享 `X-Admin-Token`）；非管理员登录会在账号页提示「需要管理员权限」。写操作使用 `GET /userinfo` 识别当前账号，并调用 `PUT /admin/users/{login}/role`、`PUT /admin/users/{login}/username`、`PUT /admin/users/{login}/email` 与 `DELETE /admin/users/{login}`。
 

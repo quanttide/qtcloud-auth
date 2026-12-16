@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../account_query.dart';
+import '../brand_mark.dart';
 import '../api.dart';
 import '../theme.dart';
 
@@ -49,10 +50,14 @@ class _AccountsPageState extends State<AccountsPage> {
   CurrentUser? _currentUser;
   final _searchController = TextEditingController();
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+  final _outerScaffoldKey = GlobalKey<ScaffoldState>();
   String _query = '';
   String _statusFilter = 'all';
   String _roleFilter = 'all';
   String _emailFilter = 'all';
+
+  /// 桌面端侧边栏折叠状态；窄屏（<700px）时侧边栏转为临时覆盖，不受此影响。
+  bool _sidebarCollapsed = false;
 
   /// 详情抽屉当前展示的账号，按用户 ID 追踪：用户名改了、列表重载了都能对上。
   String? _selectedId;
@@ -168,53 +173,93 @@ class _AccountsPageState extends State<AccountsPage> {
   @override
   Widget build(BuildContext context) {
     final selected = _accountById(_selectedId);
+    final compact = MediaQuery.sizeOf(context).width < 700;
     return Scaffold(
-      key: _scaffoldKey,
-      appBar: AppBar(
-        toolbarHeight: 48,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            Text(
-              '量潮身份云',
+      // 外层骨架：移动端临时导航抽屉（覆盖全窗），桌面端侧边栏常驻。
+      key: _outerScaffoldKey,
+      drawer: compact
+          ? Drawer(
+              width: 260,
+              backgroundColor: AppColors.card,
+              child: _AppSidebar(collapsed: false, isMobile: true),
+            )
+          : null,
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!compact)
+            _AppSidebar(
+              collapsed: _sidebarCollapsed,
+              isMobile: false,
+              onToggle: () =>
+                  setState(() => _sidebarCollapsed = !_sidebarCollapsed),
+            ),
+          Expanded(
+            // 内层骨架：Header + Main + Drawer。详情抽屉的遮罩只覆盖主内容区，
+            // 侧边导航不被变暗。
+            child: Scaffold(
+              key: _scaffoldKey,
+              appBar: _header(compact),
+              endDrawer: _DetailDrawer(
+                account: selected,
+                isSelf: selected != null && _isSelf(selected),
+                error: _drawerError,
+                onClose: () => _scaffoldKey.currentState?.closeEndDrawer(),
+                onEditUsername: _editUsername,
+                onEditEmail: _editEmail,
+                onToggleRole: _confirmSetRole,
+                onDelete: _confirmDelete,
+              ),
+              body: _body(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 顶栏负责全局操作；页面标题在侧边栏导航项上，只有导航文字不可见
+  ///（窄屏抽屉收起 / 桌面侧边栏折叠）时才在顶栏补位。
+  PreferredSizeWidget _header(bool compact) {
+    return AppBar(
+      toolbarHeight: 56,
+      automaticallyImplyLeading: false,
+      leading: compact
+          ? IconButton(
+              onPressed: () => _outerScaffoldKey.currentState?.openDrawer(),
+              icon: const Icon(Icons.menu),
+              tooltip: '打开导航',
+            )
+          : null,
+      title: (compact || _sidebarCollapsed)
+          ? const Text(
+              '系统账号',
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 color: AppColors.ink,
               ),
-            ),
-            Text(
-              ' / ',
-              style: TextStyle(fontSize: 13, color: AppColors.inkFaint),
-            ),
-            Text(
-              '管理后台',
-              style: TextStyle(fontSize: 13, color: AppColors.inkSoft),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
+            )
+          : null,
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: TextButton.icon(
             onPressed: widget.onLogout,
-            icon: const Icon(Icons.logout),
-            tooltip: '退出',
+            icon: const Icon(Icons.logout, size: 18),
+            label: const Text('退出登录'),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.inkSoft,
+              textStyle: const TextStyle(fontSize: 13),
+            ),
           ),
-        ],
-      ),
-      endDrawer: _DetailDrawer(
-        account: selected,
-        isSelf: selected != null && _isSelf(selected),
-        error: _drawerError,
-        onClose: () => _scaffoldKey.currentState?.closeEndDrawer(),
-        onEditUsername: _editUsername,
-        onEditEmail: _editEmail,
-        onToggleRole: _confirmSetRole,
-        onDelete: _confirmDelete,
-      ),
-      body: _body(context),
+        ),
+      ],
     );
   }
 
+  /// 页面骨架统一控制纵向间距：说明→概览 16 / 概览→目录 24 /
+  /// 目录→搜索 12 / 搜索→筛选 8 / 筛选→表格 12 / 表格→计数 8。
   Widget _body(BuildContext context) {
     if (_loading) {
       return const Center(
@@ -257,43 +302,33 @@ class _AccountsPageState extends State<AccountsPage> {
     }
     final filtered = _filteredAccounts;
     return SingleChildScrollView(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minWidth: MediaQuery.sizeOf(context).width),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _pageHeader(),
-            _stats(),
-            _directoryHeader(),
-            _toolbar(),
-            if (filtered.isEmpty) _emptyResult() else _table(context, filtered),
-            _countFooter(filtered),
-          ],
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _pageHeader(),
+          const SizedBox(height: 16),
+          _stats(),
+          const SizedBox(height: 24),
+          _directoryHeader(),
+          const SizedBox(height: 12),
+          _searchField(),
+          const SizedBox(height: 8),
+          _filtersRow(),
+          const SizedBox(height: 12),
+          if (filtered.isEmpty) _emptyResult() else _table(context, filtered),
+          const SizedBox(height: 8),
+          _countFooter(filtered),
+        ],
       ),
     );
   }
 
   Widget _pageHeader() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: const [
-          Text(
-            '系统账号',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: AppColors.ink,
-            ),
-          ),
-          SizedBox(height: 4),
-          Text(
-            '管理企业身份、账号状态与访问权限。',
-            style: TextStyle(fontSize: 13, color: AppColors.inkSoft),
-          ),
-        ],
+    return const Padding(
+      padding: EdgeInsets.fromLTRB(24, 20, 24, 0),
+      child: Text(
+        '管理企业身份、账号状态与访问权限。',
+        style: TextStyle(fontSize: 13, color: AppColors.inkSoft),
       ),
     );
   }
@@ -302,7 +337,7 @@ class _AccountsPageState extends State<AccountsPage> {
     final admins = _accounts.where((account) => account.isAdmin).length;
     final disabled = _accounts.where((account) => !account.isActive).length;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Row(
         children: [
           Expanded(
@@ -323,62 +358,83 @@ class _AccountsPageState extends State<AccountsPage> {
 
   Widget _directoryHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Row(
         children: [
-          const Text(
-            '账号目录',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: AppColors.ink,
+          Flexible(
+            child: const Text(
+              '账号目录',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          const Spacer(),
-          IconButton(
-            onPressed: (_loading || _refreshing) ? null : _load,
-            icon: const Icon(Icons.refresh, size: 20),
-            tooltip: '刷新',
+          const SizedBox(width: 8),
+          Tooltip(
+            message: '刷新',
+            child: OutlinedButton.icon(
+              onPressed: (_loading || _refreshing) ? null : _load,
+              icon: const Icon(Icons.refresh, size: 16),
+              label: const Text('刷新', style: TextStyle(fontSize: 13)),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 34),
+                foregroundColor: AppColors.inkSoft,
+                disabledForegroundColor: AppColors.inkFaint,
+                side: const BorderSide(color: AppColors.lineStrong),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _toolbar() {
+  Widget _searchField() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: _searchController,
-            onChanged: (value) => setState(() => _query = value),
-            decoration: InputDecoration(
-              hintText: '搜索账号、昵称、手机号或邮箱',
-              hintStyle: const TextStyle(
-                fontSize: 13,
-                color: AppColors.inkFaint,
-              ),
-              prefixIcon: const Icon(
-                Icons.search,
-                size: 20,
-                color: AppColors.inkSoft,
-              ),
-              suffixIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      onPressed: _clearSearch,
-                      icon: const Icon(Icons.close, size: 18),
-                      tooltip: '清除搜索',
-                    ),
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 12,
-              ),
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: SizedBox(
+        height: 40,
+        child: TextField(
+          controller: _searchController,
+          onChanged: (value) => setState(() => _query = value),
+          decoration: InputDecoration(
+            hintText: '搜索账号、昵称、手机号或邮箱',
+            hintStyle: const TextStyle(fontSize: 13, color: AppColors.inkFaint),
+            prefixIcon: const Icon(
+              Icons.search,
+              size: 18,
+              color: AppColors.inkSoft,
+            ),
+            prefixIconConstraints: const BoxConstraints(minWidth: 36),
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    onPressed: _clearSearch,
+                    icon: const Icon(Icons.close, size: 16),
+                    tooltip: '清除搜索',
+                    visualDensity: VisualDensity.compact,
+                  ),
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _filtersRow() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Wrap(
             spacing: 12,
             runSpacing: 8,
@@ -457,7 +513,7 @@ class _AccountsPageState extends State<AccountsPage> {
 
   Widget _emptyResult() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 48, 20, 48),
+      padding: const EdgeInsets.fromLTRB(24, 48, 24, 48),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -476,63 +532,8 @@ class _AccountsPageState extends State<AccountsPage> {
 
   Widget _table(BuildContext context, List<Account> accounts) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(kRadius),
-          border: Border.all(color: AppColors.line),
-        ),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: DataTable(
-            showCheckboxColumn: false,
-            headingRowColor: const WidgetStatePropertyAll(AppColors.background),
-            headingTextStyle: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.inkSoft,
-            ),
-            headingRowHeight: 44,
-            dataRowMinHeight: 64,
-            dataRowMaxHeight: 72,
-            horizontalMargin: 16,
-            columnSpacing: 24,
-            dividerThickness: 0.6,
-            columns: const [
-              DataColumn(label: Text('账号')),
-              DataColumn(label: Text('联系方式')),
-              DataColumn(label: Text('状态')),
-              DataColumn(label: Text('角色')),
-              DataColumn(label: Text('创建时间')),
-              DataColumn(label: Text('操作')),
-            ],
-            rows: [
-              for (final account in accounts)
-                DataRow(
-                  onSelectChanged: (_) => _openDetail(account),
-                  cells: [
-                    DataCell(_identityCell(account)),
-                    DataCell(_contactCell(account)),
-                    DataCell(_statusBadge(account)),
-                    DataCell(_roleCell(account)),
-                    DataCell(
-                      Text(
-                        formatTimestamp(account.createdAt),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.inkSoft,
-                        ),
-                      ),
-                    ),
-                    DataCell(_actionsCell(account)),
-                  ],
-                ),
-            ],
-          ),
-        ),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: _AccountsTable(accounts: accounts, onOpen: _openDetail),
     );
   }
 
@@ -541,19 +542,11 @@ class _AccountsPageState extends State<AccountsPage> {
         ? '找到 ${filtered.length} / ${_accounts.length} 个账号'
         : '共 ${_accounts.length} 个账号';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
       child: Text(
         text,
         style: const TextStyle(fontSize: 12, color: AppColors.inkSoft),
       ),
-    );
-  }
-
-  Widget _actionsCell(Account account) {
-    return IconButton(
-      tooltip: '账号操作',
-      icon: const Icon(Icons.more_horiz, size: 20, color: AppColors.inkSoft),
-      onPressed: () => _openDetail(account),
     );
   }
 
@@ -712,9 +705,283 @@ class _AccountsPageState extends State<AccountsPage> {
   }
 }
 
+/// 应用骨架的侧边导航：产品身份与模块导航。
+/// 桌面端常驻左侧、可折叠到 64px；窄屏转为临时覆盖式抽屉（不提供折叠按钮）。
+/// 目前只有一个导航入口，不为未来模块虚构入口。
+class _AppSidebar extends StatelessWidget {
+  const _AppSidebar({
+    required this.collapsed,
+    required this.isMobile,
+    this.onToggle,
+  });
+
+  final bool collapsed;
+  final bool isMobile;
+  final VoidCallback? onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = isMobile ? null : (collapsed ? 64.0 : 224.0);
+    return Container(
+      width: width,
+      decoration: const BoxDecoration(
+        color: AppColors.card,
+        border: Border(right: BorderSide(color: AppColors.line)),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: collapsed
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.stretch,
+          children: [
+            _brand(),
+            const SizedBox(height: 24),
+            if (!collapsed)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  '工作空间',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.inkFaint,
+                  ),
+                ),
+              ),
+            _navItem(context),
+            const Spacer(),
+            if (!isMobile) _toggle(context),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _brand() {
+    if (collapsed) {
+      return const Center(child: BrandMark(size: 28));
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          const BrandMark(size: 28),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              Text(
+                '量潮身份云',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                ),
+              ),
+              SizedBox(height: 2),
+              Text(
+                '管理后台',
+                style: TextStyle(fontSize: 12, color: AppColors.inkSoft),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 当前唯一导航项：选中态为浅品牌背景 + 品牌色文字；折叠时仅图标。
+  Widget _navItem(BuildContext context) {
+    const icon = Icon(
+      Icons.manage_accounts,
+      size: 18,
+      color: AppColors.accentStrong,
+    );
+    const label = Text(
+      '系统账号',
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: AppColors.accentStrong,
+      ),
+    );
+    if (collapsed) {
+      return Center(
+        child: Tooltip(
+          message: '系统账号',
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.accentSoft,
+              borderRadius: BorderRadius.circular(kRadiusSm),
+            ),
+            child: icon,
+          ),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.accentSoft,
+          borderRadius: BorderRadius.circular(kRadiusSm),
+        ),
+        child: const Row(children: [icon, SizedBox(width: 10), label]),
+      ),
+    );
+  }
+
+  Widget _toggle(BuildContext context) {
+    if (collapsed) {
+      return IconButton(
+        onPressed: onToggle,
+        icon: const Icon(Icons.keyboard_double_arrow_right, size: 18),
+        tooltip: '展开侧边栏',
+        color: AppColors.inkSoft,
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: InkWell(
+        onTap: onToggle,
+        borderRadius: BorderRadius.circular(kRadiusSm),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: const [
+              Icon(Icons.menu_open, size: 18, color: AppColors.inkSoft),
+              SizedBox(width: 10),
+              Text(
+                '收起侧边栏',
+                style: TextStyle(fontSize: 13, color: AppColors.inkSoft),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 账号目录表格：桌面端按比例填满可用宽度，窄于最小列宽和时才横向滚动。
+/// 列宽比例：账号 20% / 联系方式 27% / 状态 10% / 角色 12% / 创建时间 20% / 操作 11%。
+class _AccountsTable extends StatelessWidget {
+  const _AccountsTable({required this.accounts, required this.onOpen});
+
+  final List<Account> accounts;
+  final ValueChanged<Account> onOpen;
+
+  static const _minTableWidth = 880.0;
+  static const _fractions = [0.20, 0.27, 0.10, 0.12, 0.20, 0.11];
+  static const _headers = ['账号', '联系方式', '状态', '角色', '创建时间', '操作'];
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available = constraints.maxWidth;
+        final scrollable = available < _minTableWidth;
+        final tableWidth = scrollable ? _minTableWidth : available;
+        TableColumnWidth widthOf(int index) => scrollable
+            ? FixedColumnWidth(tableWidth * _fractions[index])
+            : FlexColumnWidth(_fractions[index]);
+        final table = Table(
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+          border: TableBorder(
+            horizontalInside: BorderSide(width: 0.6, color: AppColors.line),
+          ),
+          columnWidths: {
+            for (var i = 0; i < _headers.length; i++) i: widthOf(i),
+          },
+          children: [
+            TableRow(
+              decoration: const BoxDecoration(color: AppColors.background),
+              children: [
+                for (final header in _headers)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: Text(
+                      header,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.inkSoft,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            for (final account in accounts)
+              TableRow(
+                children: [
+                  TableRowInkWell(
+                    onTap: () => onOpen(account),
+                    child: _identityCell(account),
+                  ),
+                  TableRowInkWell(
+                    onTap: () => onOpen(account),
+                    child: _contactCell(account),
+                  ),
+                  TableRowInkWell(
+                    onTap: () => onOpen(account),
+                    child: _statusBadge(account),
+                  ),
+                  TableRowInkWell(
+                    onTap: () => onOpen(account),
+                    child: _roleCell(account),
+                  ),
+                  TableRowInkWell(
+                    onTap: () => onOpen(account),
+                    child: _createdAtCell(account),
+                  ),
+                  TableRowInkWell(
+                    onTap: () => onOpen(account),
+                    child: _actionsCell(account),
+                  ),
+                ],
+              ),
+          ],
+        );
+        return Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(kRadius),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: scrollable
+              ? SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(width: tableWidth, child: table),
+                )
+              : table,
+        );
+      },
+    );
+  }
+
+  Widget _actionsCell(Account account) {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: IconButton(
+        tooltip: '账号操作',
+        icon: const Icon(Icons.more_horiz, size: 20, color: AppColors.inkSoft),
+        onPressed: () => onOpen(account),
+      ),
+    );
+  }
+}
+
 Widget _identityCell(Account account) {
   return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -730,17 +997,23 @@ Widget _identityCell(Account account) {
         const SizedBox(height: 2),
         Text(
           displayText(account.nickname),
-          style: const TextStyle(fontSize: 12, color: AppColors.inkSoft),
+          style: TextStyle(
+            fontSize: 12,
+            color: account.nickname.isEmpty
+                ? AppColors.inkFaint
+                : AppColors.inkSoft,
+          ),
         ),
       ],
     ),
   );
 }
 
-/// 联系方式合为一列：邮箱为主（验证标记紧跟其后），手机号为次。
+/// 联系方式合为一列：邮箱为主（验证标记紧跟其后），手机号为次；
+/// 空值用弱化文字，不与真实联系方式等权重。
 Widget _contactCell(Account account) {
   return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -748,9 +1021,17 @@ Widget _contactCell(Account account) {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              displayText(account.email),
-              style: const TextStyle(fontSize: 13, color: AppColors.ink),
+            Flexible(
+              child: Text(
+                displayText(account.email),
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: account.email.isEmpty
+                      ? AppColors.inkFaint
+                      : AppColors.ink,
+                ),
+              ),
             ),
             if (account.email.isNotEmpty) ...[
               const SizedBox(width: 6),
@@ -770,7 +1051,12 @@ Widget _contactCell(Account account) {
         const SizedBox(height: 2),
         Text(
           displayText(account.phone),
-          style: const TextStyle(fontSize: 12, color: AppColors.inkSoft),
+          style: TextStyle(
+            fontSize: 12,
+            color: account.phone.isEmpty
+                ? AppColors.inkFaint
+                : AppColors.inkSoft,
+          ),
         ),
       ],
     ),
@@ -778,30 +1064,50 @@ Widget _contactCell(Account account) {
 }
 
 Widget _statusBadge(Account account) {
-  return _Badge(
-    label: account.isActive ? '启用' : '已停用',
-    background: account.isActive
-        ? AppColors.successSoft
-        : AppColors.neutralSoft,
-    foreground: account.isActive ? AppColors.success : AppColors.inkSoft,
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: _Badge(
+      label: account.isActive ? '启用' : '已停用',
+      background: account.isActive
+          ? AppColors.successSoft
+          : AppColors.neutralSoft,
+      foreground: account.isActive ? AppColors.success : AppColors.inkSoft,
+    ),
   );
 }
 
 Widget _roleCell(Account account) {
-  if (account.isAdmin) {
-    return const _Badge(
-      label: '管理员',
-      background: AppColors.accentSoft,
-      foreground: AppColors.accentStrong,
-    );
-  }
-  return const Text(
-    '普通用户',
-    style: TextStyle(fontSize: 13, color: AppColors.inkSoft),
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: account.isAdmin
+        ? const _Badge(
+            label: '管理员',
+            background: AppColors.accentSoft,
+            foreground: AppColors.accentStrong,
+          )
+        : const Text(
+            '普通用户',
+            style: TextStyle(fontSize: 13, color: AppColors.inkSoft),
+          ),
   );
 }
 
-/// 概览统计卡片：只读，不作为筛选入口。
+/// 创建时间是辅助信息：弱色 + 等宽数字，避免视觉跳动。
+Widget _createdAtCell(Account account) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: Text(
+      formatTimestamp(account.createdAt),
+      style: const TextStyle(
+        fontSize: 13,
+        color: AppColors.inkSoft,
+        fontFeatures: [FontFeature.tabularFigures()],
+      ),
+    ),
+  );
+}
+
+/// 概览统计卡片：只读、中性色，不作为筛选入口；数字是视觉主体。
 class _StatCard extends StatelessWidget {
   const _StatCard({required this.label, required this.value});
 
@@ -811,7 +1117,7 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(kRadius),
@@ -825,11 +1131,11 @@ class _StatCard extends StatelessWidget {
             label,
             style: const TextStyle(fontSize: 12, color: AppColors.inkSoft),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             '$value',
             style: const TextStyle(
-              fontSize: 24,
+              fontSize: 22,
               fontWeight: FontWeight.w600,
               color: AppColors.ink,
             ),
@@ -948,7 +1254,7 @@ class _DetailDrawer extends StatelessWidget {
                             label: '创建时间',
                             value: formatTimestamp(account.createdAt),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 24),
                           const _DrawerSectionTitle('联系方式'),
                           _DrawerField(
                             label: '邮箱',
@@ -972,7 +1278,7 @@ class _DetailDrawer extends StatelessWidget {
                             label: '手机号',
                             value: displayText(account.phone),
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 28),
                           const _DrawerSectionTitle('账号维护'),
                           OutlinedButton(
                             onPressed: () => onEditUsername(account),
@@ -1007,10 +1313,16 @@ class _DetailDrawer extends StatelessWidget {
                           const SizedBox(height: 24),
                           const _DrawerSectionTitle('危险操作'),
                           OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.danger,
-                              side: const BorderSide(color: AppColors.danger),
-                            ),
+                            // 危险操作可用时才用危险色；不可用时回到中性 disabled
+                            // 视觉，避免“既危险又不可用”的语义冲突。
+                            style: isSelf
+                                ? null
+                                : OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.danger,
+                                    side: const BorderSide(
+                                      color: AppColors.danger,
+                                    ),
+                                  ),
                             onPressed: isSelf ? null : () => onDelete(account),
                             child: const Text('删除账号'),
                           ),
@@ -1064,10 +1376,16 @@ class _DetailDrawer extends StatelessWidget {
                       : AppColors.inkSoft,
                 ),
                 const SizedBox(height: 8),
-                _UserIdLine(
-                  id: account.id,
-                  roleLabel: account.isAdmin ? '管理员' : '普通用户',
+                Text(
+                  account.isAdmin ? '管理员' : '普通用户',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.inkSoft,
+                  ),
                 ),
+                const SizedBox(height: 10),
+                _UserIdField(id: account.id),
               ],
             ),
           ),
@@ -1082,19 +1400,18 @@ class _DetailDrawer extends StatelessWidget {
   }
 }
 
-/// 用户 ID 是账号的稳定身份标识：支持一键复制，复制成功用图标反馈
-///（抽屉是模态层，SnackBar 会被盖住，不用提示条）。
-class _UserIdLine extends StatefulWidget {
-  const _UserIdLine({required this.id, required this.roleLabel});
+/// 用户 ID 是账号的稳定身份标识：独立信息行，标签 + 可换行的完整值 +
+/// 紧邻的复制操作；复制成功用图标反馈（抽屉是模态层，提示条会被盖住）。
+class _UserIdField extends StatefulWidget {
+  const _UserIdField({required this.id});
 
   final String id;
-  final String roleLabel;
 
   @override
-  State<_UserIdLine> createState() => _UserIdLineState();
+  State<_UserIdField> createState() => _UserIdFieldState();
 }
 
-class _UserIdLineState extends State<_UserIdLine> {
+class _UserIdFieldState extends State<_UserIdField> {
   bool _copied = false;
   Timer? _resetTimer;
 
@@ -1116,23 +1433,48 @@ class _UserIdLineState extends State<_UserIdLine> {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            '${widget.roleLabel} · 用户 ID：${widget.id}',
-            style: const TextStyle(fontSize: 12, color: AppColors.inkSoft),
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(kRadiusSm),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            '用户 ID',
+            style: TextStyle(fontSize: 11, color: AppColors.inkFaint),
           ),
-        ),
-        IconButton(
-          onPressed: _copy,
-          icon: Icon(_copied ? Icons.check : Icons.copy, size: 16),
-          tooltip: '复制用户 ID',
-          visualDensity: VisualDensity.compact,
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-          padding: EdgeInsets.zero,
-        ),
-      ],
+          const SizedBox(height: 4),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  widget.id,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.4,
+                    color: AppColors.ink,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                onPressed: _copy,
+                icon: Icon(_copied ? Icons.check : Icons.copy, size: 14),
+                tooltip: '复制用户 ID',
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                padding: EdgeInsets.zero,
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1222,7 +1564,7 @@ class _FilterSelect extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 44,
+      height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: AppColors.card,

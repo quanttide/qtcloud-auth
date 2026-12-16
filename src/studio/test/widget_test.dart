@@ -171,6 +171,14 @@ Finder _drawerButton(String label) {
   );
 }
 
+/// 同时驱动布局尺寸与 MediaQuery（setSurfaceSize 不会更新 MediaQuery）。
+void _setViewSize(WidgetTester tester, Size size) {
+  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = size;
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.view.resetPhysicalSize);
+}
+
 void main() {
   testWidgets('登录后展示管理概览与账号目录', (WidgetTester tester) async {
     final api = _FakeAuthApi(
@@ -302,8 +310,7 @@ void main() {
   });
 
   testWidgets('抽屉里可调整角色并删除账号', (WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(1600, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    _setViewSize(tester, const Size(1600, 900));
     final api = _FakeAuthApi(
       accounts: [
         _account(
@@ -349,8 +356,7 @@ void main() {
   });
 
   testWidgets('抽屉里可修改用户名与邮箱并刷新列表', (WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(1600, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    _setViewSize(tester, const Size(1600, 900));
     final api = _FakeAuthApi(
       accounts: [
         _account('admin', roleId: 'admin', email: 'admin@example.com'),
@@ -393,8 +399,7 @@ void main() {
   });
 
   testWidgets('当前账号不可修改自己的角色或删除自己', (WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(1600, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    _setViewSize(tester, const Size(1600, 900));
     final api = _FakeAuthApi(accounts: [_account('admin', roleId: 'admin')]);
     await tester.pumpWidget(MainApp(api: api));
     await _login(tester);
@@ -410,8 +415,7 @@ void main() {
   });
 
   testWidgets('写操作失败时在弹窗内提示错误', (WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(1600, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    _setViewSize(tester, const Size(1600, 900));
     final api = _FakeAuthApi(
       accounts: [
         _account('admin', roleId: 'admin'),
@@ -441,8 +445,7 @@ void main() {
   });
 
   testWidgets('抽屉内可复制用户 ID', (WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(1600, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    _setViewSize(tester, const Size(1600, 900));
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           SystemChannels.platform,
@@ -482,8 +485,7 @@ void main() {
   });
 
   testWidgets('抽屉内角色操作失败时在抽屉内提示', (WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(1600, 900));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    _setViewSize(tester, const Size(1600, 900));
     final api = _FakeAuthApi(
       accounts: [
         _account('admin', roleId: 'admin'),
@@ -505,8 +507,7 @@ void main() {
   });
 
   testWidgets('窄屏时详情抽屉占满全屏宽度', (WidgetTester tester) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    _setViewSize(tester, const Size(390, 844));
     final api = _FakeAuthApi(accounts: [_account('admin', roleId: 'admin')]);
     await tester.pumpWidget(MainApp(api: api));
     await _login(tester);
