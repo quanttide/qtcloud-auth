@@ -4,7 +4,7 @@
 
 ## 接入现状
 
-生产使用阿里云短信，`SMS_DRIVER=aliyun`、`SMS_SIGN_NAME=[短信签名已脱敏]`、`SMS_TEMPLATE_CODE=[模板 ID 已脱敏]`。Terraform 默认值见 `manifests/terraform/variables.tf`，与 FC 实际环境变量保持一致。
+生产使用阿里云短信，`SMS_DRIVER=aliyun`、`SMS_SIGN_NAME=[短信签名已脱敏]`、`SMS_TEMPLATE_CODE=[模板 ID 已脱敏]`。Terraform 默认值见 `manifests/terraform/variables.tf`，与 FC 实际环境变量保持一致。生产与 Terraform 默认值统一继续使用“[短信签名已脱敏]”，不再切回被驳回的[已驳回签名已脱敏]。
 
 发送实现见 `src/provider/internal/api/sms_aliyun.go`；发送器报错时 provider 删除已落库的验证码记录，不占用 60 秒重发间隔与当日配额（`sms.go`）。
 

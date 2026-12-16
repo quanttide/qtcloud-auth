@@ -21,7 +21,7 @@ type AliyunSMSSender struct {
 
 // NewAliyunSMSSender 从环境变量构造发送器：
 // SMS_ACCESS_KEY_ID / SMS_ACCESS_KEY_SECRET（专用子账号，最小权限 AliyunDysmsFullAccess）
-// SMS_SIGN_NAME（签名，如"量潮科技"）/ SMS_TEMPLATE_CODE（模板 ID，如 SMS_xxxx）。
+// SMS_SIGN_NAME（签名，如"[短信签名已脱敏]"）/ SMS_TEMPLATE_CODE（模板 ID，如 SMS_xxxx）。
 func NewAliyunSMSSender() (*AliyunSMSSender, error) {
 	ak := os.Getenv("SMS_ACCESS_KEY_ID")
 	sk := os.Getenv("SMS_ACCESS_KEY_SECRET")
