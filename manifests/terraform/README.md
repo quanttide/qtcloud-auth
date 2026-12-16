@@ -6,7 +6,7 @@
 
 | 维度 | 选型 | 说明 |
 |------|------|------|
-| 数据库 | 阿里云 RDS Serverless（PostgreSQL） | 系统级共享实例（由 quanttide-platform 管理）；provider 已支持 GORM 方言切换（开发 SQLite / 生产 PostgreSQL，见 docs/fc-adaptation.md Phase 1） |
+| 数据库 | 阿里云 RDS Serverless（PostgreSQL） | 系统级共享实例（由 quanttide-platform 管理）；provider 已支持 GORM 方言切换（开发 SQLite / 生产 PostgreSQL） |
 | 服务计算 | FaaS（函数计算）+ 容器镜像 | Dockerfile 构建镜像，双通道发布（Docker Hub 对外分发 + 阿里云 ACR 同地域直拉，FC 中国区拉不到 Docker Hub）；服务无需常驻、按调用计费 |
 | 存储与网络 | 随计算/数据库一并解决 | VPC 内网互通（RDS ↔ FC） |
 | API 网关 | **预留（系统层面统一规划）** | 统一 `api.quanttide.com`，路径按应用名（如 `/qtcloud-auth`）；不在本应用 IaC 范围内，由系统级网关统一接入 |
@@ -26,10 +26,11 @@
 
 | 环境变量 | 来源 | 说明 |
 |----------|------|------|
-| `JWT_SECRET` | `var.jwt_secret` | HS256 签名密钥，生产必须显式配置 |
+| `JWT_PRIVATE_KEY` | `var.jwt_private_key` | RS256 签名私钥，`base64(PEM)` 单行，生产必须显式配置 |
 | `ADMIN_PASSWORD` | `var.admin_password` | 种子管理员密码，生产必须显式配置 |
-| `SMS_DRIVER` | `var.sms_driver` | 当前仅 `console`；阿里云短信接入见 dev-guide 与 [aliyun-sms-integration](../../../../data/library/aliyun-sms-integration.md) |
-| `DB_DRIVER` / `DATABASE_URL` | RDS 资源自动生成 | 对齐共享 RDS 方案，provider 已支持（GORM，见 docs/fc-adaptation.md） |
+| `SMS_DRIVER` | `var.sms_driver` | `console` 输出到日志，`aliyun` 走阿里云短信，对接参考 [aliyun-sms-integration](../../../../data/library/aliyun-sms-integration.md) |
+| `DEVICE_ACTIVATE_URL` | `var.device_activate_url` | 设备授权确认页地址，指向 lite 自服务页 |
+| `DB_DRIVER` / `DATABASE_URL` | RDS 资源自动生成 | 对齐共享 RDS 方案，provider 已支持（GORM） |
 | `EVENTS_BUS` | `alicloud_event_bridge_event_bus.this` | 事件总线名（events.tf 建），留空则不发事件 |
 | `EVENTS_REGION` | `var.region` | 总线所在地域 |
 | `ALIBABA_CLOUD_ECS_METADATA` | `alicloud_ram_role.fc.role_name` | SDK 默认凭证链从元数据服务取本角色临时凭证（PutEvents 所需），不向容器注入 AK |
