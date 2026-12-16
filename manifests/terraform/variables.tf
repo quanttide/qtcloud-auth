@@ -88,9 +88,9 @@ variable "email_driver" {
 }
 
 variable "email_account_name" {
-  description = "发信地址（provider 环境变量 EMAIL_ACCOUNT_NAME；须在邮件推送里创建并验证域名，如 noreply@quanttide.com）"
+  description = "发信地址（provider 环境变量 EMAIL_ACCOUNT_NAME；须在邮件推送里创建并验证域名，发信子域 notify.quanttide.com 与主域飞书邮箱隔离）"
   type        = string
-  default     = "noreply@quanttide.com"
+  default     = "noreply@notify.quanttide.com"
 }
 
 variable "email_from_alias" {
