@@ -49,6 +49,12 @@ function stubFetch(calls: Array<{ url: string; body?: unknown }> = []) {
       if (url.endsWith('/oauth/email/verify')) {
         return jsonResponse(200, { email_verified: true })
       }
+      if (url.endsWith('/oauth/email/change')) {
+        return jsonResponse(200, { message: 'code sent' })
+      }
+      if (url.endsWith('/oauth/email/change/verify')) {
+        return jsonResponse(200, { email: 'new@example.com', email_verified: true })
+      }
       throw new Error(`unexpected fetch: ${url}`)
     }),
   )
@@ -139,6 +145,75 @@ describe('个人资料页 · 绑定手机', () => {
     await waitFor(() => expect(screen.getByText('邮箱已验证')).toBeInTheDocument())
     expect(screen.getByText('已验证')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '验证' })).not.toBeInTheDocument()
+  })
+
+  it('换邮箱：发码到新邮箱，输验证码后切换邮箱并显示已验证', async () => {
+    const calls: Array<{ url: string; body?: unknown }> = []
+    stubFetch(calls)
+    userinfo = {
+      ...BASE_USERINFO,
+      email: 'old@example.com',
+      email_verified: true,
+    }
+    renderAccount()
+
+    await waitFor(() => expect(screen.getByText('old@example.com')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: '更换' }))
+    fireEvent.change(screen.getByLabelText('新邮箱'), {
+      target: { value: 'new@example.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '发验证码' }))
+
+    await waitFor(() => expect(screen.getByLabelText('新邮箱验证码')).toBeInTheDocument())
+    const sent = calls.find((c) => c.url.endsWith('/oauth/email/change'))
+    expect(sent?.body).toEqual({ email: 'new@example.com' })
+
+    // 更换成功后 reload 会拿到新邮箱且已验证的 userinfo
+    userinfo = {
+      ...BASE_USERINFO,
+      email: 'new@example.com',
+      email_verified: true,
+    }
+    fireEvent.change(screen.getByLabelText('新邮箱验证码'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: '确认更换' }))
+
+    const verified = calls.find((c) => c.url.endsWith('/oauth/email/change/verify'))
+    expect(verified?.body).toEqual({ email: 'new@example.com', code: '123456' })
+    await waitFor(() => expect(screen.getByText('邮箱已更换')).toBeInTheDocument())
+    expect(screen.getByText('new@example.com')).toBeInTheDocument()
+    expect(screen.getByText('已验证')).toBeInTheDocument()
+  })
+
+  it('换绑手机：已绑定后给换绑入口，绑定新号码后显示新号码', async () => {
+    const calls: Array<{ url: string; body?: unknown }> = []
+    stubFetch(calls)
+    userinfo = {
+      ...BASE_USERINFO,
+      phone: '13900139000',
+      phone_verified: true,
+    }
+    renderAccount()
+
+    await waitFor(() => expect(screen.getByText('139****9000')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: '换绑' }))
+    const phoneInput = screen.getByLabelText('手机号') as HTMLInputElement
+    expect(phoneInput.value).toBe('')
+    fireEvent.change(phoneInput, { target: { value: '13900139002' } })
+    fireEvent.click(screen.getByRole('button', { name: '发验证码' }))
+
+    await waitFor(() => expect(screen.getByLabelText('短信验证码')).toBeInTheDocument())
+    userinfo = {
+      ...BASE_USERINFO,
+      phone: '13900139002',
+      phone_verified: true,
+    }
+    fireEvent.change(screen.getByLabelText('短信验证码'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: '确认绑定' }))
+
+    const bind = calls.find((c) => c.url.endsWith('/oauth/phone/bind'))
+    expect(bind?.body).toEqual({ phone: '13900139002', code: '123456' })
+    await waitFor(() => expect(screen.getByText('手机号已更换')).toBeInTheDocument())
+    expect(screen.getByText('139****9002')).toBeInTheDocument()
   })
 
   it('已绑定但未验证：显示验证入口，验证流程发码到既有手机号', async () => {

@@ -126,6 +126,11 @@ func main() {
 	// 邮箱验证：只认登录态，收件地址取自账号自己的记录
 	mux.HandleFunc("POST /oauth/email/send", handler.AuthMiddleware(http.HandlerFunc(handler.SendEmailCode)).ServeHTTP)
 	mux.HandleFunc("POST /oauth/email/verify", handler.AuthMiddleware(http.HandlerFunc(handler.VerifyEmail)).ServeHTTP)
+	// 换邮箱：发验证码到新邮箱 → 校验后切换；邮箱是登录凭证，只认登录态（LoginOnly）
+	mux.HandleFunc("POST /oauth/email/change",
+		handler.LoginOnlyMiddleware(http.HandlerFunc(handler.SendEmailChangeCode)).ServeHTTP)
+	mux.HandleFunc("POST /oauth/email/change/verify",
+		handler.LoginOnlyMiddleware(http.HandlerFunc(handler.VerifyEmailChange)).ServeHTTP)
 	// 设备授权（RFC 8628）：命令行、连接器、CI 这类开不了浏览器的客户端
 	handler.SetActivateURL(getEnv("DEVICE_ACTIVATE_URL", ""))
 	mux.HandleFunc("POST /oauth/device_authorization", handler.DeviceAuthorize)

@@ -78,10 +78,12 @@
   "sub": "u1",
   "username": "alice",
   "email": "alice@example.com",
+  "email_verified": true,
   "phone": "13800138000",
   "phone_verified": true,
   "nickname": "Alice",
   "picture": null,
+  "is_active": true,
   "updated_at": "2026-07-11T12:00:00Z"
 }
 ```
@@ -89,15 +91,32 @@
 - `sub`：用户唯一标识；
 - `username`：用户名；
 - `email`：邮箱，可为空；
+- `email_verified`：邮箱是否已验证；
 - `phone`：手机号，可为空；
 - `phone_verified`：手机号是否已验证；
 - `nickname`：昵称；
 - `picture`：头像 URL，可为空；
+- `is_active`：账号是否可用；
 - `updated_at`：更新时间，ISO 8601 格式。
 
 响应不包含 `password_hash` 等敏感字段。
 
 未携带 `Authorization` 头、或 `access_token` 无效或已过期时，返回 401，并携带 `WWW-Authenticate` 响应头（`Bearer` 或 `Bearer error="invalid_token"`，见 RFC 6750 §3）；令牌对应的用户不存在时返回 404。
+
+## POST /oauth/email/send 与 POST /oauth/email/verify
+
+向当前账号自己的邮箱发验证码并校验。两个端点只认登录态；收件地址取自账号记录，调用方不能指定收件人。发码同址 60 秒限流（429），验证码 5 分钟过期。验证通过返回 200 `{"email_verified": true}`。
+
+## POST /oauth/email/change 与 POST /oauth/email/change/verify
+
+更换登录邮箱：先向新邮箱发验证码（`{"email": "new@example.com"}`），再提交新邮箱与验证码（`{"email": "new@example.com", "code": "123456"}`）切换。邮箱是登录凭证，两个端点都只认登录态（LoginOnly，长期令牌返回 401 `login_required`）。
+
+- 新邮箱与当前邮箱相同返回 400；被其他账号占用返回 409 `email_taken`；同一目标邮箱 60 秒限流返回 429。
+- 验证码无效或过期返回 400 `invalid_grant`。校验通过后邮箱切换为已填值、`email_verified=true`，旧邮箱立即失效、新邮箱可用于登录，推进 `updated_at`。成功返回 200 `{"email": "new@example.com", "email_verified": true}`。
+
+## POST /oauth/phone/bind
+
+绑定或换绑手机号。请求体 `{"phone": "...", "code": "..."}`，验证码先经 `/oauth/sms/send` 发到目标手机号。只认登录态（LoginOnly）。成功返回 204；验证码无效返回 400 `invalid_grant`；手机号被其他账号占用返回 409 `phone_taken`。可用于存量账号补验，也可用于更换已绑定的手机号。
 
 ## POST /userinfo
 

@@ -36,10 +36,11 @@ export const verifyEmail = async (code: string): Promise<void> => {
 // 以下两步暂用页内 fetch：toolkit 0.1.2 还没有 sendSmsCode / bindPhone，等新版本上 npm 后换回
 // （与 alpha.2 邮箱验证的先例一致）。服务端错误体为 OAuth 标准形状，参照 Activate 页内 fetch 解析。
 
-// 绑定手机的服务端错误码 → 界面中文提示
+// 绑定手机 / 换邮箱的服务端错误码 → 界面中文提示
 const BIND_ERROR_HINTS: Record<string, string> = {
   invalid_grant: '验证码无效或已过期',
   phone_taken: '手机号已被其他账号使用',
+  email_taken: '邮箱已被其他账号使用',
   login_required: '该操作只接受登录态，请重新登录后再试',
 }
 
@@ -91,6 +92,51 @@ export const bindPhone = async (phone: string, code: string): Promise<void> => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ phone, code }),
+    })
+  } catch {
+    throw new AuthError(WAKING_HINT, 0)
+  }
+  if (!resp.ok) {
+    throw new AuthError(await oauthErrorMessage(resp), resp.status)
+  }
+}
+
+/** 给新邮箱发验证码（POST /oauth/email/change，只认登录态）：用于更换登录邮箱 */
+export const sendEmailChangeCode = async (email: string): Promise<void> => {
+  const token = authClient.token()
+  if (!token) {
+    throw new AuthError('未登录', 401)
+  }
+  let resp: Response
+  try {
+    resp = await fetch(`${DEFAULT_BASE_URL}/oauth/email/change`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ email }),
+    })
+  } catch {
+    throw new AuthError(WAKING_HINT, 0)
+  }
+  if (!resp.ok) {
+    if (resp.status === 429) {
+      throw new AuthError(RATE_LIMIT_HINT, 429)
+    }
+    throw new AuthError(await oauthErrorMessage(resp), resp.status)
+  }
+}
+
+/** 校验新邮箱验证码并切换邮箱（POST /oauth/email/change/verify，只认登录态） */
+export const verifyEmailChange = async (email: string, code: string): Promise<void> => {
+  const token = authClient.token()
+  if (!token) {
+    throw new AuthError('未登录', 401)
+  }
+  let resp: Response
+  try {
+    resp = await fetch(`${DEFAULT_BASE_URL}/oauth/email/change/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ email, code }),
     })
   } catch {
     throw new AuthError(WAKING_HINT, 0)

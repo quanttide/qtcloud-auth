@@ -4,7 +4,15 @@ import { Link } from 'react-router-dom'
 import { useAuth } from 'react-quanttide-auth'
 import { DEFAULT_BASE_URL } from 'quanttide-auth'
 import { ROUTE_PATHS } from '../routes'
-import { authClient, bindPhone, sendEmailCode, sendSmsCode, verifyEmail } from '../services/auth'
+import {
+  authClient,
+  bindPhone,
+  sendEmailChangeCode,
+  sendEmailCode,
+  sendSmsCode,
+  verifyEmail,
+  verifyEmailChange,
+} from '../services/auth'
 
 // 手机号默认脱敏：保留前 3 位与后 4 位
 function maskPhone(phone: string): string {
@@ -17,10 +25,15 @@ function Account() {
   const { info, infoError, reload } = useAuth()
   const [draft, setDraft] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  // 验证表单同一时间只展开一张：'email' | 'phone' | null
-  const [openForm, setOpenForm] = useState<'email' | 'phone' | null>(null)
+  // 验证表单同一时间只展开一张：'email' | 'emailChange' | 'phone' | null
+  const [openForm, setOpenForm] = useState<'email' | 'emailChange' | 'phone' | null>(null)
   const [emailCode, setEmailCode] = useState('')
   const [emailSending, setEmailSending] = useState(false)
+  const [newEmail, setNewEmail] = useState('')
+  const [emailChangeCode, setEmailChangeCode] = useState('')
+  const [emailChangeSent, setEmailChangeSent] = useState(false)
+  const [emailChangeSending, setEmailChangeSending] = useState(false)
+  const [emailChanging, setEmailChanging] = useState(false)
   const [phone, setPhone] = useState('')
   const [smsCode, setSmsCode] = useState('')
   const [smsSent, setSmsSent] = useState(false)
@@ -98,6 +111,54 @@ function Account() {
     }
   }
 
+  const openEmailChangeForm = (initial: string) => {
+    setNewEmail(initial)
+    setEmailChangeCode('')
+    setEmailChangeSent(false)
+    setNotice(null)
+    setOpenForm('emailChange')
+  }
+
+  const requestEmailChangeCode = async () => {
+    const target = newEmail.trim()
+    if (target === '' || !target.includes('@')) {
+      setNotice('请输入有效的邮箱')
+      return
+    }
+    setEmailChangeSending(true)
+    setNotice(null)
+    try {
+      await sendEmailChangeCode(target)
+      setEmailChangeSent(true)
+      setNotice('验证码已发到新邮箱，5 分钟内有效')
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : '验证码发送失败')
+    } finally {
+      setEmailChangeSending(false)
+    }
+  }
+
+  const confirmEmailChange = async () => {
+    const target = newEmail.trim()
+    const code = emailChangeCode.trim()
+    if (target === '' || code === '') {
+      setNotice('请输入新邮箱和验证码')
+      return
+    }
+    setEmailChanging(true)
+    setNotice(null)
+    try {
+      await verifyEmailChange(target, code)
+      setOpenForm(null)
+      setNotice('邮箱已更换')
+      await reload()
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : '更换失败，请稍后重试')
+    } finally {
+      setEmailChanging(false)
+    }
+  }
+
   const openPhoneForm = (initial: string) => {
     setPhone(initial)
     setSmsCode('')
@@ -135,9 +196,10 @@ function Account() {
     setBindingPhone(true)
     setNotice(null)
     try {
+      const previous = info?.phone ?? ''
       await bindPhone(target, sms)
       setOpenForm(null)
-      setNotice('手机号已绑定')
+      setNotice(previous === '' ? '手机号已绑定' : previous === target ? '手机号已验证' : '手机号已更换')
       await reload()
     } catch (error) {
       setNotice(error instanceof Error ? error.message : '绑定失败，请稍后重试')
@@ -270,6 +332,11 @@ function Account() {
                 验证
               </button>
             )}
+            {hasPhone && openForm !== 'phone' && (
+              <button type="button" className="buttonGhost" onClick={() => openPhoneForm('')}>
+                换绑
+              </button>
+            )}
           </div>
         </div>
 
@@ -344,7 +411,7 @@ function Account() {
           <div className="contactSide">
             {info?.email && emailVerified && <span className="statusText statusOk">已验证</span>}
             {info?.email && !emailVerified && <span className="statusText">未验证</span>}
-            {info?.email && !emailVerified && openForm !== 'email' && (
+            {info?.email && !emailVerified && openForm !== 'email' && openForm !== 'emailChange' && (
               <button
                 type="button"
                 className="buttonGhost"
@@ -354,8 +421,80 @@ function Account() {
                 验证
               </button>
             )}
+            {openForm !== 'emailChange' && (
+              <button
+                type="button"
+                className="buttonGhost"
+                onClick={() => openEmailChangeForm('')}
+              >
+                {info?.email ? '更换' : '绑定邮箱'}
+              </button>
+            )}
           </div>
         </div>
+
+        {openForm === 'emailChange' && (
+          <div className="verifyForm">
+            <p className="liteHint">验证码会发送到新邮箱，5 分钟内有效。</p>
+            <label className="fieldLabel" htmlFor="new-email-input">
+              新邮箱
+            </label>
+            <div className="fieldRow">
+              <input
+                id="new-email-input"
+                className="field"
+                inputMode="email"
+                placeholder="请输入新邮箱"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+              />
+              <button
+                type="button"
+                className="buttonSecondary"
+                disabled={emailChangeSending}
+                onClick={() => void requestEmailChangeCode()}
+              >
+                {emailChangeSending ? '发送中…' : '发验证码'}
+              </button>
+            </div>
+            {emailChangeSent && (
+              <>
+                <label className="fieldLabel" htmlFor="email-change-code-input">
+                  新邮箱验证码
+                </label>
+                <input
+                  id="email-change-code-input"
+                  className="field"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="6 位验证码"
+                  value={emailChangeCode}
+                  onChange={(e) => setEmailChangeCode(e.target.value)}
+                />
+                <div className="inlineActions">
+                  <button
+                    type="button"
+                    className="buttonPrimarySmall"
+                    disabled={emailChanging}
+                    onClick={() => void confirmEmailChange()}
+                  >
+                    {emailChanging ? '更换中…' : '确认更换'}
+                  </button>
+                  <button type="button" className="buttonGhost" onClick={() => setOpenForm(null)}>
+                    取消
+                  </button>
+                </div>
+              </>
+            )}
+            {!emailChangeSent && (
+              <div className="inlineActions">
+                <button type="button" className="buttonGhost" onClick={() => setOpenForm(null)}>
+                  取消
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {openForm === 'email' && (
           <div className="verifyForm">

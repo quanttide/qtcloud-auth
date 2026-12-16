@@ -115,7 +115,7 @@ def _contact_row(page: Page, label: str):
 
 def _bind_phone(page: Page, phone: str, code: str) -> None:
     """在账号页走绑定手机号表单：输入手机号 → 发验证码 → 输入验证码 → 确认绑定。"""
-    page.get_by_role("button", name="绑定").click()
+    page.get_by_role("button", name="绑定", exact=True).click()
     page.locator("#phone-input").fill(phone)
     page.get_by_role("button", name="发验证码").click()
     expect(page.get_by_text("验证码已发送")).to_be_visible(timeout=10000)
@@ -315,6 +315,62 @@ def test_device_authorization_deny_journey(page: Page, base_url: str):
     token_resp = _poll_device_token(base_url, device["device_code"])
     assert token_resp.status_code == 400, token_resp.text
     assert token_resp.json()["error"] == "access_denied"
+
+
+def test_email_change_journey(page: Page, base_url: str):
+    """换邮箱：发码到新邮箱 → 输入验证码 → 邮箱切换并置已验证；新邮箱可登录、旧邮箱失效。"""
+    local = f"lite_email_old_{uuid.uuid4().hex[:8]}"
+    old_email = f"{local}@example.com"
+    new_email = f"lite_email_new_{uuid.uuid4().hex[:8]}@example.com"
+    username = _register(base_url, email=old_email)
+    _login(page, username)
+    email_row = _contact_row(page, "邮箱")
+
+    email_row.get_by_role("button", name="更换").click()
+    page.locator("#new-email-input").fill(new_email)
+    page.get_by_role("button", name="发验证码").click()
+    expect(page.get_by_text("验证码已发到新邮箱")).to_be_visible(timeout=10000)
+
+    page.locator("#email-change-code-input").fill(SMS_TEST_CODE)
+    page.get_by_role("button", name="确认更换").click()
+    expect(page.get_by_text("邮箱已更换")).to_be_visible(timeout=10000)
+    expect(email_row).to_contain_text(new_email, timeout=10000)
+    expect(email_row).to_contain_text("已验证", timeout=10000)
+
+    with httpx.Client(base_url=base_url) as client:
+        old_login = client.post(
+            "/oauth/token",
+            data={"grant_type": "password", "username": old_email, "password": "secret1"},
+        )
+        assert old_login.status_code == 400, old_login.text
+        new_login = client.post(
+            "/oauth/token",
+            data={"grant_type": "password", "username": new_email, "password": "secret1"},
+        )
+        assert new_login.status_code == 200, new_login.text
+
+
+def test_phone_rebind_journey(page: Page, base_url: str):
+    """换绑手机：已绑定后换新号码，发码到新号码并确认，页面展示新脱敏号码。"""
+    username = _register(base_url)
+    phone1 = "13900139012"
+    phone2 = "13900139013"
+    _login(page, username)
+    phone_row = _contact_row(page, "手机号")
+
+    _bind_phone(page, phone1, SMS_TEST_CODE)
+    expect(phone_row).to_contain_text("139****9012", timeout=10000)
+
+    phone_row.get_by_role("button", name="换绑").click()
+    page.locator("#phone-input").fill(phone2)
+    page.get_by_role("button", name="发验证码").click()
+    expect(page.get_by_text("验证码已发送，请查收短信")).to_be_visible(timeout=10000)
+    page.locator("#sms-code-input").fill(SMS_TEST_CODE)
+    page.get_by_role("button", name="确认绑定").click()
+
+    expect(page.get_by_text("手机号已更换")).to_be_visible(timeout=10000)
+    expect(phone_row).to_contain_text("139****9013", timeout=10000)
+    expect(phone_row).to_contain_text("已验证", timeout=10000)
 
 
 def test_logout_returns_to_login(page: Page, base_url: str):

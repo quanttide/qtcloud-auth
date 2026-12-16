@@ -248,6 +248,88 @@ class TestEmailVerificationEndpoint:
         assert info.json()["email_verified"] is False
 
 
+class TestEmailChangeEndpoint:
+    """/oauth/email/change 与 /oauth/email/change/verify——换邮箱。"""
+
+    @pytest.mark.integration
+    async def test_email_change_requires_login(self, client: httpx.AsyncClient):
+        resp = await client.post("/oauth/email/change", json={"email": "x@example.com"})
+        assert resp.status_code == 401
+        verify = await client.post(
+            "/oauth/email/change/verify", json={"email": "x@example.com", "code": "123456"}
+        )
+        assert verify.status_code == 401
+
+    @pytest.mark.integration
+    async def test_email_change_flow(self, client: httpx.AsyncClient):
+        old_email = f"old_{uuid.uuid4().hex[:8]}@example.com"
+        new_email = f"new_{uuid.uuid4().hex[:8]}@example.com"
+        username, headers, _ = await _register_user(client, email=old_email)
+
+        send = await client.post(
+            "/oauth/email/change", json={"email": new_email}, headers=headers
+        )
+        assert send.status_code == 200, send.text
+
+        wrong = await client.post(
+            "/oauth/email/change/verify",
+            json={"email": new_email, "code": "000000"},
+            headers=headers,
+        )
+        assert wrong.status_code == 400
+        assert wrong.json()["error"] == "invalid_grant"
+
+        ok = await client.post(
+            "/oauth/email/change/verify",
+            json={"email": new_email, "code": "123456"},
+            headers=headers,
+        )
+        assert ok.status_code == 200, ok.text
+        assert ok.json()["email"] == new_email
+        assert ok.json()["email_verified"] is True
+
+        info = await client.get("/userinfo", headers=headers)
+        assert info.status_code == 200
+        assert info.json()["email"] == new_email
+        assert info.json()["email_verified"] is True
+
+        # 登录凭证随之切换：新邮箱能登录，旧邮箱不能
+        new_login = await client.post(
+            "/oauth/token",
+            data={"grant_type": "password", "username": new_email, "password": "secret1"},
+        )
+        assert new_login.status_code == 200, new_login.text
+        old_login = await client.post(
+            "/oauth/token",
+            data={"grant_type": "password", "username": old_email, "password": "secret1"},
+        )
+        assert old_login.status_code == 400
+        # 用户名仍可登录
+        user_login = await client.post(
+            "/oauth/token",
+            data={"grant_type": "password", "username": username, "password": "secret1"},
+        )
+        assert user_login.status_code == 200
+
+    @pytest.mark.integration
+    async def test_email_change_conflict_and_unchanged(self, client: httpx.AsyncClient):
+        taken_email = f"taken_{uuid.uuid4().hex[:8]}@example.com"
+        await _register_user(client, email=taken_email)
+        old_email = f"old_{uuid.uuid4().hex[:8]}@example.com"
+        _, headers, _ = await _register_user(client, email=old_email)
+
+        taken = await client.post(
+            "/oauth/email/change", json={"email": taken_email}, headers=headers
+        )
+        assert taken.status_code == 409, taken.text
+        assert taken.json()["error"] == "email_taken"
+
+        same = await client.post(
+            "/oauth/email/change", json={"email": old_email}, headers=headers
+        )
+        assert same.status_code == 400
+
+
 class TestPhoneBindEndpoint:
     """/oauth/phone/bind——登录态专用，验证码一次性，手机号被占用 409。"""
 
@@ -284,6 +366,25 @@ class TestPhoneBindEndpoint:
         )
         assert taken.status_code == 409, taken.text
         assert taken.json()["error"] == "phone_taken"
+
+    @pytest.mark.integration
+    async def test_phone_rebind_changes_phone(self, client: httpx.AsyncClient):
+        phone1 = f"139{uuid.uuid4().int % 100000000:08d}"
+        phone2 = f"138{uuid.uuid4().int % 100000000:08d}"
+        _, headers, _ = await _register_user(client)
+
+        for phone in (phone1, phone2):
+            send = await client.post("/oauth/sms/send", json={"phone": phone})
+            assert send.status_code == 200, send.text
+            bound = await client.post(
+                "/oauth/phone/bind", json={"phone": phone, "code": "123456"}, headers=headers
+            )
+            assert bound.status_code == 204, bound.text
+
+        info = await client.get("/userinfo", headers=headers)
+        assert info.status_code == 200
+        assert info.json()["phone"] == phone2
+        assert info.json()["phone_verified"] is True
 
     @pytest.mark.integration
     async def test_phone_bind_wrong_code(self, client: httpx.AsyncClient):
