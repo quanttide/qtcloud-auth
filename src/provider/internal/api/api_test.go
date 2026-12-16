@@ -1331,6 +1331,41 @@ func TestUserInfo_Success(t *testing.T) {
 	}
 }
 
+// /userinfo 必须返回 email_verified 与 is_active、updated_at：客户端靠这几个字段展示验证状态。
+func TestUserInfo_ReturnsVerificationState(t *testing.T) {
+	h, st := testHandlerWithStorer(t)
+	st.users = []model.User{{
+		ID: "u1", Username: "alice", Email: "alice@example.com", EmailVerified: true,
+		IsActive: true, CreatedAt: "2026-01-01T00:00:00Z", UpdatedAt: "2026-01-02T00:00:00Z",
+	}}
+
+	r := httptest.NewRequest("GET", "/userinfo", nil)
+	r.Header.Set("Authorization", "Bearer "+tokenFor(t, h, "u1"))
+	rec := httptest.NewRecorder()
+	h.UserInfo(rec, authedReq(t, h, r))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body=%s", rec.Code, rec.Body.String())
+	}
+
+	var info struct {
+		EmailVerified bool   `json:"email_verified"`
+		IsActive      bool   `json:"is_active"`
+		UpdatedAt     string `json:"updated_at"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &info); err != nil {
+		t.Fatal(err)
+	}
+	if !info.EmailVerified {
+		t.Error("userinfo 必须返回 email_verified")
+	}
+	if !info.IsActive {
+		t.Error("userinfo 必须返回 is_active")
+	}
+	if info.UpdatedAt != "2026-01-02T00:00:00Z" {
+		t.Errorf("updated_at = %q, want 2026-01-02T00:00:00Z", info.UpdatedAt)
+	}
+}
+
 func TestUserInfo_NoToken(t *testing.T) {
 	h := newTestHandler(t)
 	r := httptest.NewRequest("GET", "/userinfo", nil)
