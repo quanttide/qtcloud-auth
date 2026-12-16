@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## [0.1.2-alpha.1] - 2026-12-16
+
+- 注册与登录安全加固（决策与实现对应 `docs/dev-guide/` 五篇决策主题）：免验证注册旁门可关闭——新增环境开关 `REGISTRATION_DISABLED`（Terraform `var.registration_disabled` 同步注入），开启后 `/oauth/register` 返回 403 `access_denied`，建号统一走验证码首登（`sms_code` 授权类型不受影响）。密码登录失败锁定——同一账号连续 5 次密码错误锁定 15 分钟（`internal/api/lockout.go`，新集合 `auth/login_locks`），按用户 ID 记账、用户名/邮箱/手机号任一形式登录失败都计到同一处，锁定期内不做 Argon2id 校验且对外仍返回 `invalid_grant`，成功登录即清账、到期后从 1 重新计数。验证码日配额——同一手机号每天 10 条、同一来源 IP（`X-Forwarded-For` 首跳，验证码记录新增 `ip` 列）每天 50 条，超限 429 `rate_limit`，与既有 60s 重发间隔叠加。绑定手机号——新增 `POST /oauth/phone/bind`（LoginOnly，长期令牌 401 `login_required`），存量未验证手机账号的补验通路：验证码校验（一次性、5 分钟 TTL）通过后写 `phone` 并置 `phone_verified`，发 `Updated` 事件；手机号被其他账号占用 409 `phone_taken`。配套单元测试覆盖开关、日配额、锁定、绑定全部分支
 
 ## [0.1.1] - 2026-12-16
 
