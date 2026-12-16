@@ -1,8 +1,9 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
+import { MemoryRouter } from 'react-router-dom'
 import { AuthClient } from 'quanttide-auth'
-import Tokens from './Tokens'
+import Security from './Security'
 
 const BASE = 'https://api.example.com'
 
@@ -23,6 +24,14 @@ function stubFetch(handler: Handler) {
   )
 }
 
+function renderSecurity() {
+  return render(
+    <MemoryRouter>
+      <Security />
+    </MemoryRouter>,
+  )
+}
+
 beforeEach(() => {
   localStorage.clear()
   localStorage.setItem('quanttide-auth-jwt', 'jwt-1')
@@ -34,8 +43,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('访问令牌页', () => {
-  it('列出令牌：展示名字、前缀、状态；已撤销的给撤销标记且不给撤销按钮', async () => {
+describe('账号安全页 · 访问令牌', () => {
+  it('列出令牌：有效令牌为主体，历史令牌折叠在次要区域', async () => {
     stubFetch((url) => {
       if (url.endsWith('/tokens')) {
         return jsonResponse(200, {
@@ -59,27 +68,29 @@ describe('访问令牌页', () => {
       throw new Error(`unexpected fetch: ${url}`)
     })
 
-    render(<Tokens />)
+    renderSecurity()
 
     expect(await screen.findByText('workbuddy 连接器')).toBeInTheDocument()
-    expect(screen.getByText('旧的 CI 令牌')).toBeInTheDocument()
     expect(screen.getByText('生效中')).toBeInTheDocument()
-    expect(screen.getByText('已撤销')).toBeInTheDocument()
-    expect(screen.getByText('有效令牌')).toBeInTheDocument()
-    expect(screen.getByText('历史令牌')).toBeInTheDocument()
-    // 只有生效中的那条有撤销按钮
-    expect(screen.getAllByRole('button', { name: '撤销' })).toHaveLength(1)
+    expect(screen.getByText('有效令牌：1')).toBeInTheDocument()
+    // 历史令牌默认折叠，展开后可见
+    expect(screen.queryByText('旧的 CI 令牌')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /历史令牌（1）/ }))
+    expect(screen.getByText('旧的 CI 令牌')).toBeInTheDocument()
+    expect(screen.getByText(/已撤销/)).toBeInTheDocument()
+    // 只有生效中的那条有撤销入口
+    expect(screen.getAllByRole('button', { name: '撤销令牌' })).toHaveLength(1)
   })
 
   it('没有令牌：给空态提示', async () => {
     stubFetch(() => jsonResponse(200, { tokens: [] }))
 
-    render(<Tokens />)
+    renderSecurity()
 
     expect(await screen.findByText('还没有令牌。')).toBeInTheDocument()
   })
 
-  it('创建令牌：显示一次性明文，并刷新列表', async () => {
+  it('创建令牌：弹窗内从创建表单切换到凭证交付状态，并刷新列表', async () => {
     let created = false
     stubFetch((url, init) => {
       if (url.endsWith('/tokens') && init?.method === 'POST') {
@@ -93,20 +104,35 @@ describe('访问令牌页', () => {
         })
       }
       if (url.endsWith('/tokens')) {
-        return jsonResponse(200, { tokens: created ? [{ id: 'p9', name: 'workbuddy 连接器', prefix: 'qtpat_NEWNEWN', created_at: '2026-12-08T11:00:00Z' }] : [] })
+        return jsonResponse(200, {
+          tokens: created
+            ? [
+                {
+                  id: 'p9',
+                  name: 'workbuddy 连接器',
+                  prefix: 'qtpat_NEWNEWN',
+                  created_at: '2026-12-08T11:00:00Z',
+                },
+              ]
+            : [],
+        })
       }
       throw new Error(`unexpected fetch: ${url}`)
     })
 
-    render(<Tokens />)
+    renderSecurity()
     await screen.findByText('还没有令牌。')
 
+    fireEvent.click(screen.getByRole('button', { name: '创建访问令牌' }))
     fireEvent.change(screen.getByLabelText('令牌名'), { target: { value: 'workbuddy 连接器' } })
     fireEvent.change(screen.getByLabelText('有效期'), { target: { value: '365' } })
     fireEvent.click(screen.getByRole('button', { name: '创建令牌' }))
 
-    expect(await screen.findByText('qtpat_NEWNEWNEWNEWNEWNEW')).toBeInTheDocument()
-    expect(screen.getByText(/这一屏关掉就再也看不到明文了/)).toBeInTheDocument()
+    // 同一弹窗切换到凭证交付状态
+    expect(await screen.findByText('访问令牌已创建')).toBeInTheDocument()
+    expect(screen.getByText('qtpat_NEWNEWNEWNEWNEWNEW')).toBeInTheDocument()
+    expect(screen.getByText(/关闭此窗口后将无法再次查看完整令牌/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '复制完整令牌' })).toBeInTheDocument()
     // 创建后列表刷新，令牌出现在列表里
     await waitFor(() => expect(screen.getByText('qtpat_NEWNEWN…')).toBeInTheDocument())
 
@@ -117,9 +143,13 @@ describe('访问令牌页', () => {
       name: 'workbuddy 连接器',
       expires_in_days: 365,
     })
+
+    // 点“我已保存令牌”关闭弹窗
+    fireEvent.click(screen.getByRole('button', { name: '我已保存令牌' }))
+    expect(screen.queryByText('访问令牌已创建')).not.toBeInTheDocument()
   })
 
-  it('创建失败：给中文提示，不显示明文', async () => {
+  it('创建失败：给中文提示，不进入交付状态', async () => {
     stubFetch((url, init) => {
       if (url.endsWith('/tokens') && init?.method === 'POST') {
         return jsonResponse(500, { error: 'server_error', error_description: '保存令牌失败' })
@@ -127,15 +157,16 @@ describe('访问令牌页', () => {
       return jsonResponse(200, { tokens: [] })
     })
 
-    render(<Tokens />)
+    renderSecurity()
     await screen.findByText('还没有令牌。')
+    fireEvent.click(screen.getByRole('button', { name: '创建访问令牌' }))
     fireEvent.click(screen.getByRole('button', { name: '创建令牌' }))
 
     expect(await screen.findByText('保存令牌失败')).toBeInTheDocument()
-    expect(screen.queryByText(/这一屏关掉就再也看不到明文了/)).not.toBeInTheDocument()
+    expect(screen.queryByText('访问令牌已创建')).not.toBeInTheDocument()
   })
 
-  it('撤销：DELETE 该令牌后刷新，并提示撤销成功', async () => {
+  it('撤销：确认框二次确认后才 DELETE，并提示撤销成功', async () => {
     let revoked = false
     stubFetch((url, init) => {
       if (url.includes('/tokens/p1') && init?.method === 'DELETE') {
@@ -158,23 +189,25 @@ describe('访问令牌页', () => {
       throw new Error(`unexpected fetch: ${url}`)
     })
 
-    render(<Tokens />)
-    fireEvent.click(await screen.findByRole('button', { name: '撤销' }))
+    renderSecurity()
+    fireEvent.click(await screen.findByRole('button', { name: '撤销令牌' }))
 
     // 危险操作二次确认：展示令牌名，确认前不发 DELETE
-    expect(screen.getByText(/确认撤销「workbuddy 连接器」/)).toBeInTheDocument()
+    expect(screen.getByText(/确认撤销“workbuddy 连接器”/)).toBeInTheDocument()
     const deleteBefore = vi
       .mocked(fetch)
       .mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE')
     expect(deleteBefore).toHaveLength(0)
     fireEvent.click(screen.getByRole('button', { name: '确认撤销' }))
 
-    expect(await screen.findByText('已撤销「workbuddy 连接器」')).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByText('已撤销')).toBeInTheDocument())
-    expect(screen.queryByRole('button', { name: '撤销' })).not.toBeInTheDocument()
+    expect(await screen.findByText('已撤销“workbuddy 连接器”')).toBeInTheDocument()
+    // 撤销后令牌进入折叠的历史区，展开后可见
+    fireEvent.click(screen.getByRole('button', { name: /历史令牌（1）/ }))
+    await waitFor(() => expect(screen.getByText(/已撤销 ·/)).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: '撤销令牌' })).not.toBeInTheDocument()
   })
 
-  it('撤销前可以取消：不发起 DELETE，恢复撤销按钮', async () => {
+  it('撤销前可以取消：不发起 DELETE，恢复撤销入口', async () => {
     stubFetch((url, init) => {
       if (url.endsWith('/tokens') && init?.method === 'DELETE') {
         throw new Error('should not delete')
@@ -194,19 +227,19 @@ describe('访问令牌页', () => {
       throw new Error(`unexpected fetch: ${url}`)
     })
 
-    render(<Tokens />)
-    fireEvent.click(await screen.findByRole('button', { name: '撤销' }))
+    renderSecurity()
+    fireEvent.click(await screen.findByRole('button', { name: '撤销令牌' }))
     expect(screen.getByRole('button', { name: '确认撤销' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '取消' }))
 
     expect(screen.queryByRole('button', { name: '确认撤销' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '撤销' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '撤销令牌' })).toBeInTheDocument()
   })
 
   it('列表接口失败：给错误与重试按钮', async () => {
     stubFetch(() => jsonResponse(500, { error: 'server_error', error_description: '读取令牌失败' }))
 
-    render(<Tokens />)
+    renderSecurity()
 
     expect(await screen.findByText('读取令牌失败')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument()

@@ -1,29 +1,20 @@
 :root {
   color-scheme: light;
-  --ink: #101828;
-  --ink-soft: #667085;
-  --ink-faint: #98a2b3;
-  --accent: #4f46e5;
-  --accent-strong: #4338ca;
-  --accent-soft: #eef2ff;
-  --line: #e4e7ec;
-  --line-strong: #d0d5dd;
+  --ink: #191919;
+  --ink-soft: #888888;
+  --ink-faint: #b2b2b2;
+  --primary: #07c160;
+  --primary-soft: #e8f8ef;
+  --line: #e5e5e5;
+  --line-strong: #d9d9d9;
   --card: #ffffff;
-  --bg: #f6f7fb;
-  --danger: #b42318;
-  --danger-soft: #fef3f2;
-  --success: #067647;
-  --success-soft: #ecfdf3;
-  --warn: #b54708;
-  --warn-soft: #fffaeb;
-  --radius: 16px;
-  --radius-sm: 10px;
-  --shadow-card:
-    0 1px 2px rgba(16, 24, 40, 0.04),
-    0 8px 20px -18px rgba(16, 24, 40, 0.14);
+  --bg: #ededed;
+  --danger: #fa5151;
+  --danger-soft: #fdecec;
+  --radius: 8px;
   font-family:
-    Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui,
-    -apple-system, "Segoe UI", sans-serif;
+    -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", system-ui, "Segoe UI", sans-serif;
   font-size: 16px;
   line-height: 1.5;
   font-synthesis: none;
@@ -75,11 +66,11 @@ p {
 }
 
 ::selection {
-  background: var(--accent-soft);
+  background: var(--primary-soft);
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 

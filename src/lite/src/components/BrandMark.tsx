@@ -9,7 +9,7 @@ function BrandMark({ size = 32 }: { size?: number }) {
       role="img"
       aria-label="量潮账号"
     >
-      <rect width="32" height="32" rx="9" fill="#4f46e5" />
+      <rect width="32" height="32" rx="9" fill="#07c160" />
       <circle cx="16" cy="12.5" r="4.2" fill="none" stroke="#fff" strokeWidth="2" />
       <path
         d="M8 25c1.3-4.6 4.6-7 8-7s6.7 2.4 8 7"

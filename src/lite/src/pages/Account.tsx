@@ -1,4 +1,4 @@
-// 账号信息页：个人资料摘要 + 用户名/手机号/邮箱 + 编辑昵称 + 邮箱验证 + 快捷入口。
+// 个人资料页：资料卡 + 联系方式（统一行布局与验证交互）+ 账号安全快捷入口。
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from 'react-quanttide-auth'
@@ -6,16 +6,21 @@ import { DEFAULT_BASE_URL } from 'quanttide-auth'
 import { ROUTE_PATHS } from '../routes'
 import { authClient, bindPhone, sendEmailCode, sendSmsCode, verifyEmail } from '../services/auth'
 
+// 手机号默认脱敏：保留前 3 位与后 4 位
+function maskPhone(phone: string): string {
+  if (phone.length < 8) return phone
+  return `${phone.slice(0, 3)}****${phone.slice(-4)}`
+}
+
 function Account() {
   // 账号信息与登录态来自 react-quanttide-auth（装载时已拉取，401 自动退登录态）
   const { info, infoError, reload } = useAuth()
   const [draft, setDraft] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  // 邮箱验证：code 为 null 表示还没发码，非 null 时展示输入框
-  const [code, setCode] = useState<string | null>(null)
-  const [sending, setSending] = useState(false)
-  // 手机绑定/验证：phoneOpen 为 false 时收起表单
-  const [phoneOpen, setPhoneOpen] = useState(false)
+  // 验证表单同一时间只展开一张：'email' | 'phone' | null
+  const [openForm, setOpenForm] = useState<'email' | 'phone' | null>(null)
+  const [emailCode, setEmailCode] = useState('')
+  const [emailSending, setEmailSending] = useState(false)
   const [phone, setPhone] = useState('')
   const [smsCode, setSmsCode] = useState('')
   const [smsSent, setSmsSent] = useState(false)
@@ -64,27 +69,28 @@ function Account() {
   }
 
   const startEmailVerify = async () => {
-    setSending(true)
+    setOpenForm('email')
+    setEmailCode('')
+    setEmailSending(true)
     setNotice(null)
     try {
       await sendEmailCode()
-      setCode('')
       setNotice('验证码已发到你的邮箱，5 分钟内有效')
     } catch (error) {
       setNotice(error instanceof Error ? error.message : '验证码发送失败')
     } finally {
-      setSending(false)
+      setEmailSending(false)
     }
   }
 
   const submitEmailCode = async () => {
-    const value = (code ?? '').trim()
+    const value = emailCode.trim()
     if (value === '') {
       return
     }
     try {
       await verifyEmail(value)
-      setCode(null)
+      setOpenForm(null)
       setNotice('邮箱已验证')
       await reload()
     } catch (error) {
@@ -97,7 +103,7 @@ function Account() {
     setSmsCode('')
     setSmsSent(false)
     setNotice(null)
-    setPhoneOpen(true)
+    setOpenForm('phone')
   }
 
   const requestSmsCode = async () => {
@@ -130,7 +136,7 @@ function Account() {
     setNotice(null)
     try {
       await bindPhone(target, sms)
-      setPhoneOpen(false)
+      setOpenForm(null)
       setNotice('手机号已绑定')
       await reload()
     } catch (error) {
@@ -152,7 +158,7 @@ function Account() {
 
   if (infoError) {
     return (
-      <section className="page pageNarrow">
+      <section className="page">
         <div className="card stateCard">
           <p className="notice noticeError">{infoError}</p>
           <button type="button" className="primaryButton" onClick={() => void reload()}>
@@ -173,9 +179,7 @@ function Account() {
   return (
     <section className="page">
       <header className="pageHead">
-        <p className="eyebrow">个人资料</p>
-        <h2 className="pageTitle">账号信息</h2>
-        <p className="pageSubtitle">管理你的公开昵称与联系方式，账号信息仅在本人登录后可见。</p>
+        <h2 className="pageTitle">个人资料</h2>
       </header>
 
       {notice && (
@@ -197,16 +201,13 @@ function Account() {
                 className="buttonGhost"
                 onClick={() => setDraft(info?.nickname ?? '')}
               >
-                编辑
+                编辑昵称
               </button>
             </div>
-            <p className="profileMeta">公开昵称 · 可随时修改</p>
+            <p className="profileMeta">{value(info?.username ?? '', '-')}</p>
           </div>
         ) : (
           <div className="nicknameEditor">
-            <label className="fieldLabel" htmlFor="nickname-input">
-              昵称
-            </label>
             <input
               id="nickname-input"
               className="field"
@@ -232,33 +233,35 @@ function Account() {
         )}
       </section>
 
-      <section className="card detailCard">
-        <h3 className="cardTitle">基础信息</h3>
-        <div className="detailList">
-          <div className="detailRow">
-            <span className="rowLabel">用户名</span>
-            <span className="rowValue">{value(info?.username ?? '', '-')}</span>
+      <h3 className="sectionTitle">联系方式</h3>
+      <section className="card listCard">
+        <div className="contactRow">
+          <div className="contactMain">
+            <span className="contactLabel">用户名</span>
+            <span className="contactValue">{value(info?.username ?? '', '-')}</span>
+            <span className="contactNote">账号标识</span>
           </div>
-          <div className="detailRow">
-            <span className="rowLabel">手机号</span>
-            <span className="detailValue">
-              <span className="rowValue">{value(info?.phone ?? '', '未绑定')}</span>
-              {hasPhone && phoneVerified === true ? (
-                <span className="rowNote">（已验证）</span>
-              ) : null}
-              {hasPhone && phoneVerified === false ? (
-                <span className="rowNote">（未验证）</span>
-              ) : null}
-              {!hasPhone ? (
-                <span className="rowNote">绑定手机号后可用于登录</span>
-              ) : null}
+        </div>
+
+        <div className="contactRow">
+          <div className="contactMain">
+            <span className="contactLabel">手机号</span>
+            <span className="contactValue">
+              {hasPhone ? maskPhone(info?.phone ?? '') : '未绑定'}
             </span>
-            {!hasPhone && !phoneOpen ? (
+            {!hasPhone && <span className="contactNote">绑定手机号后可用于登录</span>}
+          </div>
+          <div className="contactSide">
+            {hasPhone && phoneVerified === true && (
+              <span className="statusText statusOk">已验证</span>
+            )}
+            {hasPhone && phoneVerified === false && <span className="statusText">未验证</span>}
+            {!hasPhone && openForm !== 'phone' && (
               <button type="button" className="buttonGhost" onClick={() => openPhoneForm('')}>
                 绑定
               </button>
-            ) : null}
-            {hasPhone && phoneVerified === false && !phoneOpen ? (
+            )}
+            {hasPhone && phoneVerified === false && openForm !== 'phone' && (
               <button
                 type="button"
                 className="buttonGhost"
@@ -266,41 +269,17 @@ function Account() {
               >
                 验证
               </button>
-            ) : null}
-          </div>
-          <div className="detailRow">
-            <span className="rowLabel">邮箱</span>
-            <span className="detailValue">
-              <span className="rowValue">{value(info?.email ?? '', '未绑定')}</span>
-              {info?.email ? (
-                <span className={`rowNote`}>
-                  {emailVerified ? '（已验证）' : '（未验证）'}
-                </span>
-              ) : null}
-            </span>
-            {!emailVerified && info?.email && code === null ? (
-              <button
-                type="button"
-                className="buttonGhost"
-                disabled={sending}
-                onClick={() => void startEmailVerify()}
-              >
-                验证
-              </button>
-            ) : null}
+            )}
           </div>
         </div>
-      </section>
 
-      {phoneOpen && (
-        <section className="card verifyCard">
-          <h3 className="cardTitle">{hasPhone ? '验证手机号' : '绑定手机号'}</h3>
-          <p className="liteHint">验证码会发送到该手机号，60 秒内有效。</p>
-          <div className="phoneForm">
-            <div className="fieldGroup">
-              <label className="fieldLabel" htmlFor="phone-input">
-                手机号
-              </label>
+        {openForm === 'phone' && (
+          <div className="verifyForm">
+            <p className="liteHint">验证码会发送到该手机号，60 秒内有效。</p>
+            <label className="fieldLabel" htmlFor="phone-input">
+              手机号
+            </label>
+            <div className="fieldRow">
               <input
                 id="phone-input"
                 className="field"
@@ -309,19 +288,17 @@ function Account() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />
+              <button
+                type="button"
+                className="buttonSecondary"
+                disabled={smsSending}
+                onClick={() => void requestSmsCode()}
+              >
+                {smsSending ? '发送中…' : '发验证码'}
+              </button>
             </div>
-            <button
-              type="button"
-              className="buttonSecondary compactButton"
-              disabled={smsSending}
-              onClick={() => void requestSmsCode()}
-            >
-              {smsSending ? '发送中…' : '发验证码'}
-            </button>
-          </div>
-          {smsSent && (
-            <div className="phoneForm">
-              <div className="fieldGroup">
+            {smsSent && (
+              <>
                 <label className="fieldLabel" htmlFor="sms-code-input">
                   短信验证码
                 </label>
@@ -334,70 +311,101 @@ function Account() {
                   value={smsCode}
                   onChange={(e) => setSmsCode(e.target.value)}
                 />
-              </div>
-              <div className="inlineActions phoneActions">
-                <button
-                  type="button"
-                  className="buttonPrimarySmall"
-                  disabled={bindingPhone}
-                  onClick={() => void confirmPhoneBind()}
-                >
-                  {bindingPhone ? '绑定中…' : '确认绑定'}
-                </button>
-                <button
-                  type="button"
-                  className="buttonGhost"
-                  onClick={() => setPhoneOpen(false)}
-                >
+                <div className="inlineActions">
+                  <button
+                    type="button"
+                    className="buttonPrimarySmall"
+                    disabled={bindingPhone}
+                    onClick={() => void confirmPhoneBind()}
+                  >
+                    {bindingPhone ? '绑定中…' : '确认绑定'}
+                  </button>
+                  <button type="button" className="buttonGhost" onClick={() => setOpenForm(null)}>
+                    取消
+                  </button>
+                </div>
+              </>
+            )}
+            {!smsSent && (
+              <div className="inlineActions">
+                <button type="button" className="buttonGhost" onClick={() => setOpenForm(null)}>
                   取消
                 </button>
               </div>
-            </div>
-          )}
-        </section>
-      )}
-
-      {code !== null && (
-        <section className="card verifyCard">
-          <h3 className="cardTitle">验证邮箱</h3>
-          <p className="liteHint">输入发到 {info?.email} 的 6 位验证码，5 分钟内有效。</p>
-          <div className="verifyRow">
-            <input
-              className="field"
-              aria-label="邮箱验证码"
-              inputMode="numeric"
-              maxLength={6}
-              placeholder="6 位验证码"
-              autoFocus
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            />
-            <button
-              type="button"
-              className="buttonPrimarySmall"
-              onClick={() => void submitEmailCode()}
-            >
-              确认
-            </button>
-            <button type="button" className="buttonGhost" onClick={() => setCode(null)}>
-              取消
-            </button>
+            )}
           </div>
-        </section>
-      )}
+        )}
 
-      <section className="securitySection">
-        <h3 className="sectionTitle">账号安全</h3>
-        <div className="quickGrid">
-          <Link className="quickCard" to={ROUTE_PATHS.tokens}>
-            <span className="quickTitle">访问令牌</span>
-            <span className="quickHint">管理程序访问凭证：创建、查看与撤销令牌</span>
-          </Link>
-          <Link className="quickCard" to={ROUTE_PATHS.changePassword}>
-            <span className="quickTitle">修改密码</span>
-            <span className="quickHint">更换账号密码，修改后旧密码立即失效</span>
-          </Link>
+        <div className="contactRow">
+          <div className="contactMain">
+            <span className="contactLabel">邮箱</span>
+            <span className="contactValue">{value(info?.email ?? '', '未绑定')}</span>
+          </div>
+          <div className="contactSide">
+            {info?.email && emailVerified && <span className="statusText statusOk">已验证</span>}
+            {info?.email && !emailVerified && <span className="statusText">未验证</span>}
+            {info?.email && !emailVerified && openForm !== 'email' && (
+              <button
+                type="button"
+                className="buttonGhost"
+                disabled={emailSending}
+                onClick={() => void startEmailVerify()}
+              >
+                验证
+              </button>
+            )}
+          </div>
         </div>
+
+        {openForm === 'email' && (
+          <div className="verifyForm">
+            <p className="liteHint">输入发到 {info?.email} 的 6 位验证码，5 分钟内有效。</p>
+            <div className="fieldRow">
+              <input
+                className="field"
+                aria-label="邮箱验证码"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="6 位验证码"
+                autoFocus
+                value={emailCode}
+                onChange={(e) => setEmailCode(e.target.value)}
+              />
+              <button
+                type="button"
+                className="buttonPrimarySmall"
+                onClick={() => void submitEmailCode()}
+              >
+                确认
+              </button>
+              <button type="button" className="buttonGhost" onClick={() => setOpenForm(null)}>
+                取消
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <h3 className="sectionTitle">账号安全</h3>
+      <section className="card listCard">
+        <Link className="entryRow" to={ROUTE_PATHS.changePassword}>
+          <span className="entryMain">
+            <span className="entryLabel">登录密码</span>
+          </span>
+          <span className="entryMeta">修改密码</span>
+          <span className="entryChevron" aria-hidden="true">
+            ›
+          </span>
+        </Link>
+        <Link className="entryRow" to={ROUTE_PATHS.security}>
+          <span className="entryMain">
+            <span className="entryLabel">访问令牌</span>
+          </span>
+          <span className="entryMeta">管理令牌</span>
+          <span className="entryChevron" aria-hidden="true">
+            ›
+          </span>
+        </Link>
       </section>
     </section>
   )

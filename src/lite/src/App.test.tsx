@@ -42,24 +42,65 @@ describe('登录闸门', () => {
     expect(screen.getByRole('button', { name: '登录' })).toBeInTheDocument()
   })
 
-  it('已登录渲染账号信息页', async () => {
+  it('已登录渲染个人资料页，手机号默认脱敏', async () => {
     localStorage.setItem('quanttide-auth-jwt', 'fake-token')
     stubFetch()
     render(<App />)
     expect(await screen.findByText('量潮同学')).toBeInTheDocument()
-    expect(screen.getByText('alice')).toBeInTheDocument()
-    expect(screen.getByText('13800000000')).toBeInTheDocument()
+    expect(screen.getAllByText('alice').length).toBeGreaterThan(0)
+    expect(screen.getByText('138****0000')).toBeInTheDocument()
+    expect(screen.queryByText('13800000000')).not.toBeInTheDocument()
     expect(screen.getByText('alice@example.com')).toBeInTheDocument()
   })
 
-  it('未知路径回账号信息页', async () => {
+  it('未知路径回个人资料页', async () => {
     localStorage.setItem('quanttide-auth-jwt', 'fake-token')
     stubFetch()
     window.history.pushState({}, '', '/whatever')
     render(<App />)
     await waitFor(() =>
-      expect(screen.getByRole('heading', { name: '账号信息' })).toBeInTheDocument(),
+      expect(screen.getByRole('heading', { name: '个人资料' })).toBeInTheDocument(),
     )
+  })
+
+  it('旧令牌路由重定向到账号安全页', async () => {
+    localStorage.setItem('quanttide-auth-jwt', 'fake-token')
+    stubFetch()
+    window.history.pushState({}, '', '/tokens')
+    render(<App />)
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: '账号安全' })).toBeInTheDocument(),
+    )
+  })
+
+  it('未登录打开设备授权页，登录后回到该页并预填短码', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).endsWith('/oauth/token')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ access_token: 'jwt-1', token_type: 'bearer' }),
+          }
+        }
+        return { ok: true, status: 200, json: async () => USERINFO }
+      }),
+    )
+    window.history.pushState({}, '', '/activate?user_code=WDJBMJHT')
+    render(<App />)
+
+    // 未登录先见登录页，地址保持原始目标
+    expect(screen.getByRole('button', { name: '登录' })).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('账号（手机号/邮箱/用户名）'), {
+      target: { value: 'alice' },
+    })
+    fireEvent.change(screen.getByLabelText('密码'), { target: { value: 'secret' } })
+    fireEvent.click(screen.getByRole('button', { name: '登录' }))
+
+    // 登录成功回到 /activate，短码预填
+    expect(await screen.findByDisplayValue('WDJB-MJHT')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/activate')
   })
 })
 
@@ -117,25 +158,29 @@ describe('修改密码页', () => {
     fireEvent.change(screen.getByLabelText(label), { target: { value } })
   }
 
-  it('新密码不足 6 位给提示', async () => {
+  it('新密码不足 6 位即时提示，不等提交', async () => {
     await openChangePassword()
-    fill('原密码', 'old-pass')
-    fill('新密码（至少 6 位）', '123')
-    fill('确认新密码', '123')
-    fireEvent.click(screen.getByRole('button', { name: '确认修改' }))
+    fill('新密码', '123')
     expect(await screen.findByText('新密码至少 6 位')).toBeInTheDocument()
   })
 
-  it('两次新密码不一致给提示', async () => {
+  it('两次新密码不一致即时提示', async () => {
+    await openChangePassword()
+    fill('新密码', 'new-pass-1')
+    fill('确认新密码', 'new-pass-2')
+    expect(await screen.findByText('两次输入的密码不一致')).toBeInTheDocument()
+  })
+
+  it('提交成功后显示页内成功反馈', async () => {
     await openChangePassword()
     fill('原密码', 'old-pass')
-    fill('新密码（至少 6 位）', 'new-pass-1')
-    fill('确认新密码', 'new-pass-2')
+    fill('新密码', 'new-pass-1')
+    fill('确认新密码', 'new-pass-1')
     fireEvent.click(screen.getByRole('button', { name: '确认修改' }))
-    expect(await screen.findByText('两次输入的新密码不一致')).toBeInTheDocument()
+    expect(await screen.findByText('密码修改成功')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '返回账号安全' })).toBeInTheDocument()
   })
 })
-
 
 describe('邮箱验证', () => {
   it('未验证邮箱时给出验证入口，发码走登录态接口', async () => {

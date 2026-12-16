@@ -70,7 +70,7 @@ function renderAccount() {
   )
 }
 
-describe('账号信息页 · 绑定手机', () => {
+describe('个人资料页 · 绑定手机', () => {
   it('未绑定手机：显示软提示与绑定入口，不拦截其他功能', async () => {
     stubFetch()
     renderAccount()
@@ -80,7 +80,7 @@ describe('账号信息页 · 绑定手机', () => {
     expect(screen.getByRole('button', { name: '绑定' })).toBeInTheDocument()
   })
 
-  it('绑定流程：输手机号发码、输验证码确认，成功后 userinfo 显示已验证', async () => {
+  it('绑定流程：输手机号发码、输验证码确认，成功后显示已验证与脱敏号码', async () => {
     const calls: Array<{ url: string; body?: unknown }> = []
     stubFetch(calls)
     renderAccount()
@@ -105,7 +105,8 @@ describe('账号信息页 · 绑定手机', () => {
 
     const bind = calls.find((c) => c.url.endsWith('/oauth/phone/bind'))
     expect(bind?.body).toEqual({ phone: '13900139000', code: '123456' })
-    await waitFor(() => expect(screen.getByText('（已验证）')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('已验证')).toBeInTheDocument())
+    expect(screen.getByText('139****9000')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '绑定' })).not.toBeInTheDocument()
   })
 
@@ -115,7 +116,8 @@ describe('账号信息页 · 绑定手机', () => {
     userinfo = { ...BASE_USERINFO, phone: '13900139001', phone_verified: false }
     renderAccount()
 
-    await waitFor(() => expect(screen.getByText('（未验证）')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('未验证')).toBeInTheDocument())
+    expect(screen.getByText('139****9001')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '验证' }))
 
     // 验证流程的手机号默认带出已绑定的号

@@ -47,7 +47,7 @@ describe('设备授权确认页', () => {
 
     renderAt('/activate?user_code=wdjbmjht')
     expect(screen.getByDisplayValue('WDJB-MJHT')).toBeInTheDocument()
-    fireEvent.click(screen.getByText('确认这台设备'))
+    fireEvent.click(screen.getByText('确认设备登录'))
 
     await waitFor(() => expect(screen.getByText(/已确认/)).toBeInTheDocument())
     expect(calls[0].url).toContain('/oauth/device/approve')
@@ -67,7 +67,7 @@ describe('设备授权确认页', () => {
 
     renderAt('/activate')
     fireEvent.change(screen.getByPlaceholderText('WDJB-MJHT'), { target: { value: 'WDJB MJHT' } })
-    fireEvent.click(screen.getByText('不是我发起的，拒绝'))
+    fireEvent.click(screen.getByText('拒绝此次请求'))
 
     await waitFor(() => expect(screen.getByText(/已拒绝/)).toBeInTheDocument())
     expect(JSON.parse(body ?? '{}')).toEqual({ user_code: 'WDJB-MJHT', deny: true })
@@ -79,7 +79,7 @@ describe('设备授权确认页', () => {
 
     renderAt('/activate')
     fireEvent.change(screen.getByPlaceholderText('WDJB-MJHT'), { target: { value: 'ABC' } })
-    fireEvent.click(screen.getByText('确认这台设备'))
+    fireEvent.click(screen.getByText('确认设备登录'))
 
     await waitFor(() => expect(screen.getByText(/四位一组/)).toBeInTheDocument())
     expect(fetchMock).not.toHaveBeenCalled()
@@ -92,7 +92,7 @@ describe('设备授权确认页', () => {
     )
 
     renderAt('/activate?user_code=WDJBMJHT')
-    fireEvent.click(screen.getByText('确认这台设备'))
+    fireEvent.click(screen.getByText('确认设备登录'))
 
     await waitFor(() => expect(screen.getByText('短码已过期')).toBeInTheDocument())
   })

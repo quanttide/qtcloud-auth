@@ -1,25 +1,33 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from 'react-quanttide-auth'
 import AppBar from './components/AppBar'
 import Account from './pages/Account'
 import Activate from './pages/Activate'
 import ChangePassword from './pages/ChangePassword'
 import Login from './pages/Login'
-import Tokens from './pages/Tokens'
+import Security from './pages/Security'
 import { ROUTE_PATHS } from './routes'
 import './App.css'
 
-// 登录后外壳：顶部导航 + 账号信息 / 修改密码 / 访问令牌 / 设备确认；路由表单独导出便于测试
+// 登录后外壳：常规页面带顶部导航与底部标签栏；设备授权页用独立版式。
+// 路由表单独导出便于测试。
 export function AppRoutes() {
+  const { pathname } = useLocation()
+  const standalone = pathname === ROUTE_PATHS.activate
+
   return (
     <>
-      <AppBar />
-      <main className="liteMain">
+      {!standalone && <AppBar />}
+      <main className={standalone ? 'liteMain liteMainStandalone' : 'liteMain'}>
         <Routes>
           <Route path={ROUTE_PATHS.account} element={<Account />} />
+          <Route path={ROUTE_PATHS.security} element={<Security />} />
           <Route path={ROUTE_PATHS.changePassword} element={<ChangePassword />} />
-          <Route path={ROUTE_PATHS.tokens} element={<Tokens />} />
           <Route path={ROUTE_PATHS.activate} element={<Activate />} />
+          <Route
+            path={ROUTE_PATHS.tokens}
+            element={<Navigate to={ROUTE_PATHS.security} replace />}
+          />
           <Route path="*" element={<Navigate to={ROUTE_PATHS.account} replace />} />
         </Routes>
       </main>
@@ -27,7 +35,9 @@ export function AppRoutes() {
   )
 }
 
-// 登录闸门：本地有 token 进账号页，否则进登录页（登录态由 react-quanttide-auth 统一管理）
+// 登录闸门：本地有 token 进主界面，否则进登录页。
+// 未登录时不挂路由，浏览器地址保持原始目标（如 /activate?user_code=…）；
+// 登录成功后 BrowserRouter 挂载并读取当前地址，自动回到原始目标，否则落到 /。
 function Shell() {
   const { token } = useAuth()
 
