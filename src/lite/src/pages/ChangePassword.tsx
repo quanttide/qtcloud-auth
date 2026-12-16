@@ -45,9 +45,14 @@ function ChangePassword() {
           </span>
           <h2 className="pageTitle">密码修改成功</h2>
           <p className="pageSubtitle">下次登录请使用新密码。</p>
-          <Link className="buttonSecondary" to={ROUTE_PATHS.account}>
-            返回账号信息
-          </Link>
+          <div className="successActions">
+            <Link className="buttonPrimaryLink" to={ROUTE_PATHS.account}>
+              返回账号信息
+            </Link>
+            <Link className="buttonSecondary" to={ROUTE_PATHS.tokens}>
+              管理访问令牌
+            </Link>
+          </div>
         </div>
       </section>
     )
@@ -57,7 +62,12 @@ function ChangePassword() {
     <section className="page pageNarrow">
       <div className="card formCard">
         <h2 className="pageTitle">修改密码</h2>
-        <p className="pageSubtitle">修改后旧密码立即失效。</p>
+        <p className="pageSubtitle">修改后旧密码立即失效，其他设备需用新密码重新登录。</p>
+
+        <ul className="securityTips">
+          <li>使用未在其他网站使用过的密码；</li>
+          <li>不要将密码与访问令牌混用。</li>
+        </ul>
 
         <form className="stackForm" onSubmit={submit} noValidate>
           <label className="fieldLabel" htmlFor="old-password">

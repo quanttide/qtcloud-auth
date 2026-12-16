@@ -25,6 +25,95 @@ function tokenState(token: PersonalToken): { text: string; tone: 'ok' | 'off' } 
   return { text: '生效中', tone: 'ok' }
 }
 
+interface TokenGroupsProps {
+  tokens: PersonalToken[]
+  pendingRevoke: string | null
+  onAskRevoke: (id: string) => void
+  onCancelRevoke: () => void
+  onRevoke: (token: PersonalToken) => void
+}
+
+function TokenGroups({
+  tokens,
+  pendingRevoke,
+  onAskRevoke,
+  onCancelRevoke,
+  onRevoke,
+}: TokenGroupsProps) {
+  const active = tokens.filter((token) => tokenState(token).tone === 'ok')
+  const history = tokens.filter((token) => tokenState(token).tone === 'off')
+
+  const renderRows = (rows: PersonalToken[]) => (
+    <div className="tokenList">
+      {rows.map((token) => {
+        const state = tokenState(token)
+        return (
+          <article className="tokenRow" key={token.id}>
+            <div className="tokenRowMain">
+              <span className="tokenName">{token.name}</span>
+              <span className={`badge ${state.tone === 'ok' ? 'badgeSuccess' : 'badgeMuted'}`}>
+                {state.text}
+              </span>
+            </div>
+            <div className="tokenRowMeta">
+              <code>{token.prefix}…</code>
+              <span>创建 {formatTime(token.createdAt)}</span>
+              <span>最近使用 {formatTime(token.lastUsedAt)}</span>
+              <span>到期 {token.expiresAt ? formatTime(token.expiresAt) : '不设期限'}</span>
+            </div>
+            {pendingRevoke === token.id ? (
+              <div className="revokeConfirm" role="group" aria-label="确认撤销令牌">
+                <p className="revokeText">
+                  确认撤销「{token.name}」？撤销后使用该令牌的客户端会立即失去访问权限，且无法恢复。
+                </p>
+                <div className="revokeActions">
+                  <button
+                    type="button"
+                    className="buttonDangerSolid"
+                    onClick={() => onRevoke(token)}
+                  >
+                    确认撤销
+                  </button>
+                  <button type="button" className="buttonGhost" onClick={onCancelRevoke}>
+                    取消
+                  </button>
+                </div>
+              </div>
+            ) : !token.revokedAt ? (
+              <div className="tokenRowActions">
+                <button
+                  type="button"
+                  className="buttonDanger"
+                  onClick={() => onAskRevoke(token.id)}
+                >
+                  撤销
+                </button>
+              </div>
+            ) : null}
+          </article>
+        )
+      })}
+    </div>
+  )
+
+  return (
+    <>
+      {active.length > 0 && (
+        <section className="tokenGroup">
+          <h4 className="tokenGroupTitle">有效令牌</h4>
+          {renderRows(active)}
+        </section>
+      )}
+      {history.length > 0 && (
+        <section className="tokenGroup">
+          <h4 className="tokenGroupTitle">历史令牌</h4>
+          {renderRows(history)}
+        </section>
+      )}
+    </>
+  )
+}
+
 function Tokens() {
   const [tokens, setTokens] = useState<PersonalToken[] | null>(null)
   const [listError, setListError] = useState<string | null>(null)
@@ -35,6 +124,7 @@ function Tokens() {
   const [notice, setNotice] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [pendingRevoke, setPendingRevoke] = useState<string | null>(null)
 
   const load = async () => {
     try {
@@ -82,6 +172,7 @@ function Tokens() {
   }
 
   const revoke = async (token: PersonalToken) => {
+    setPendingRevoke(null)
     setActionError(null)
     setNotice(null)
     try {
@@ -183,6 +274,7 @@ function Tokens() {
             >
               {creating ? '创建中…' : '创建令牌'}
             </button>
+            <p className="formNote">令牌等同于程序密码，只交给可信的客户端。</p>
           </div>
         </section>
 
@@ -210,38 +302,13 @@ function Tokens() {
               <p className="emptyHint">在左侧填写名称与有效期，创建第一个令牌。</p>
             </div>
           ) : (
-            <div className="tokenList">
-              {tokens.map((token) => {
-                const state = tokenState(token)
-                return (
-                  <article className="tokenRow" key={token.id}>
-                    <div className="tokenRowMain">
-                      <span className="tokenName">{token.name}</span>
-                      <span className={`badge ${state.tone === 'ok' ? 'badgeSuccess' : 'badgeMuted'}`}>
-                        {state.text}
-                      </span>
-                    </div>
-                    <div className="tokenRowMeta">
-                      <code>{token.prefix}…</code>
-                      <span>创建 {formatTime(token.createdAt)}</span>
-                      <span>最近使用 {formatTime(token.lastUsedAt)}</span>
-                      <span>到期 {token.expiresAt ? formatTime(token.expiresAt) : '不设期限'}</span>
-                    </div>
-                    {!token.revokedAt && (
-                      <div className="tokenRowActions">
-                        <button
-                          type="button"
-                          className="buttonDanger"
-                          onClick={() => void revoke(token)}
-                        >
-                          撤销
-                        </button>
-                      </div>
-                    )}
-                  </article>
-                )
-              })}
-            </div>
+            <TokenGroups
+              tokens={tokens}
+              pendingRevoke={pendingRevoke}
+              onAskRevoke={setPendingRevoke}
+              onCancelRevoke={() => setPendingRevoke(null)}
+              onRevoke={(token) => void revoke(token)}
+            />
           )}
         </section>
       </div>

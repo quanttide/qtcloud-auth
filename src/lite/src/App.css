@@ -10,10 +10,8 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(228, 231, 236, 0.9);
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
 }
 
 .appBarInner {
@@ -36,7 +34,6 @@
   display: block;
   flex-shrink: 0;
   border-radius: 9px;
-  box-shadow: 0 6px 14px -8px rgba(67, 56, 202, 0.75);
 }
 
 .appBarBrandName {
@@ -96,7 +93,7 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #6366f1, #4338ca);
+  background: var(--accent);
   color: #fff;
   font-size: 13px;
   font-weight: 600;
@@ -187,7 +184,7 @@
 .card {
   padding: 1.35rem;
   background: var(--card);
-  border: 1px solid rgba(228, 231, 236, 0.9);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
 }
@@ -258,25 +255,19 @@
   padding: 0.78rem 1rem;
   border: 0;
   border-radius: var(--radius-sm);
-  background: linear-gradient(135deg, #5b54ea, #4338ca);
+  background: var(--accent);
   color: #fff;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 10px 20px -12px rgba(67, 56, 202, 0.85);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
   transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
+    background-color 0.15s ease,
     opacity 0.15s ease;
 }
 
 .primaryButton:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 14px 24px -12px rgba(67, 56, 202, 0.95);
-}
-
-.primaryButton:active:not(:disabled) {
-  transform: translateY(0);
+  background: var(--accent-strong);
 }
 
 .primaryButton:disabled {
@@ -369,6 +360,69 @@
 .buttonDanger:hover {
   background: var(--danger-soft);
   border-color: rgba(180, 35, 24, 0.45);
+}
+
+.buttonPrimaryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0.72rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+
+.buttonPrimaryLink:hover {
+  background: var(--accent-strong);
+}
+
+.buttonDangerSolid {
+  padding: 0.42rem 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.buttonDangerSolid:hover {
+  background: #912018;
+}
+
+.buttonReject {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0.72rem 1rem;
+  border: 1px solid rgba(180, 35, 24, 0.45);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--danger);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.buttonReject:hover:not(:disabled) {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+
+.buttonReject:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .inlineLink {
@@ -469,11 +523,9 @@
   max-width: 400px;
   padding: 2.25rem 2rem 1.85rem;
   background: var(--card);
-  border: 1px solid rgba(228, 231, 236, 0.9);
-  border-radius: 20px;
-  box-shadow:
-    0 1px 2px rgba(16, 24, 40, 0.04),
-    0 24px 48px -24px rgba(16, 24, 40, 0.24);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
   animation: pageIn 0.28s ease both;
 }
 
@@ -529,49 +581,38 @@
 
 /* ── 账号信息 ── */
 
-.accountGrid {
-  display: grid;
-  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: stretch;
-}
-
 .profileCard {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  text-align: center;
-  background:
-    linear-gradient(180deg, rgba(238, 242, 255, 0.7), rgba(255, 255, 255, 0)) ,
-    var(--card);
+  gap: 1.1rem;
 }
 
 .avatarLarge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 72px;
-  height: 72px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #6366f1, #4338ca);
+  background: var(--accent);
   color: #fff;
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 650;
   line-height: 1;
-  box-shadow: 0 14px 26px -14px rgba(67, 56, 202, 0.85);
+  flex-shrink: 0;
 }
 
 .profileBody,
 .nicknameEditor {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
 }
 
 .profileNameRow {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.5rem;
 }
 
@@ -582,7 +623,7 @@
 }
 
 .profileMeta {
-  margin-top: 0.35rem;
+  margin-top: 0.3rem;
   color: var(--ink-soft);
   font-size: 13px;
 }
@@ -597,9 +638,21 @@
 .inlineActions {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.5rem;
   margin-top: 0.5rem;
+}
+
+.securitySection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
 }
 
 .detailCard {
@@ -736,17 +789,14 @@
   gap: 0.25rem;
   padding: 1.05rem 1.15rem;
   background: var(--card);
-  border: 1px solid rgba(228, 231, 236, 0.9);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow-card);
-  transition:
-    border-color 0.15s ease,
-    transform 0.15s ease;
+  transition: border-color 0.15s ease;
 }
 
 .quickCard:hover {
   border-color: rgba(79, 70, 229, 0.45);
-  transform: translateY(-1px);
 }
 
 .quickTitle {
@@ -757,6 +807,28 @@
 .quickHint {
   color: var(--ink-soft);
   font-size: 13px;
+}
+
+.formNote {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.securityTips {
+  margin: 1rem 0 0;
+  padding: 0.75rem 0.9rem 0.75rem 1.4rem;
+  background: #f8f9fb;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.securityTips li + li {
+  margin-top: 0.15rem;
 }
 
 /* ── 修改密码 / 设备授权 ── */
@@ -810,55 +882,111 @@
   font-weight: 700;
 }
 
-.successCard .buttonSecondary {
+.successCard .successActions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 240px;
   margin-top: 1.35rem;
-  width: auto;
-  min-width: 160px;
+}
+
+.successCard .buttonSecondary {
+  width: 100%;
 }
 
 .activateCard {
-  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  padding: 1.75rem 1.6rem;
+  border-top: 3px solid var(--accent);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 14px 32px -24px rgba(16, 24, 40, 0.24);
+}
+
+.activateHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-bottom: 0.85rem;
+}
+
+.activateHeader .eyebrow {
+  margin-bottom: 0.1rem;
+}
+
+.activateHeader .pageTitle {
+  font-size: 22px;
 }
 
 .activateCard .activateMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  border-radius: 12px;
   background: var(--accent-soft);
   color: var(--accent);
-  margin-left: auto;
-  margin-right: auto;
+  flex-shrink: 0;
 }
 
-.activateCard .pageTitle,
-.activateCard .pageSubtitle {
-  text-align: center;
+.authorizeNotice {
+  margin-top: 1.1rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: #f8f9fb;
 }
 
-.activateCard .pageSubtitle {
-  margin-left: auto;
-  margin-right: auto;
+.authorizeNoticeTitle {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.authorizeNoticeText {
+  margin-top: 0.15rem;
+  color: var(--ink-soft);
+  font-size: 13px;
 }
 
 .activateCard .fieldLabel {
-  margin-top: 1.25rem;
+  margin-top: 1.1rem;
 }
 
 .codeInput {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 18px;
-  letter-spacing: 0.14em;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
   text-align: center;
   text-transform: uppercase;
+}
+
+.codeHint {
+  margin-top: 0.45rem;
 }
 
 .activateActions {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  margin-top: 1.1rem;
+  gap: 0.65rem;
+  margin-top: 1.15rem;
 }
 
 .activateActions .primaryButton,
-.activateActions .buttonSecondary {
+.activateActions .buttonReject {
   margin-top: 0;
+}
+
+.activateFoot {
+  margin-top: 1.35rem;
+  padding-top: 0.95rem;
+  border-top: 1px solid var(--line);
 }
 
 .resultCard {
@@ -903,11 +1031,11 @@
 .secretCard {
   padding: 1.25rem 1.35rem;
   border-radius: var(--radius);
-  background:
-    radial-gradient(600px 220px at 100% -20%, rgba(99, 102, 241, 0.35), transparent 60%),
-    #171a2b;
+  background: #141928;
   color: #fff;
-  box-shadow: 0 18px 36px -20px rgba(23, 26, 43, 0.8);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.08),
+    0 12px 28px -20px rgba(16, 24, 40, 0.55);
 }
 
 .secretHead {
@@ -990,6 +1118,20 @@
   gap: 0.75rem;
 }
 
+.tokenGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tokenGroupTitle {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
 .listHead {
   display: flex;
   align-items: center;
@@ -1053,6 +1195,28 @@
   justify-content: flex-end;
 }
 
+.revokeConfirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid rgba(180, 35, 24, 0.35);
+  border-radius: 10px;
+  background: #fffbfa;
+}
+
+.revokeText {
+  color: var(--danger);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.revokeActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .emptyState {
   display: flex;
   flex-direction: column;
@@ -1105,9 +1269,12 @@
     font-size: 23px;
   }
 
-  .accountGrid,
   .tokensLayout {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profileCard {
+    align-items: flex-start;
   }
 
   .quickGrid {

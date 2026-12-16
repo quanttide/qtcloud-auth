@@ -184,115 +184,113 @@ function Account() {
         </p>
       )}
 
-      <div className="accountGrid">
-        <section className="card profileCard">
-          <div className="avatarLarge" aria-hidden="true">
-            {initial}
+      <section className="card profileCard">
+        <div className="avatarLarge" aria-hidden="true">
+          {initial}
+        </div>
+        {draft === null ? (
+          <div className="profileBody">
+            <div className="profileNameRow">
+              <span className="profileName">{value(info?.nickname ?? '', '未设置昵称')}</span>
+              <button
+                type="button"
+                className="buttonGhost"
+                onClick={() => setDraft(info?.nickname ?? '')}
+              >
+                编辑
+              </button>
+            </div>
+            <p className="profileMeta">公开昵称 · 可随时修改</p>
           </div>
-          {draft === null ? (
-            <div className="profileBody">
-              <div className="profileNameRow">
-                <span className="profileName">{value(info?.nickname ?? '', '未设置昵称')}</span>
-                <button
-                  type="button"
-                  className="buttonGhost"
-                  onClick={() => setDraft(info?.nickname ?? '')}
-                >
-                  编辑
-                </button>
-              </div>
-              <p className="profileMeta">量潮账号 · 昵称可随时修改</p>
+        ) : (
+          <div className="nicknameEditor">
+            <label className="fieldLabel" htmlFor="nickname-input">
+              昵称
+            </label>
+            <input
+              id="nickname-input"
+              className="field"
+              aria-label="昵称"
+              maxLength={64}
+              autoFocus
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
+            <div className="inlineActions">
+              <button
+                type="button"
+                className="buttonPrimarySmall"
+                onClick={() => void saveNickname()}
+              >
+                保存
+              </button>
+              <button type="button" className="buttonGhost" onClick={() => setDraft(null)}>
+                取消
+              </button>
             </div>
-          ) : (
-            <div className="nicknameEditor">
-              <label className="fieldLabel" htmlFor="nickname-input">
-                昵称
-              </label>
-              <input
-                id="nickname-input"
-                className="field"
-                aria-label="昵称"
-                maxLength={64}
-                autoFocus
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-              />
-              <div className="inlineActions">
-                <button
-                  type="button"
-                  className="buttonPrimarySmall"
-                  onClick={() => void saveNickname()}
-                >
-                  保存
-                </button>
-                <button type="button" className="buttonGhost" onClick={() => setDraft(null)}>
-                  取消
-                </button>
-              </div>
-            </div>
-          )}
-        </section>
+          </div>
+        )}
+      </section>
 
-        <section className="card detailCard">
-          <h3 className="cardTitle">基础信息</h3>
-          <div className="detailList">
-            <div className="detailRow">
-              <span className="rowLabel">用户名</span>
-              <span className="rowValue">{value(info?.username ?? '', '-')}</span>
-            </div>
-            <div className="detailRow">
-              <span className="rowLabel">手机号</span>
-              <span className="detailValue">
-                <span className="rowValue">{value(info?.phone ?? '', '未绑定')}</span>
-                {hasPhone && phoneVerified === true ? (
-                  <span className="rowNote">（已验证）</span>
-                ) : null}
-                {hasPhone && phoneVerified === false ? (
-                  <span className="rowNote">（未验证）</span>
-                ) : null}
-                {!hasPhone ? (
-                  <span className="rowNote">绑定手机号后可用于登录</span>
-                ) : null}
-              </span>
-              {!hasPhone && !phoneOpen ? (
-                <button type="button" className="buttonGhost" onClick={() => openPhoneForm('')}>
-                  绑定
-                </button>
-              ) : null}
-              {hasPhone && phoneVerified === false && !phoneOpen ? (
-                <button
-                  type="button"
-                  className="buttonGhost"
-                  onClick={() => openPhoneForm(info?.phone ?? '')}
-                >
-                  验证
-                </button>
-              ) : null}
-            </div>
-            <div className="detailRow">
-              <span className="rowLabel">邮箱</span>
-              <span className="detailValue">
-                <span className="rowValue">{value(info?.email ?? '', '未绑定')}</span>
-                {info?.email ? (
-                  <span className={`rowNote`}>
-                    {emailVerified ? '（已验证）' : '（未验证）'}
-                  </span>
-                ) : null}
-              </span>
-              {!emailVerified && info?.email && code === null ? (
-                <button
-                  type="button"
-                  className="buttonGhost"
-                  disabled={sending}
-                  onClick={() => void startEmailVerify()}
-                >
-                  验证
-                </button>
-              ) : null}
-            </div>
+      <section className="card detailCard">
+        <h3 className="cardTitle">基础信息</h3>
+        <div className="detailList">
+          <div className="detailRow">
+            <span className="rowLabel">用户名</span>
+            <span className="rowValue">{value(info?.username ?? '', '-')}</span>
           </div>
-        </section>
-      </div>
+          <div className="detailRow">
+            <span className="rowLabel">手机号</span>
+            <span className="detailValue">
+              <span className="rowValue">{value(info?.phone ?? '', '未绑定')}</span>
+              {hasPhone && phoneVerified === true ? (
+                <span className="rowNote">（已验证）</span>
+              ) : null}
+              {hasPhone && phoneVerified === false ? (
+                <span className="rowNote">（未验证）</span>
+              ) : null}
+              {!hasPhone ? (
+                <span className="rowNote">绑定手机号后可用于登录</span>
+              ) : null}
+            </span>
+            {!hasPhone && !phoneOpen ? (
+              <button type="button" className="buttonGhost" onClick={() => openPhoneForm('')}>
+                绑定
+              </button>
+            ) : null}
+            {hasPhone && phoneVerified === false && !phoneOpen ? (
+              <button
+                type="button"
+                className="buttonGhost"
+                onClick={() => openPhoneForm(info?.phone ?? '')}
+              >
+                验证
+              </button>
+            ) : null}
+          </div>
+          <div className="detailRow">
+            <span className="rowLabel">邮箱</span>
+            <span className="detailValue">
+              <span className="rowValue">{value(info?.email ?? '', '未绑定')}</span>
+              {info?.email ? (
+                <span className={`rowNote`}>
+                  {emailVerified ? '（已验证）' : '（未验证）'}
+                </span>
+              ) : null}
+            </span>
+            {!emailVerified && info?.email && code === null ? (
+              <button
+                type="button"
+                className="buttonGhost"
+                disabled={sending}
+                onClick={() => void startEmailVerify()}
+              >
+                验证
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </section>
 
       {phoneOpen && (
         <section className="card verifyCard">
@@ -388,16 +386,19 @@ function Account() {
         </section>
       )}
 
-      <div className="quickGrid">
-        <Link className="quickCard" to={ROUTE_PATHS.tokens}>
-          <span className="quickTitle">访问令牌</span>
-          <span className="quickHint">为连接器、Agent 与 CI 创建长期令牌</span>
-        </Link>
-        <Link className="quickCard" to={ROUTE_PATHS.changePassword}>
-          <span className="quickTitle">修改密码</span>
-          <span className="quickHint">定期更换密码，保护账号安全</span>
-        </Link>
-      </div>
+      <section className="securitySection">
+        <h3 className="sectionTitle">账号安全</h3>
+        <div className="quickGrid">
+          <Link className="quickCard" to={ROUTE_PATHS.tokens}>
+            <span className="quickTitle">访问令牌</span>
+            <span className="quickHint">管理程序访问凭证：创建、查看与撤销令牌</span>
+          </Link>
+          <Link className="quickCard" to={ROUTE_PATHS.changePassword}>
+            <span className="quickTitle">修改密码</span>
+            <span className="quickHint">更换账号密码，修改后旧密码立即失效</span>
+          </Link>
+        </div>
+      </section>
     </section>
   )
 }

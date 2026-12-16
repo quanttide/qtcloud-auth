@@ -1,7 +1,7 @@
 // 设备授权确认页：命令行、连接器这类开不了浏览器的客户端在这里被认领。
 //
-// 短码由那台设备显示，人敲进这个页面。确认前要比对短码——确认的是「屏幕上这台设备」，
-// 不是「某个请求」；比对不上就拒绝。
+// 短码由那台设备显示，人敲进这个页面。确认前要比对短码——确认的是“屏幕上这台设备”，
+// 不是“某个请求”；比对不上就拒绝。
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AuthError, DEFAULT_BASE_URL } from 'quanttide-auth'
@@ -61,22 +61,33 @@ function Activate() {
 
   return (
     <section className="page pageNarrow">
-      <div className="card formCard activateCard">
-        <span className="activateMark" aria-hidden="true">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-            <rect x="3" y="4" width="18" height="13" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
-            <path d="M8 21h8M12 17v4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-        </span>
-        <h2 className="pageTitle">确认命令行登录</h2>
+      <div className="card activateCard">
+        <div className="activateHeader">
+          <span className="activateMark" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="4" width="18" height="13" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M8 21h8M12 17v4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </span>
+          <div>
+            <p className="eyebrow">设备授权</p>
+            <h2 className="pageTitle">确认命令行登录</h2>
+          </div>
+        </div>
+
         <p className="pageSubtitle">
           在那台设备的屏幕上会显示一个短码，对照无误再确认。确认的是那台设备，不是你当前这台。
         </p>
 
         {result === null ? (
           <>
+            <div className="authorizeNotice">
+              <p className="authorizeNoticeTitle">只在短码与面前那台设备一致时确认</p>
+              <p className="authorizeNoticeText">如果不是你刚发起的登录，请选择拒绝。</p>
+            </div>
+
             <label className="fieldLabel" htmlFor="user-code">
-              短码
+              设备屏幕上的短码
             </label>
             <input
               id="user-code"
@@ -86,6 +97,8 @@ function Activate() {
               placeholder="WDJB-MJHT"
               autoFocus
             />
+            <p className="liteHint codeHint">格式如 WDJB-MJHT，确认后那台设备会立即拿到登录态。</p>
+
             <div className="activateActions">
               <button
                 type="button"
@@ -97,7 +110,7 @@ function Activate() {
               </button>
               <button
                 type="button"
-                className="buttonSecondary"
+                className="buttonReject"
                 onClick={() => void submit(true)}
                 disabled={busy}
               >
@@ -124,7 +137,7 @@ function Activate() {
           </p>
         )}
 
-        <p className="liteHint">
+        <p className="liteHint activateFoot">
           短码在这些设备上由程序显示；确认后想收回，去
           <Link className="inlineLink" to={ROUTE_PATHS.tokens}>
             访问令牌

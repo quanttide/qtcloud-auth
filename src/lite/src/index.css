@@ -20,7 +20,7 @@
   --radius-sm: 10px;
   --shadow-card:
     0 1px 2px rgba(16, 24, 40, 0.04),
-    0 12px 32px -16px rgba(16, 24, 40, 0.16);
+    0 8px 20px -18px rgba(16, 24, 40, 0.14);
   font-family:
     Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui,
     -apple-system, "Segoe UI", sans-serif;
@@ -44,10 +44,7 @@ body,
 
 body {
   margin: 0;
-  background:
-    radial-gradient(900px 480px at 8% -10%, rgba(79, 70, 229, 0.1), transparent 60%),
-    radial-gradient(820px 440px at 100% 0%, rgba(14, 165, 233, 0.08), transparent 55%),
-    var(--bg);
+  background: var(--bg);
   color: var(--ink);
   font-size: 15px;
   line-height: 1.55;

@@ -65,6 +65,8 @@ describe('访问令牌页', () => {
     expect(screen.getByText('旧的 CI 令牌')).toBeInTheDocument()
     expect(screen.getByText('生效中')).toBeInTheDocument()
     expect(screen.getByText('已撤销')).toBeInTheDocument()
+    expect(screen.getByText('有效令牌')).toBeInTheDocument()
+    expect(screen.getByText('历史令牌')).toBeInTheDocument()
     // 只有生效中的那条有撤销按钮
     expect(screen.getAllByRole('button', { name: '撤销' })).toHaveLength(1)
   })
@@ -159,9 +161,46 @@ describe('访问令牌页', () => {
     render(<Tokens />)
     fireEvent.click(await screen.findByRole('button', { name: '撤销' }))
 
+    // 危险操作二次确认：展示令牌名，确认前不发 DELETE
+    expect(screen.getByText(/确认撤销「workbuddy 连接器」/)).toBeInTheDocument()
+    const deleteBefore = vi
+      .mocked(fetch)
+      .mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE')
+    expect(deleteBefore).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: '确认撤销' }))
+
     expect(await screen.findByText('已撤销「workbuddy 连接器」')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByText('已撤销')).toBeInTheDocument())
     expect(screen.queryByRole('button', { name: '撤销' })).not.toBeInTheDocument()
+  })
+
+  it('撤销前可以取消：不发起 DELETE，恢复撤销按钮', async () => {
+    stubFetch((url, init) => {
+      if (url.endsWith('/tokens') && init?.method === 'DELETE') {
+        throw new Error('should not delete')
+      }
+      if (url.endsWith('/tokens')) {
+        return jsonResponse(200, {
+          tokens: [
+            {
+              id: 'p1',
+              name: 'workbuddy 连接器',
+              prefix: 'qtpat_AAAAAAA',
+              created_at: '2026-12-08T10:00:00Z',
+            },
+          ],
+        })
+      }
+      throw new Error(`unexpected fetch: ${url}`)
+    })
+
+    render(<Tokens />)
+    fireEvent.click(await screen.findByRole('button', { name: '撤销' }))
+    expect(screen.getByRole('button', { name: '确认撤销' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '取消' }))
+
+    expect(screen.queryByRole('button', { name: '确认撤销' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '撤销' })).toBeInTheDocument()
   })
 
   it('列表接口失败：给错误与重试按钮', async () => {
