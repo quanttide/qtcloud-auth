@@ -45,11 +45,15 @@ jobs:
       TF_STATE_KEY: qtcloud-auth/terraform.tfstate
       ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
-      # image / db_password / jwt_private_key / admin_password 是 provider 的模块级必填变量，本清单不用，占位满足校验
+      # image / db_password / jwt_private_key / admin_password / sms_* / email_* 是 provider 的模块级必填变量，本清单不用，占位满足校验
       TF_VAR_image: unused-by-lite
       TF_VAR_db_password: unused-by-lite
       TF_VAR_jwt_private_key: unused-by-lite
       TF_VAR_admin_password: unused-by-lite
+      TF_VAR_sms_access_key_id: unused-by-lite
+      TF_VAR_sms_access_key_secret: unused-by-lite
+      TF_VAR_email_access_key_id: unused-by-lite
+      TF_VAR_email_access_key_secret: unused-by-lite
       TF_LITE_TARGETS: >-
         -target=alicloud_oss_bucket.lite
         -target=alicloud_cdn_domain_new.lite
