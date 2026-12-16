@@ -1,4 +1,4 @@
-// studio 冒烟：登录后展示系统账号列表。
+// studio 冒烟：登录后展示管理概览与账号目录，抽屉里完成账号维护。
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -149,8 +149,22 @@ Account _account(
   updatedAt: '2026-01-01T00:00:00Z',
 );
 
+Future<void> _login(WidgetTester tester) async {
+  await tester.enterText(find.byType(TextField).first, 'admin');
+  await tester.enterText(find.byType(TextField).last, 'secret');
+  await tester.tap(find.text('登录'));
+  await tester.pumpAndSettle();
+}
+
+Finder _drawerButton(String label) {
+  return find.descendant(
+    of: find.byType(Drawer),
+    matching: find.widgetWithText(OutlinedButton, label),
+  );
+}
+
 void main() {
-  testWidgets('登录后展示系统账号与角色', (WidgetTester tester) async {
+  testWidgets('登录后展示管理概览与账号目录', (WidgetTester tester) async {
     final api = _FakeAuthApi(
       accounts: [
         _account(
@@ -158,31 +172,32 @@ void main() {
           roleId: 'admin',
           nickname: '运维',
           phone: '13900001111',
+          email: 'admin@example.com',
         ),
         _account('alice', emailVerified: false, isActive: false),
       ],
     );
     await tester.pumpWidget(MainApp(api: api));
 
-    expect(find.text('请用管理员账号登录'), findsOneWidget);
-    expect(find.textContaining('仅限具有管理员权限'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).first, 'admin');
-    await tester.enterText(find.byType(TextField).last, 'secret');
-    await tester.tap(find.text('登录'));
-    await tester.pumpAndSettle();
+    expect(find.text('管理员登录'), findsOneWidget);
+    expect(find.text('仅限管理员账号访问'), findsOneWidget);
+    await _login(tester);
 
-    expect(find.text('系统账号（2）'), findsOneWidget);
-    expect(find.text('账号管理'), findsOneWidget);
+    expect(find.text('量潮身份云'), findsOneWidget);
+    expect(find.text('系统账号'), findsOneWidget);
+    expect(find.text('账号总数'), findsOneWidget);
+    expect(find.text('管理员'), findsNWidgets(2));
+    expect(find.text('已停用'), findsNWidgets(2));
+    expect(find.text('账号目录'), findsOneWidget);
     expect(find.text('admin'), findsOneWidget);
     expect(find.text('alice'), findsOneWidget);
     expect(find.text('运维'), findsOneWidget);
-    expect(find.text('管理员'), findsOneWidget);
+    expect(find.text('13900001111'), findsOneWidget);
     expect(find.text('普通用户'), findsOneWidget);
     expect(find.text('已验证'), findsOneWidget);
     expect(find.text('未验证'), findsOneWidget);
     expect(find.text('启用'), findsOneWidget);
-    expect(find.text('已停用'), findsOneWidget);
-    expect(find.text('-'), findsWidgets);
+    expect(find.text('共 2 个账号'), findsOneWidget);
   });
 
   testWidgets('无管理权限时提示并可重试', (WidgetTester tester) async {
@@ -220,7 +235,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.loginCalls, 3);
-    expect(find.text('系统账号（1）'), findsOneWidget);
+    expect(find.text('账号目录'), findsOneWidget);
   });
 
   testWidgets('搜索与筛选可定位账号', (WidgetTester tester) async {
@@ -243,16 +258,14 @@ void main() {
       ],
     );
     await tester.pumpWidget(MainApp(api: api));
-    await tester.enterText(find.byType(TextField).first, 'admin');
-    await tester.enterText(find.byType(TextField).last, 'secret');
-    await tester.tap(find.text('登录'));
-    await tester.pumpAndSettle();
+    await _login(tester);
 
     await tester.enterText(find.byType(TextField), '同学');
     await tester.pumpAndSettle();
     expect(find.text('alice'), findsOneWidget);
     expect(find.text('admin'), findsNothing);
-    expect(find.text('筛选结果 1 / 2'), findsOneWidget);
+    expect(find.text('找到 1 / 2 个账号'), findsOneWidget);
+    expect(find.text('搜索：同学'), findsOneWidget);
 
     await tester.tap(find.byTooltip('清除搜索'));
     await tester.pumpAndSettle();
@@ -262,23 +275,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('alice'), findsOneWidget);
     expect(find.text('admin'), findsNothing);
-    expect(find.text('筛选结果 1 / 2'), findsOneWidget);
+    expect(find.text('找到 1 / 2 个账号'), findsOneWidget);
 
-    await tester.tap(find.text('状态：已停用'));
+    await tester.tap(find.text('状态：已停用').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('状态：启用').last);
     await tester.pumpAndSettle();
+
     await tester.enterText(find.byType(TextField), '不存在');
     await tester.pumpAndSettle();
     expect(find.text('没有匹配的账号'), findsOneWidget);
 
-    await tester.tap(find.text('清除筛选').last);
+    await tester.tap(find.text('清除全部'));
     await tester.pumpAndSettle();
     expect(find.text('admin'), findsOneWidget);
     expect(find.text('alice'), findsOneWidget);
+    expect(find.text('共 2 个账号'), findsOneWidget);
   });
 
-  testWidgets('可调整角色并删除账号', (WidgetTester tester) async {
+  testWidgets('抽屉里可调整角色并删除账号', (WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(1600, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final api = _FakeAuthApi(
@@ -298,34 +313,34 @@ void main() {
       ],
     );
     await tester.pumpWidget(MainApp(api: api));
-    await tester.enterText(find.byType(TextField).first, 'admin');
-    await tester.enterText(find.byType(TextField).last, 'secret');
-    await tester.tap(find.text('登录'));
-    await tester.pumpAndSettle();
+    await _login(tester);
 
     await tester.tap(find.byTooltip('账号操作').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('设为管理员'));
+    expect(find.text('基本信息'), findsOneWidget);
+    expect(find.text('alice'), findsNWidgets(3));
+
+    await tester.tap(_drawerButton('设为管理员'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('将「alice」设为管理员'), findsOneWidget);
+    expect(find.textContaining('将“alice”设为管理员'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, '设为管理员'));
     await tester.pumpAndSettle();
     expect(api.roleCalls, 1);
-    expect(find.text('管理员'), findsNWidgets(2));
+    expect(_drawerButton('撤销管理员'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('账号操作').last);
+    await tester.ensureVisible(_drawerButton('删除账号'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('删除账号'));
+    await tester.tap(_drawerButton('删除账号').first);
     await tester.pumpAndSettle();
-    expect(find.text('删除账号「alice」？'), findsOneWidget);
+    expect(find.text('删除账号“alice”？'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, '删除账号'));
     await tester.pumpAndSettle();
     expect(api.deleteCalls, 1);
     expect(find.text('alice'), findsNothing);
-    expect(find.text('系统账号（1）'), findsOneWidget);
+    expect(find.text('共 1 个账号'), findsOneWidget);
   });
 
-  testWidgets('可修改用户名与邮箱并刷新列表', (WidgetTester tester) async {
+  testWidgets('抽屉里可修改用户名与邮箱并刷新列表', (WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(1600, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final api = _FakeAuthApi(
@@ -335,14 +350,11 @@ void main() {
       ],
     );
     await tester.pumpWidget(MainApp(api: api));
-    await tester.enterText(find.byType(TextField).first, 'admin');
-    await tester.enterText(find.byType(TextField).last, 'secret');
-    await tester.tap(find.text('登录'));
-    await tester.pumpAndSettle();
+    await _login(tester);
 
     await tester.tap(find.byTooltip('账号操作').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('修改用户名'));
+    await tester.tap(_drawerButton('修改用户名'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.descendant(
@@ -354,12 +366,10 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '保存'));
     await tester.pumpAndSettle();
     expect(api.usernameCalls, 1);
-    expect(find.text('alice2'), findsOneWidget);
+    expect(find.text('alice2'), findsNWidgets(3));
     expect(find.text('alice'), findsNothing);
 
-    await tester.tap(find.byTooltip('账号操作').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('修改邮箱'));
+    await tester.tap(_drawerButton('修改邮箱'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.descendant(
@@ -371,7 +381,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '保存'));
     await tester.pumpAndSettle();
     expect(api.emailCalls, 1);
-    expect(find.text('new@example.com'), findsOneWidget);
+    expect(find.text('new@example.com'), findsNWidgets(2));
   });
 
   testWidgets('当前账号不可修改自己的角色或删除自己', (WidgetTester tester) async {
@@ -379,15 +389,14 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final api = _FakeAuthApi(accounts: [_account('admin', roleId: 'admin')]);
     await tester.pumpWidget(MainApp(api: api));
-    await tester.enterText(find.byType(TextField).first, 'admin');
-    await tester.enterText(find.byType(TextField).last, 'secret');
-    await tester.tap(find.text('登录'));
-    await tester.pumpAndSettle();
+    await _login(tester);
 
     await tester.tap(find.byTooltip('账号操作'));
     await tester.pumpAndSettle();
     expect(find.text('账号维护'), findsOneWidget);
     expect(find.text('危险操作'), findsOneWidget);
+    expect(_drawerButton('撤销管理员'), findsOneWidget);
+    expect(_drawerButton('删除账号'), findsOneWidget);
     expect(find.text('不能修改自己的角色'), findsOneWidget);
     expect(find.text('不能删除当前账号'), findsOneWidget);
   });
@@ -403,14 +412,11 @@ void main() {
       failWriteWith: const AuthApiException('用户名已被占用', 409),
     );
     await tester.pumpWidget(MainApp(api: api));
-    await tester.enterText(find.byType(TextField).first, 'admin');
-    await tester.enterText(find.byType(TextField).last, 'secret');
-    await tester.tap(find.text('登录'));
-    await tester.pumpAndSettle();
+    await _login(tester);
 
     await tester.tap(find.byTooltip('账号操作').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('修改用户名'));
+    await tester.tap(_drawerButton('修改用户名'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.descendant(

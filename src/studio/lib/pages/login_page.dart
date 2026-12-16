@@ -81,27 +81,27 @@ class _LoginPageState extends State<LoginPage> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
+              constraints: const BoxConstraints(maxWidth: 360),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const BrandMark(size: 44),
-                  const SizedBox(height: 14),
+                  const BrandMark(size: 36),
+                  const SizedBox(height: 12),
                   const Text(
-                    '量潮身份云管理后台',
+                    '量潮身份云',
                     style: TextStyle(
-                      fontSize: 22,
+                      fontSize: 20,
                       fontWeight: FontWeight.w600,
                       color: AppColors.ink,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   const Text(
-                    '企业管理入口 · 仅限具有管理员权限的账号访问',
+                    '管理后台 · 企业身份与访问权限管理',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13, color: AppColors.inkSoft),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                   Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
@@ -120,7 +120,7 @@ class _LoginPageState extends State<LoginPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const Text(
-                          '请用管理员账号登录',
+                          '管理员登录',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
@@ -162,6 +162,11 @@ class _LoginPageState extends State<LoginPage> {
                         ],
                       ],
                     ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    '仅限管理员账号访问',
+                    style: TextStyle(fontSize: 12, color: AppColors.inkFaint),
                   ),
                 ],
               ),
