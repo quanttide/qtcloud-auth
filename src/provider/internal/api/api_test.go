@@ -1983,6 +1983,64 @@ func TestAdminDeleteUser_JWTAdmin(t *testing.T) {
 	}
 }
 
+func TestAdminDeleteUser_SelfForbidden(t *testing.T) {
+	h := newTestHandler(t)
+	_ = h.EnsureAdmin("admin")
+	admin := NewAdminHandler(h.store, h, "")
+	token := loginGetToken(t, h)
+
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest("DELETE", "/admin/users/admin", nil)
+	req.SetPathValue("login", "admin")
+	req.Header.Set("Authorization", "Bearer "+token)
+	admin.handleDeleteUser(w, req)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("self delete: %d, want 403 (%s)", w.Code, w.Body.String())
+	}
+	if u, _ := h.findUserByUsername("admin"); u == nil {
+		t.Error("self account should not be deleted")
+	}
+}
+
+func TestAdminDeleteUser_LastAdminConflict(t *testing.T) {
+	h := newTestHandler(t)
+	_ = h.EnsureAdmin("admin")
+	admin := NewAdminHandler(h.store, h, "admin-tok")
+
+	// 唯一管理员不能被共享 token 删除
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest("DELETE", "/admin/users/admin", nil)
+	req.SetPathValue("login", "admin")
+	req.Header.Set("X-Admin-Token", "admin-tok")
+	admin.handleDeleteUser(w, req)
+	if w.Code != http.StatusConflict {
+		t.Fatalf("last admin delete: %d, want 409 (%s)", w.Code, w.Body.String())
+	}
+	if u, _ := h.findUserByUsername("admin"); u == nil {
+		t.Error("last admin should not be deleted")
+	}
+
+	// 新增一个有效管理员后可以删除原管理员
+	body := `{"username":"admin2","password":"secret1"}`
+	h.Register(httptest.NewRecorder(), httptest.NewRequest("POST", "/oauth/register", bytes.NewReader([]byte(body))))
+	roleReq := httptest.NewRequest("PUT", "/admin/users/admin2/role", strings.NewReader(`{"role":"admin"}`))
+	roleReq.SetPathValue("login", "admin2")
+	roleReq.Header.Set("X-Admin-Token", "admin-tok")
+	rw := httptest.NewRecorder()
+	admin.handleSetRole(rw, roleReq)
+	if rw.Code != http.StatusNoContent {
+		t.Fatalf("grant second admin: %d (%s)", rw.Code, rw.Body.String())
+	}
+	w = httptest.NewRecorder()
+	req = httptest.NewRequest("DELETE", "/admin/users/admin", nil)
+	req.SetPathValue("login", "admin")
+	req.Header.Set("X-Admin-Token", "admin-tok")
+	admin.handleDeleteUser(w, req)
+	if w.Code != http.StatusNoContent {
+		t.Fatalf("delete with another admin: %d, want 204 (%s)", w.Code, w.Body.String())
+	}
+}
+
 // ── Admin：设置角色 ──
 
 func TestAdminSetRole(t *testing.T) {
@@ -2052,6 +2110,25 @@ func TestAdminSetRole(t *testing.T) {
 	u, _ = h.findUserByLogin("mom")
 	if u.RoleID != "" {
 		t.Fatalf("mom RoleID = %q, want empty", u.RoleID)
+	}
+}
+
+func TestAdminSetRole_LastAdminConflict(t *testing.T) {
+	h := newTestHandler(t)
+	_ = h.EnsureAdmin("admin")
+	admin := NewAdminHandler(h.store, h, "admin-tok")
+
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest("PUT", "/admin/users/admin/role", strings.NewReader(`{"role":""}`))
+	req.SetPathValue("login", "admin")
+	req.Header.Set("X-Admin-Token", "admin-tok")
+	admin.handleSetRole(w, req)
+	if w.Code != http.StatusConflict {
+		t.Fatalf("remove last admin: %d, want 409 (%s)", w.Code, w.Body.String())
+	}
+	u, _ := h.findUserByUsername("admin")
+	if u == nil || u.RoleID != AdminRoleID {
+		t.Fatalf("last admin role changed: %+v", u)
 	}
 }
 

@@ -50,7 +50,7 @@ func (h *AdminHandler) authorize(w http.ResponseWriter, r *http.Request) (string
 	if tokenStr := extractBearerToken(r); tokenStr != "" && h.auth != nil {
 		if claims, err := h.auth.parseToken(tokenStr); err == nil {
 			if sub, _ := claims["sub"].(string); sub != "" {
-				if user, err := h.auth.findUserByID(sub); err == nil && user != nil && h.hasAdminPermission(user) {
+				if user, err := h.auth.findUserByID(sub); err == nil && user != nil && user.IsActive && h.hasAdminPermission(user) {
 					return user.Username, true
 				}
 			}
@@ -64,25 +64,54 @@ func (h *AdminHandler) authorize(w http.ResponseWriter, r *http.Request) (string
 	return "", false
 }
 
-// hasAdminPermission 判断用户角色是否含 "admin" 权限。
-func (h *AdminHandler) hasAdminPermission(user *model.User) bool {
-	if user.RoleID == "" {
-		return false
+// roleHasAdminPermission 判断角色是否含 "admin" 权限。
+func (h *AdminHandler) roleHasAdminPermission(roleID string) (bool, error) {
+	if roleID == "" {
+		return false, nil
 	}
-	data, err := h.store.Get("auth/roles", user.RoleID)
+	data, err := h.store.Get("auth/roles", roleID)
 	if err != nil {
-		return false
+		return false, err
 	}
 	var role model.Role
 	if err := json.Unmarshal(data, &role); err != nil {
-		return false
+		return false, err
 	}
 	for _, p := range role.Permissions {
 		if p == AdminPermission {
-			return true
+			return true, nil
 		}
 	}
-	return false
+	return false, nil
+}
+
+// hasAdminPermission 判断用户角色是否含 "admin" 权限。
+func (h *AdminHandler) hasAdminPermission(user *model.User) bool {
+	ok, err := h.roleHasAdminPermission(user.RoleID)
+	return err == nil && ok
+}
+
+// countOtherActiveAdmins 统计除 excludeID 外的有效管理员数量（启用且角色含 admin 权限）。
+func (h *AdminHandler) countOtherActiveAdmins(excludeID string) (int, error) {
+	data, err := h.store.List("auth/users")
+	if err != nil {
+		return 0, err
+	}
+	var users []model.User
+	if err := json.Unmarshal(data, &users); err != nil {
+		return 0, err
+	}
+	count := 0
+	for i := range users {
+		u := &users[i]
+		if u.ID == excludeID || !u.IsActive {
+			continue
+		}
+		if h.hasAdminPermission(u) {
+			count++
+		}
+	}
+	return count, nil
 }
 
 // AdminUser 列表视图：剔除口令散列，只留账号与归属信息。
@@ -154,6 +183,24 @@ func (h *AdminHandler) handleDeleteUser(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, `{"error":"user not found"}`, http.StatusNotFound)
 		return
 	}
+	// 防自删：无论用用户名、邮箱还是手机号定位，只要目标是当前管理员就拒绝
+	if user.Username == actor {
+		http.Error(w, `{"error":"cannot delete self"}`, http.StatusForbidden)
+		return
+	}
+	// 防删除最后一个有效管理员
+	if h.hasAdminPermission(user) {
+		others, err := h.countOtherActiveAdmins(user.ID)
+		if err != nil {
+			slog.Error("admin delete: count admins", "login", login, "error", err)
+			http.Error(w, `{"error":"internal error"}`, http.StatusInternalServerError)
+			return
+		}
+		if others == 0 {
+			http.Error(w, `{"error":"cannot delete last admin"}`, http.StatusConflict)
+			return
+		}
+	}
 	if err := h.store.Delete("auth/users", user.ID); err != nil {
 		slog.Error("admin delete: delete user", "login", login, "error", err)
 		http.Error(w, `{"error":"internal error"}`, http.StatusInternalServerError)
@@ -171,11 +218,6 @@ func (h *AdminHandler) handleSetRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	login := r.PathValue("login")
-	// 防自锁：不允许改自己的角色（否则最后一步撤销自己的 admin 会把自己锁在门外）
-	if login == actor {
-		http.Error(w, `{"error":"cannot modify own role"}`, http.StatusForbidden)
-		return
-	}
 
 	var req struct {
 		Role string `json:"role"`
@@ -195,9 +237,41 @@ func (h *AdminHandler) handleSetRole(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"user not found"}`, http.StatusNotFound)
 		return
 	}
+	// 防自锁：不允许改自己的角色（用解析后的用户名比较，邮箱/手机号定位绕不过去）
+	if user.Username == actor {
+		http.Error(w, `{"error":"cannot modify own role"}`, http.StatusForbidden)
+		return
+	}
+	newIsAdmin := false
 	if req.Role != "" {
-		if _, err := h.store.Get("auth/roles", req.Role); err != nil {
+		roleData, err := h.store.Get("auth/roles", req.Role)
+		if err != nil {
 			http.Error(w, `{"error":"role not found"}`, http.StatusBadRequest)
+			return
+		}
+		var role model.Role
+		if err := json.Unmarshal(roleData, &role); err != nil {
+
+			http.Error(w, `{"error":"internal error"}`, http.StatusInternalServerError)
+			return
+		}
+		for _, p := range role.Permissions {
+			if p == AdminPermission {
+				newIsAdmin = true
+				break
+			}
+		}
+	}
+	// 防撤销/移除最后一个有效管理员
+	if h.hasAdminPermission(user) && !newIsAdmin {
+		others, err := h.countOtherActiveAdmins(user.ID)
+		if err != nil {
+			slog.Error("admin set role: count admins", "login", login, "error", err)
+			http.Error(w, `{"error":"internal error"}`, http.StatusInternalServerError)
+			return
+		}
+		if others == 0 {
+			http.Error(w, `{"error":"cannot remove last admin"}`, http.StatusConflict)
 			return
 		}
 	}
