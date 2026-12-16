@@ -1,6 +1,6 @@
 // 身份云客户端：登录态与账号信息走 react-quanttide-auth（内部即 quanttide-auth 的 AuthClient），
-// 这里只保留需要直接调客户端实例的写操作（改昵称、改密码、邮箱验证）。
-import { AuthClient, AuthError } from 'quanttide-auth'
+// 这里只保留需要直接调客户端实例的写操作（改昵称、改密码、邮箱验证、绑定手机）。
+import { AuthClient, AuthError, DEFAULT_BASE_URL, WAKING_HINT } from 'quanttide-auth'
 
 export const authClient = new AuthClient()
 
@@ -29,5 +29,73 @@ export const verifyEmail = async (code: string): Promise<void> => {
     await authClient.verifyEmail(code)
   } catch (error) {
     throw fail(error, '验证码无效或已过期')
+  }
+}
+
+// ── 绑定手机号 ──
+// 以下两步暂用页内 fetch：toolkit 0.1.2 还没有 sendSmsCode / bindPhone，等新版本上 npm 后换回
+// （与 alpha.2 邮箱验证的先例一致）。服务端错误体为 OAuth 标准形状，参照 Activate 页内 fetch 解析。
+
+// 绑定手机的服务端错误码 → 界面中文提示
+const BIND_ERROR_HINTS: Record<string, string> = {
+  invalid_grant: '验证码无效或已过期',
+  phone_taken: '手机号已被其他账号使用',
+  login_required: '该操作只接受登录态，请重新登录后再试',
+}
+
+// 发码限流（60s 重发间隔 + 每日配额共用一条提示）
+const SMS_RATE_HINT = '验证码发送太频繁或已达今日上限，请稍后再试'
+
+/** 解析服务端 OAuth 错误体，取给界面看的消息 */
+const oauthErrorMessage = async (resp: Response): Promise<string> => {
+  const body = (await resp.json().catch(() => ({}))) as {
+    error?: string
+    error_description?: string
+  }
+  const hint = body.error ? BIND_ERROR_HINTS[body.error] : undefined
+  return hint ?? body.error_description ?? body.error ?? `HTTP ${resp.status}`
+}
+
+/**
+ * 给指定手机号发验证码（POST /oauth/sms/send，公开端点）。
+ * 60 秒重发间隔 + 每日配额（手机号 10 条/天、来源 IP 50 条/天），超限 429。
+ */
+export const sendSmsCode = async (phone: string): Promise<void> => {
+  let resp: Response
+  try {
+    resp = await fetch(`${DEFAULT_BASE_URL}/oauth/sms/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone }),
+    })
+  } catch {
+    throw new AuthError(WAKING_HINT, 0)
+  }
+  if (!resp.ok) {
+    if (resp.status === 429) {
+      throw new AuthError(SMS_RATE_HINT, 429)
+    }
+    throw new AuthError(await oauthErrorMessage(resp), resp.status)
+  }
+}
+
+/** 绑定手机号（POST /oauth/phone/bind，只认登录态）：验证码通过后 phone_verified 变 true */
+export const bindPhone = async (phone: string, code: string): Promise<void> => {
+  const token = authClient.token()
+  if (!token) {
+    throw new AuthError('未登录', 401)
+  }
+  let resp: Response
+  try {
+    resp = await fetch(`${DEFAULT_BASE_URL}/oauth/phone/bind`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ phone, code }),
+    })
+  } catch {
+    throw new AuthError(WAKING_HINT, 0)
+  }
+  if (!resp.ok) {
+    throw new AuthError(await oauthErrorMessage(resp), resp.status)
   }
 }

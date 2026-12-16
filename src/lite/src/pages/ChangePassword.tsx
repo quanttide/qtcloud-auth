@@ -38,55 +38,86 @@ function ChangePassword() {
 
   if (succeeded) {
     return (
-      <main className="formPage">
-        <h2 className="formTitle">密码修改成功</h2>
-        <Link className="accountLink" to={ROUTE_PATHS.account}>
-          返回账号信息
-        </Link>
-      </main>
+      <section className="page pageNarrow">
+        <div className="card formCard successCard">
+          <span className="successMark" aria-hidden="true">
+            ✓
+          </span>
+          <h2 className="pageTitle">密码修改成功</h2>
+          <p className="pageSubtitle">下次登录请使用新密码。</p>
+          <Link className="buttonSecondary" to={ROUTE_PATHS.account}>
+            返回账号信息
+          </Link>
+        </div>
+      </section>
     )
   }
 
   return (
-    <main className="formPage">
-      <h2 className="formTitle">修改密码</h2>
-      <form onSubmit={submit}>
-        <input
-          className="field"
-          aria-label="原密码"
-          placeholder="原密码"
-          type="password"
-          autoComplete="current-password"
-          value={oldPassword}
-          onChange={(e) => setOldPassword(e.target.value)}
-        />
-        <input
-          className="field"
-          aria-label="新密码（至少 6 位）"
-          placeholder="新密码（至少 6 位）"
-          type="password"
-          autoComplete="new-password"
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-        />
-        <input
-          className="field"
-          aria-label="确认新密码"
-          placeholder="确认新密码"
-          type="password"
-          autoComplete="new-password"
-          value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
-        />
-        {error && <p className="liteError">{error}</p>}
-        <button className="primaryButton" type="submit" disabled={loading}>
-          {loading ? '提交中…' : '确认修改'}
-        </button>
-      </form>
-      <Link className="accountLink" to={ROUTE_PATHS.account}>
-        返回账号信息
-      </Link>
-    </main>
+    <section className="page pageNarrow">
+      <div className="card formCard">
+        <h2 className="pageTitle">修改密码</h2>
+        <p className="pageSubtitle">修改后旧密码立即失效。</p>
+
+        <form className="stackForm" onSubmit={submit} noValidate>
+          <label className="fieldLabel" htmlFor="old-password">
+            原密码
+          </label>
+          <input
+            id="old-password"
+            className="field"
+            aria-label="原密码"
+            placeholder="输入当前密码"
+            type="password"
+            autoComplete="current-password"
+            value={oldPassword}
+            onChange={(e) => setOldPassword(e.target.value)}
+          />
+
+          <label className="fieldLabel" htmlFor="new-password">
+            新密码（至少 6 位）
+          </label>
+          <input
+            id="new-password"
+            className="field"
+            aria-label="新密码（至少 6 位）"
+            placeholder="输入新密码"
+            type="password"
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+          />
+
+          <label className="fieldLabel" htmlFor="confirm-password">
+            确认新密码
+          </label>
+          <input
+            id="confirm-password"
+            className="field"
+            aria-label="确认新密码"
+            placeholder="再次输入新密码"
+            type="password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+          />
+
+          {error && (
+            <p className="notice noticeError" role="alert">
+              {error}
+            </p>
+          )}
+
+          <button className="primaryButton" type="submit" disabled={loading}>
+            {loading ? '提交中…' : '确认修改'}
+          </button>
+        </form>
+
+        <Link className="backLink" to={ROUTE_PATHS.account}>
+          返回账号信息
+        </Link>
+      </div>
+    </section>
   )
 }
 

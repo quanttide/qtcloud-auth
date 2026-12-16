@@ -18,10 +18,10 @@ npm test
 
 ```
 src/
-├── routes.ts          # 路由路径的唯一来源（账号信息 / 修改密码）
-├── pages/             # Login（登录）/ Account（账号信息）/ ChangePassword（修改密码）
-├── components/        # AppBar（微信式外壳，右侧登出）
-├── services/          # authService（登录、登出、token）/ accountApi（账号信息、改密码）
+├── routes.ts          # 路由路径的唯一来源（账号信息 / 访问令牌 / 修改密码 / 设备确认）
+├── pages/             # Login / Account / ChangePassword / Tokens / Activate
+├── components/        # AppBar（顶部导航）/ BrandMark（品牌标识）
+├── services/          # authClient 实例与邮箱/手机号验证等登录态写操作
 └── App.tsx            # 登录闸门 + 路由装配
 ```
 
@@ -35,6 +35,10 @@ src/
 | 账号信息 | `GET /userinfo` |
 | 改昵称 | `POST /userinfo`（网关不支持 PATCH） |
 | 改密码 | `POST /oauth/password/change` |
+| 验证码 | `POST /oauth/email/send`、`POST /oauth/email/verify` |
+| 绑定手机 | `POST /oauth/sms/send`、`POST /oauth/phone/bind` |
+| 访问令牌 | `GET/POST /tokens`、`DELETE /tokens/:id` |
+| 设备授权确认 | `POST /oauth/device/approve` |
 
 服务地址经 `QTCLOUD_AUTH_BASE_URL` 注入（不带 `VITE_` 前缀，部署指向生产网关）；正式构建缺它直接失败。
 

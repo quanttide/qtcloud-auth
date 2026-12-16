@@ -9,12 +9,12 @@ import Tokens from './pages/Tokens'
 import { ROUTE_PATHS } from './routes'
 import './App.css'
 
-// 登录后外壳：顶部 AppBar + 账号信息 / 修改密码两页；路由表单独导出便于测试
+// 登录后外壳：顶部导航 + 账号信息 / 修改密码 / 访问令牌 / 设备确认；路由表单独导出便于测试
 export function AppRoutes() {
   return (
     <>
       <AppBar />
-      <div className="liteMain">
+      <main className="liteMain">
         <Routes>
           <Route path={ROUTE_PATHS.account} element={<Account />} />
           <Route path={ROUTE_PATHS.changePassword} element={<ChangePassword />} />
@@ -22,7 +22,7 @@ export function AppRoutes() {
           <Route path={ROUTE_PATHS.activate} element={<Activate />} />
           <Route path="*" element={<Navigate to={ROUTE_PATHS.account} replace />} />
         </Routes>
-      </div>
+      </main>
     </>
   )
 }

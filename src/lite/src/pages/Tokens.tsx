@@ -105,101 +105,147 @@ function Tokens() {
 
   if (listError) {
     return (
-      <main>
-        <h2 className="liteSectionTitle">访问令牌</h2>
-        <p className="liteError">{listError}</p>
-        <button type="button" className="primaryButton" onClick={() => void load()}>
-          重试
-        </button>
-      </main>
+      <section className="page pageNarrow">
+        <div className="card stateCard">
+          <h2 className="pageTitle">访问令牌</h2>
+          <p className="notice noticeError">{listError}</p>
+          <button type="button" className="primaryButton" onClick={() => void load()}>
+            重试
+          </button>
+        </div>
+      </section>
     )
   }
 
   return (
-    <main>
-      <h2 className="liteSectionTitle">访问令牌</h2>
-      <p className="liteHint">
-        给浏览器之外的客户端用：连接器、Agent、CI。令牌持有人的身份就是它调用接口时的身份，撤销即时生效。
-      </p>
-
-      <section className="tokenCreate">
-        <label className="rowLabel" htmlFor="tokenName">
-          令牌名
-        </label>
-        <input
-          id="tokenName"
-          className="field"
-          maxLength={64}
-          placeholder="例如：workbuddy 连接器"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <label className="rowLabel" htmlFor="tokenDays">
-          有效期
-        </label>
-        <select
-          id="tokenDays"
-          className="field"
-          value={days}
-          onChange={(e) => setDays(Number(e.target.value))}
-        >
-          {DAY_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <button type="button" className="primaryButton" disabled={creating} onClick={() => void create()}>
-          {creating ? '创建中…' : '创建令牌'}
-        </button>
-      </section>
+    <section className="page">
+      <header className="pageHead">
+        <p className="eyebrow">安全</p>
+        <h2 className="pageTitle">访问令牌</h2>
+        <p className="pageSubtitle">
+          给浏览器之外的客户端用：连接器、Agent、CI。令牌持有人的身份就是它调用接口时的身份，撤销即时生效。
+        </p>
+      </header>
 
       {created && (
-        <section className="tokenReveal" role="alert">
-          <p className="tokenRevealTitle">令牌「{created.name}」已创建，请立即复制</p>
-          <p className="liteHint">这一屏关掉就再也看不到明文了；服务端只存哈希。丢了就撤销后重建。</p>
-          <code className="tokenPlain">{created.token}</code>
-          <button type="button" className="rowAction" onClick={() => void copy()}>
-            {copied ? '已复制' : '复制'}
-          </button>
+        <section className="secretCard" role="alert">
+          <div className="secretHead">
+            <p className="secretTitle">令牌「{created.name}」已创建，请立即复制</p>
+            <span className="secretBadge">仅显示一次</span>
+          </div>
+          <p className="secretHint">这一屏关掉就再也看不到明文了；服务端只存哈希。丢了就撤销后重建。</p>
+          <div className="secretValue">
+            <code className="tokenPlain">{created.token}</code>
+            <button type="button" className="buttonOnDark" onClick={() => void copy()}>
+              {copied ? '已复制' : '复制'}
+            </button>
+          </div>
         </section>
       )}
 
-      {notice && <p className="liteHint">{notice}</p>}
-      {actionError && <p className="liteError">{actionError}</p>}
+      <div className="tokensLayout">
+        <section className="card tokenCreate">
+          <h3 className="cardTitle">新建令牌</h3>
+          <div className="stackForm">
+            <label className="fieldLabel" htmlFor="tokenName">
+              令牌名
+            </label>
+            <input
+              id="tokenName"
+              className="field"
+              maxLength={64}
+              placeholder="例如：workbuddy 连接器"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
 
-      <h3 className="liteSectionTitle">我的令牌</h3>
-      {tokens === null ? (
-        <p className="liteHint">加载中…</p>
-      ) : tokens.length === 0 ? (
-        <p className="liteHint">还没有令牌。</p>
-      ) : (
-        <section className="tokenList">
-          {tokens.map((token) => {
-            const state = tokenState(token)
-            return (
-              <div className="tokenRow" key={token.id}>
-                <div className="tokenRowMain">
-                  <span className="rowValue">{token.name}</span>
-                  <span className={`tokenBadge tokenBadge-${state.tone}`}>{state.text}</span>
-                </div>
-                <div className="tokenRowMeta">
-                  <code>{token.prefix}…</code>
-                  <span>创建 {formatTime(token.createdAt)}</span>
-                  <span>最近使用 {formatTime(token.lastUsedAt)}</span>
-                  <span>到期 {token.expiresAt ? formatTime(token.expiresAt) : '不设期限'}</span>
-                </div>
-                {!token.revokedAt && (
-                  <button type="button" className="rowAction" onClick={() => void revoke(token)}>
-                    撤销
-                  </button>
-                )}
-              </div>
-            )
-          })}
+            <label className="fieldLabel" htmlFor="tokenDays">
+              有效期
+            </label>
+            <select
+              id="tokenDays"
+              className="field"
+              value={days}
+              onChange={(e) => setDays(Number(e.target.value))}
+            >
+              {DAY_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              className="primaryButton"
+              disabled={creating}
+              onClick={() => void create()}
+            >
+              {creating ? '创建中…' : '创建令牌'}
+            </button>
+          </div>
         </section>
-      )}
-    </main>
+
+        <section className="card tokenListCard">
+          <div className="listHead">
+            <h3 className="cardTitle">我的令牌</h3>
+          </div>
+
+          {notice && (
+            <p className="notice noticeSuccess" role="status">
+              {notice}
+            </p>
+          )}
+          {actionError && (
+            <p className="notice noticeError" role="alert">
+              {actionError}
+            </p>
+          )}
+
+          {tokens === null ? (
+            <p className="emptyState">加载中…</p>
+          ) : tokens.length === 0 ? (
+            <div className="emptyState">
+              <p>还没有令牌。</p>
+              <p className="emptyHint">在左侧填写名称与有效期，创建第一个令牌。</p>
+            </div>
+          ) : (
+            <div className="tokenList">
+              {tokens.map((token) => {
+                const state = tokenState(token)
+                return (
+                  <article className="tokenRow" key={token.id}>
+                    <div className="tokenRowMain">
+                      <span className="tokenName">{token.name}</span>
+                      <span className={`badge ${state.tone === 'ok' ? 'badgeSuccess' : 'badgeMuted'}`}>
+                        {state.text}
+                      </span>
+                    </div>
+                    <div className="tokenRowMeta">
+                      <code>{token.prefix}…</code>
+                      <span>创建 {formatTime(token.createdAt)}</span>
+                      <span>最近使用 {formatTime(token.lastUsedAt)}</span>
+                      <span>到期 {token.expiresAt ? formatTime(token.expiresAt) : '不设期限'}</span>
+                    </div>
+                    {!token.revokedAt && (
+                      <div className="tokenRowActions">
+                        <button
+                          type="button"
+                          className="buttonDanger"
+                          onClick={() => void revoke(token)}
+                        >
+                          撤销
+                        </button>
+                      </div>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+    </section>
   )
 }
 

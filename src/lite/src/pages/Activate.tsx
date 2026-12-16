@@ -3,7 +3,7 @@
 // 短码由那台设备显示，人敲进这个页面。确认前要比对短码——确认的是「屏幕上这台设备」，
 // 不是「某个请求」；比对不上就拒绝。
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { AuthError, DEFAULT_BASE_URL } from 'quanttide-auth'
 import { authClient } from '../services/auth'
 import { ROUTE_PATHS } from '../routes'
@@ -60,44 +60,78 @@ function Activate() {
   }
 
   return (
-    <section className="liteCard">
-      <h2>确认命令行登录</h2>
-      <p className="liteHint">
-        在那台设备的屏幕上会显示一个短码，对照无误再确认。确认的是那台设备，不是你当前这台。
-      </p>
+    <section className="page pageNarrow">
+      <div className="card formCard activateCard">
+        <span className="activateMark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="4" width="18" height="13" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
+            <path d="M8 21h8M12 17v4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+        </span>
+        <h2 className="pageTitle">确认命令行登录</h2>
+        <p className="pageSubtitle">
+          在那台设备的屏幕上会显示一个短码，对照无误再确认。确认的是那台设备，不是你当前这台。
+        </p>
 
-      {result === null ? (
-        <>
-          <label className="liteField">
-            <span>短码</span>
+        {result === null ? (
+          <>
+            <label className="fieldLabel" htmlFor="user-code">
+              短码
+            </label>
             <input
+              id="user-code"
+              className="field codeInput"
               value={code}
               onChange={(event) => setCode(event.target.value)}
               placeholder="WDJB-MJHT"
               autoFocus
             />
-          </label>
-          <div className="liteActions">
-            <button onClick={() => submit(false)} disabled={busy}>
-              确认这台设备
-            </button>
-            <button className="liteSecondary" onClick={() => submit(true)} disabled={busy}>
-              不是我发起的，拒绝
-            </button>
+            <div className="activateActions">
+              <button
+                type="button"
+                className="primaryButton"
+                onClick={() => void submit(false)}
+                disabled={busy}
+              >
+                确认这台设备
+              </button>
+              <button
+                type="button"
+                className="buttonSecondary"
+                onClick={() => void submit(true)}
+                disabled={busy}
+              >
+                不是我发起的，拒绝
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className={`resultCard ${result === 'approved' ? 'resultApproved' : 'resultDenied'}`}>
+            <span className="resultIcon" aria-hidden="true">
+              {result === 'approved' ? '✓' : '×'}
+            </span>
+            <p className="resultText">
+              {result === 'approved'
+                ? '已确认。回到那台设备，它会在几秒内拿到令牌。'
+                : '已拒绝。那台设备这次拿不到令牌。'}
+            </p>
           </div>
-        </>
-      ) : (
-        <p className="liteHint">
-          {result === 'approved'
-            ? '已确认。回到那台设备，它会在几秒内拿到令牌。'
-            : '已拒绝。那台设备这次拿不到令牌。'}
-        </p>
-      )}
+        )}
 
-      {error && <p className="liteError">{error}</p>}
-      <p className="liteHint">
-        短码在这些设备上由程序显示；确认后想收回，去<a href={ROUTE_PATHS.tokens}>访问令牌</a>撤销。
-      </p>
+        {error && (
+          <p className="notice noticeError" role="alert">
+            {error}
+          </p>
+        )}
+
+        <p className="liteHint">
+          短码在这些设备上由程序显示；确认后想收回，去
+          <Link className="inlineLink" to={ROUTE_PATHS.tokens}>
+            访问令牌
+          </Link>
+          撤销。
+        </p>
+      </div>
     </section>
   )
 }

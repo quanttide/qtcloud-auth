@@ -4,6 +4,7 @@
 // 页面通过 onRetry 拿到进度显示「第 n/N 次」，不各写重试循环。
 import { useState, type FormEvent } from 'react'
 import { AuthError, WAKING_HINT, useAuth } from 'react-quanttide-auth'
+import BrandMark from '../components/BrandMark'
 
 function Login() {
   const { login } = useAuth()
@@ -35,35 +36,60 @@ function Login() {
   }
 
   return (
-    <div className="liteApp">
-      <main className="formPage">
-        <h1 className="formTitle">量潮账号中心</h1>
-        <p className="formHint">请使用量潮账号登录</p>
-        <form onSubmit={submit}>
+    <div className="authShell">
+      <div className="authCard">
+        <div className="authBrand">
+          <BrandMark size={44} />
+        </div>
+        <h1 className="authTitle">量潮账号中心</h1>
+        <p className="authSubtitle">登录后管理个人资料、密码与访问令牌</p>
+
+        <form className="authForm" onSubmit={submit} noValidate>
+          <label className="fieldLabel" htmlFor="login-username">
+            账号
+          </label>
           <input
+            id="login-username"
             className="field"
             aria-label="账号（手机号/邮箱/用户名）"
-            placeholder="账号（手机号/邮箱/用户名）"
+            placeholder="手机号 / 邮箱 / 用户名"
             autoComplete="username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
           />
+
+          <label className="fieldLabel" htmlFor="login-password">
+            密码
+          </label>
           <input
+            id="login-password"
             className="field"
             aria-label="密码"
-            placeholder="密码"
+            placeholder="请输入密码"
             type="password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          {hint && <p className="liteHint">{hint}</p>}
-          {error && <p className="liteError">{error}</p>}
+
+          {hint && (
+            <p className="notice noticeInfo" role="status">
+              {hint}
+            </p>
+          )}
+          {error && (
+            <p className="notice noticeError" role="alert">
+              {error}
+            </p>
+          )}
+
           <button className="primaryButton" type="submit" disabled={loading}>
             {loading ? '登录中…' : '登录'}
           </button>
         </form>
-      </main>
+
+        <p className="authFoot">量潮身份云 · 你的账号由你自己管理</p>
+      </div>
     </div>
   )
 }
