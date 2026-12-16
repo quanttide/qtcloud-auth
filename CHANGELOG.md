@@ -4,6 +4,8 @@ provider 模块的变更记录见 `src/provider/CHANGELOG.md`，此处仅记录�
 
 ## Unreleased
 
+- 运维：API 网关补齐 qtcloud-auth 三条路由（`POST /qtcloud-auth/oauth/email/send`、`/oauth/email/verify`、`/oauth/phone/bind`），此前网关未声明而返回 `I404NF`；路由声明同步到 quanttide-platform 的 `scripts/api-gateway/deploy.sh`
+- 修复：provider 发码失败（短信 / 邮件发送器报错）不再保留验证码记录——原先先落库再发送，发送失败也占掉 60 秒重发间隔与当日配额，用户重试只看到限流（`src/provider`）
 - provider 邮箱验证接入阿里云邮件推送（DirectMail）：`EMAIL_DRIVER=aliyun` 启用，Terraform 变量与 FC 注入、CI 注入（复用 org AK）同步接线（provider 0.1.2-alpha.2）；CI 固定 `TF_VAR_registration_disabled=true` 保持生产注册开关。生产收敛：发信子域 `notify.quanttide.com`（二级域名，与主域飞书邮箱隔离），5 条 DNS 记录（SPF/DKIM/MX/CNAME/DMARC）已添加并验证通过，发信地址 `noreply@notify.quanttide.com` 已创建，FC `EMAIL_ACCOUNT_NAME` 与 Terraform 默认值同步更新，实测发信成功
 - 运维：FC 运行日志投递 SLS（`logs.tf`）——SLS 项目 `qtcloud-auth-prod` 与 logstore `fc-logs`，FC 角色配 `log:PostLogStoreLogs` 最小权限，`fc.tf` 挂 `log_config`
 - 运维：生产接入阿里云短信——资质「量潮科技企业资质」（PASS，ID 3108490）、签名「[短信签名已脱敏]」（PASS）、验证码模板 `[模板 ID 已脱敏]`；Terraform 新增 `SMS_SIGN_NAME` / `SMS_TEMPLATE_CODE` / `SMS_ACCESS_KEY_ID` / `SMS_ACCESS_KEY_SECRET` 变量并注入 FC，CI 复用 org 的 `ALIYUN_ACCESS_KEY_ID/SECRET`，生产 `SMS_DRIVER=aliyun`。签名曾改为[已驳回签名已脱敏]，因简称省略主体信息被驳回（`AUDIT_STATE_NOT_PASS`），生产发送回执 `isv.SMS_SIGNATURE_ILLEGAL`，已恢复为审核通过的「[短信签名已脱敏]」

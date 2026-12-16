@@ -4,6 +4,8 @@ package api
 
 import (
 	"bytes"
+	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +13,12 @@ import (
 
 	"github.com/quanttide/qtcloud-auth/internal/model"
 )
+
+type mockEmailSender struct{ err error }
+
+func (m *mockEmailSender) Send(_ context.Context, _, _ string) error {
+	return m.err
+}
 
 // signedReq 造带登录态 Bearer 的请求，让中间件真的跑一遍。
 func signedReq(t *testing.T, h *AuthHandler, userID, method, path string, body io.Reader) *http.Request {
@@ -36,6 +44,26 @@ func TestSendEmailCode_ToOwnAddress(t *testing.T) {
 	}
 	if len(codes) != 1 || codes[0].Email != "alice@example.com" || codes[0].Code == "" {
 		t.Fatalf("验证码未按邮箱落库: %+v", codes)
+	}
+}
+
+func TestSendEmailCode_SenderErrorCleansUpCode(t *testing.T) {
+	h, st := testHandlerWithStorer(t)
+	st.users = []model.User{{ID: "u1", Username: "alice", Email: "alice@example.com", IsActive: true}}
+	h.SetEmailSender(&mockEmailSender{err: fmt.Errorf("mail down")})
+
+	rec := httptest.NewRecorder()
+	h.AuthMiddleware(http.HandlerFunc(h.SendEmailCode)).ServeHTTP(rec, signedReq(t, h, "u1", "POST", "/oauth/email/send", nil))
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500: %s", rec.Code, rec.Body.String())
+	}
+	codes, err := h.listCodes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(codes) != 0 {
+		t.Fatalf("发送失败不得留下验证码记录（会占 60s 重发间隔），got %d", len(codes))
 	}
 }
 

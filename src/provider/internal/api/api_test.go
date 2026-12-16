@@ -847,7 +847,8 @@ func TestSendCode_RateLimit(t *testing.T) {
 }
 
 func TestSendCode_SMSSenderError(t *testing.T) {
-	h, err := NewAuthHandler(&mockStorer{}, testKeyPEM(t), &mockSMSSender{err: fmt.Errorf("sms down")})
+	st := &mockStorer{}
+	h, err := NewAuthHandler(st, testKeyPEM(t), &mockSMSSender{err: fmt.Errorf("sms down")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -861,6 +862,9 @@ func TestSendCode_SMSSenderError(t *testing.T) {
 
 	if w.Code != http.StatusInternalServerError {
 		t.Errorf("expected 500, got %d, body=%s", w.Code, w.Body.String())
+	}
+	if len(st.codes) != 0 {
+		t.Errorf("发送失败不得留下验证码记录（会占配额与重发间隔），got %d", len(st.codes))
 	}
 }
 

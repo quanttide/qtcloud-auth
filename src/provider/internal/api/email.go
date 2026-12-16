@@ -90,13 +90,18 @@ func (h *AuthHandler) SendEmailCode(w http.ResponseWriter, r *http.Request) {
 		CreatedAt: now.Format(time.RFC3339),
 	}
 	data, _ := json.Marshal(vc)
-	if _, err := h.store.Create("auth/verification_codes", data); err != nil {
+	codeID, err := h.store.Create("auth/verification_codes", data)
+	if err != nil {
 		slog.Error("send email code: store", "error", err)
 		WriteOAuthError(w, "server_error", "failed to store code", http.StatusInternalServerError)
 		return
 	}
 	if err := h.emailSender.Send(r.Context(), user.Email, code); err != nil {
 		slog.Error("send email code: send", "error", err)
+		// 发送失败不留码：否则失败的尝试会占掉 60s 重发间隔
+		if delErr := h.store.Delete("auth/verification_codes", codeID); delErr != nil {
+			slog.Error("send email code: cleanup", "error", delErr)
+		}
 		WriteOAuthError(w, "server_error", "failed to send email", http.StatusInternalServerError)
 		return
 	}

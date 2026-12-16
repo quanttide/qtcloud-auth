@@ -133,7 +133,8 @@ func (h *AuthHandler) SendCode(w http.ResponseWriter, r *http.Request) {
 		CreatedAt: time.Now().Format(time.RFC3339),
 	}
 	data, _ := json.Marshal(vc)
-	if _, err := h.store.Create("auth/verification_codes", data); err != nil {
+	codeID, err := h.store.Create("auth/verification_codes", data)
+	if err != nil {
 		slog.Error("create verification code", "error", err)
 		WriteOAuthError(w, "server_error", "failed to store code", http.StatusInternalServerError)
 		return
@@ -141,6 +142,10 @@ func (h *AuthHandler) SendCode(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.smsSender.Send(r.Context(), req.Phone, code); err != nil {
 		slog.Error("send sms", "error", err)
+		// 发送失败不留码：否则失败的尝试会占掉 60s 重发间隔与当日配额，用户重试只会被限流
+		if delErr := h.store.Delete("auth/verification_codes", codeID); delErr != nil {
+			slog.Error("cleanup verification code", "error", delErr)
+		}
 		WriteOAuthError(w, "server_error", "failed to send sms", http.StatusInternalServerError)
 		return
 	}
