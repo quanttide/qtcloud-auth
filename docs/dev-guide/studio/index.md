@@ -26,6 +26,7 @@
 
 ## 文档
 
+- [登录态保持](./login-session.md)
 - [本地开发与测试](./development.md)
 - [测试分层与验收](./testing.md)
 - [部署与发布](./deploy.md)
