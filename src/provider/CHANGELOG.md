@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.2-rc.3] - 2026-12-16
+
+- 新增换邮箱：`POST /oauth/email/change` 向新邮箱发验证码、`POST /oauth/email/change/verify` 校验后切换邮箱并置 `email_verified=true`，旧邮箱立即失效、新邮箱可登录；两个端点只认登录态（LoginOnly，长期令牌 401 `login_required`），邮箱被占用 409 `email_taken`、与当前邮箱相同 400、同目标邮箱 60 秒限流，发送失败清理验证码记录。手机号换绑继续走既有 `POST /oauth/phone/bind`
+- 修复：`GET /userinfo` 返回 `email_verified` 与 `is_active`，`updated_at` 改为真实更新时间（此前缺字段导致客户端邮箱验证后状态不刷新）
+
 ## [0.1.2-rc.2] - 2026-12-16
 
 - 修复：验证码发送失败不再留下记录——短信 / 邮件发送器报错时删除已落库的验证码（`internal/api/sms.go`、`internal/api/email.go`），不再占用 60 秒重发间隔与当日配额，用户可直接重试；补发送失败路径单测
