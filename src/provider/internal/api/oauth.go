@@ -64,9 +64,18 @@ func (h *AuthHandler) SetupOAuth() *server.Server {
 		if user == nil {
 			return "", errors.ErrInvalidGrant
 		}
-		if !verifyPassword(password, user.PasswordHash) {
+		// 失败锁定：锁定期内直接拒绝，不做 Argon2id 校验（省掉无谓的哈希开销）。
+		// 对外一律 invalid_grant，不泄露锁定状态（docs/dev-guide/login.md）。
+		if h.loginLocked(user.ID) {
+			slog.Warn("login rejected: account locked", "user_id", user.ID)
 			return "", errors.ErrInvalidGrant
 		}
+		if !verifyPassword(password, user.PasswordHash) {
+			h.recordLoginFailure(user.ID)
+			return "", errors.ErrInvalidGrant
+		}
+		// 成功即清账：连续失败从零开始
+		h.clearLoginFailures(user.ID)
 		if !user.IsActive {
 			// 停用账号：对外一律 invalid_grant，不透露停用状态
 			slog.Warn("login rejected: account disabled", "user_id", user.ID)
@@ -196,7 +205,13 @@ func (h *AuthHandler) tokenSMS(w http.ResponseWriter, r *http.Request) {
 }
 
 // Register POST /oauth/register 用户名/密码注册（支持可选 email/phone），成功即签发 JWT.
+// 免验证注册旁门：REGISTRATION_DISABLED 开启时返回 403（docs/dev-guide/registration.md），
+// 建号统一走验证码首登（grant_type=sms_code）。
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
+	if h.registrationDisabled {
+		WriteOAuthError(w, "access_denied", "registration is disabled", http.StatusForbidden)
+		return
+	}
 	var req struct {
 		Username string `json:"username"`
 		Password string `json:"password"`

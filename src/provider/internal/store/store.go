@@ -20,6 +20,8 @@ const (
 	ColTokens = "auth/personal_tokens"
 	// ColDeviceCodes 设备授权（RFC 8628）的一次申请。
 	ColDeviceCodes = "auth/device_codes"
+	// ColLoginLocks 密码登录失败锁定记账。
+	ColLoginLocks = "auth/login_locks"
 )
 
 // Store 是 api.Storer 的 GORM 实现。
@@ -61,6 +63,12 @@ func (s *Store) List(collection string) ([]byte, error) {
 	case ColDeviceCodes:
 		var items []model.DeviceCode
 		if err := s.db.Order("created_at, id").Find(&items).Error; err != nil {
+			return nil, err
+		}
+		return json.Marshal(items)
+	case ColLoginLocks:
+		var items []model.LoginLock
+		if err := s.db.Order("id").Find(&items).Error; err != nil {
 			return nil, err
 		}
 		return json.Marshal(items)
@@ -132,6 +140,18 @@ func (s *Store) Create(collection string, data []byte) (string, error) {
 			return "", err
 		}
 		return dc.ID, nil
+	case ColLoginLocks:
+		var lk model.LoginLock
+		if err := json.Unmarshal(data, &lk); err != nil {
+			return "", err
+		}
+		if lk.ID == "" {
+			lk.ID = uuid.New().String()
+		}
+		if err := s.db.Create(&lk).Error; err != nil {
+			return "", err
+		}
+		return lk.ID, nil
 	default:
 		return "", fmt.Errorf("store: unknown collection %q", collection)
 	}
@@ -170,6 +190,12 @@ func (s *Store) Get(collection string, id string) ([]byte, error) {
 			return nil, err
 		}
 		return json.Marshal(dc)
+	case ColLoginLocks:
+		var lk model.LoginLock
+		if err := s.db.First(&lk, "id = ?", id).Error; err != nil {
+			return nil, err
+		}
+		return json.Marshal(lk)
 	default:
 		return nil, fmt.Errorf("store: unknown collection %q", collection)
 	}
@@ -223,6 +249,15 @@ func (s *Store) Update(collection string, id string, data []byte) error {
 			dc.ID = id
 		}
 		return s.db.Save(&dc).Error
+	case ColLoginLocks:
+		var lk model.LoginLock
+		if err := json.Unmarshal(data, &lk); err != nil {
+			return err
+		}
+		if lk.ID == "" {
+			lk.ID = id
+		}
+		return s.db.Save(&lk).Error
 	default:
 		return fmt.Errorf("store: unknown collection %q", collection)
 	}
@@ -241,6 +276,8 @@ func (s *Store) Delete(collection string, id string) error {
 		return s.db.Delete(&model.PersonalToken{}, "id = ?", id).Error
 	case ColDeviceCodes:
 		return s.db.Delete(&model.DeviceCode{}, "id = ?", id).Error
+	case ColLoginLocks:
+		return s.db.Delete(&model.LoginLock{}, "id = ?", id).Error
 	default:
 		return fmt.Errorf("store: unknown collection %q", collection)
 	}

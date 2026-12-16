@@ -50,7 +50,6 @@ resource "alicloud_fcv3_function" "this" {
   }
 
   # 对齐 provider 运行时约定（见 src/provider/cmd/server/main.go）：容器监听 8080（LISTEN_ADDR 默认 :8080）
-  # DB_DRIVER / DATABASE_URL 对齐共享 RDS 方案；provider 存储后端当前为 BuntDB，PostgreSQL 支持见 TODO.md
   # 注意：密码/密钥会以明文落入 tfstate，生产环境建议改用 FC 配置中心/密钥管理注入
   environment_variables = {
     DB_DRIVER       = "postgres"
@@ -58,6 +57,8 @@ resource "alicloud_fcv3_function" "this" {
     JWT_PRIVATE_KEY = var.jwt_private_key
     ADMIN_PASSWORD  = var.admin_password
     SMS_DRIVER      = var.sms_driver
+    # 注册开关：true 关闭免验证注册旁门（/oauth/register 403），建号统一走验证码首登
+    REGISTRATION_DISABLED = var.registration_disabled ? "true" : ""
     # 设备授权确认页：命令行类客户端拿 PAT 时，人在这里确认那台设备
     DEVICE_ACTIVATE_URL = var.device_activate_url
     # 事件总线：EVENTS_BUS 为空则不发事件（本地/测试不需要总线）

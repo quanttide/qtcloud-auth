@@ -57,6 +57,12 @@ variable "sms_driver" {
   default     = "console"
 }
 
+variable "registration_disabled" {
+  description = "注册开关（provider 环境变量 REGISTRATION_DISABLED）：true 关闭免验证注册旁门（/oauth/register 403），建号统一走验证码首登；生产建议 true"
+  type        = bool
+  default     = false
+}
+
 variable "device_activate_url" {
   description = "设备授权确认页地址（DEVICE_ACTIVATE_URL）：在 lite 的自服务页上确认那台设备"
   type        = string

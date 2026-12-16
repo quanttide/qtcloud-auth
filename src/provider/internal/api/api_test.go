@@ -37,6 +37,7 @@ type mockStorer struct {
 	codes       []model.VerificationCode
 	tokens      []model.PersonalToken
 	deviceCodes []model.DeviceCode
+	locks       []model.LoginLock
 	listErr     error
 	createErr   error
 	getErr      error
@@ -53,6 +54,8 @@ func (m *mockStorer) List(collection string) ([]byte, error) {
 		return json.Marshal(m.codes)
 	case "auth/device_codes":
 		return json.Marshal(m.deviceCodes)
+	case "auth/login_locks":
+		return json.Marshal(m.locks)
 	default:
 		if m.listErr != nil {
 			return nil, m.listErr
@@ -99,6 +102,14 @@ func (m *mockStorer) Create(collection string, data []byte) (string, error) {
 		dc.ID = fmt.Sprintf("d%d", len(m.deviceCodes)+1)
 		m.deviceCodes = append(m.deviceCodes, dc)
 		return dc.ID, nil
+	case "auth/login_locks":
+		var lk model.LoginLock
+		if err := json.Unmarshal(data, &lk); err != nil {
+			return "", err
+		}
+		lk.ID = fmt.Sprintf("l%d", len(m.locks)+1)
+		m.locks = append(m.locks, lk)
+		return lk.ID, nil
 	default:
 		if m.createErr != nil {
 			return "", m.createErr
@@ -139,6 +150,12 @@ func (m *mockStorer) Get(collection string, id string) ([]byte, error) {
 		for _, dc := range m.deviceCodes {
 			if dc.ID == id {
 				return json.Marshal(dc)
+			}
+		}
+	case "auth/login_locks":
+		for _, lk := range m.locks {
+			if lk.ID == id {
+				return json.Marshal(lk)
 			}
 		}
 	default:
@@ -186,6 +203,13 @@ func (m *mockStorer) Delete(collection string, id string) error {
 				return nil
 			}
 		}
+	case "auth/login_locks":
+		for i := range m.locks {
+			if m.locks[i].ID == id {
+				m.locks = append(m.locks[:i], m.locks[i+1:]...)
+				return nil
+			}
+		}
 	default:
 		for i := range m.users {
 			if m.users[i].ID == id {
@@ -223,6 +247,12 @@ func (m *mockStorer) Update(collection string, id string, data []byte) error {
 		for i := range m.deviceCodes {
 			if m.deviceCodes[i].ID == id {
 				return json.Unmarshal(data, &m.deviceCodes[i])
+			}
+		}
+	case "auth/login_locks":
+		for i := range m.locks {
+			if m.locks[i].ID == id {
+				return json.Unmarshal(data, &m.locks[i])
 			}
 		}
 	default:

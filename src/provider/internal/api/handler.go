@@ -31,21 +31,27 @@ type Storer interface {
 // AuthHandler OAuth 2.0 认证处理器.
 // 验证码、令牌等数据统一走共享存储（FC 多实例可用），不保留实例本地状态。
 type AuthHandler struct {
-	store           Storer
-	key             *rsa.PrivateKey // JWT RS256 签名私钥（签发）；验签用其公钥
-	keyPEM          []byte          // 原始 PEM（go-oauth2 签发用）
-	smsSender       SMSSender
-	emailSender     EmailSender
-	oauthTokenStore oauth2.TokenStore // 可选：缺省用内存 TokenStore（单实例）
-	oauthMgr        oauth2.Manager
-	oauthSrv        *server.Server
-	emitter         *events.Emitter // 事件总线发布器；未接总线时为 nil（Emit 空操作）
-	activateURL     string          // 设备授权确认页地址；为空则设备授权不可用
+	store                Storer
+	key                  *rsa.PrivateKey // JWT RS256 签名私钥（签发）；验签用其公钥
+	keyPEM               []byte          // 原始 PEM（go-oauth2 签发用）
+	smsSender            SMSSender
+	emailSender          EmailSender
+	oauthTokenStore      oauth2.TokenStore // 可选：缺省用内存 TokenStore（单实例）
+	oauthMgr             oauth2.Manager
+	oauthSrv             *server.Server
+	emitter              *events.Emitter // 事件总线发布器；未接总线时为 nil（Emit 空操作）
+	activateURL          string          // 设备授权确认页地址；为空则设备授权不可用
+	registrationDisabled bool            // 免验证注册旁门开关：true 时 /oauth/register 返回 403（建号统一走验证码首登）
 }
 
 // SetEmitter 接入事件总线。必须在开始服务前调用；不调用则不发事件。
 func (h *AuthHandler) SetEmitter(em *events.Emitter) {
 	h.emitter = em
+}
+
+// SetRegistrationDisabled 设置免验证注册旁门开关。必须在开始服务前调用。
+func (h *AuthHandler) SetRegistrationDisabled(disabled bool) {
+	h.registrationDisabled = disabled
 }
 
 // emit 发布一条身份事实。nil 安全：没接总线、subject 为空都是空操作。

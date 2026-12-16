@@ -92,6 +92,10 @@ func main() {
 		os.Exit(1)
 	}
 
+	// 注册开关：REGISTRATION_DISABLED=true 关闭免验证注册旁门，建号统一走验证码首登
+	// （docs/dev-guide/registration.md；生产建议开启）
+	handler.SetRegistrationDisabled(getEnv("REGISTRATION_DISABLED", "") == "true" || getEnv("REGISTRATION_DISABLED", "") == "1")
+
 	// ── 路由 ──
 	mux := http.NewServeMux()
 	// 存活检查：免鉴权，FC 与 k8s 探活打这个路径
@@ -109,6 +113,9 @@ func main() {
 		handler.LoginOnlyMiddleware(http.HandlerFunc(handler.DeviceApprove)).ServeHTTP)
 	mux.HandleFunc("GET /userinfo", handler.AuthMiddleware(http.HandlerFunc(handler.UserInfo)).ServeHTTP)
 	mux.HandleFunc("POST /oauth/password/change", handler.AuthMiddleware(http.HandlerFunc(handler.ChangePassword)).ServeHTTP)
+	// 绑定手机号：存量账号补验手机的唯一通路，验证码是人机门；换绑登录凭证属敏感操作，只认登录态
+	mux.HandleFunc("POST /oauth/phone/bind",
+		handler.LoginOnlyMiddleware(http.HandlerFunc(handler.BindPhone)).ServeHTTP)
 	mux.HandleFunc("POST /userinfo", handler.AuthMiddleware(http.HandlerFunc(handler.UpdateUserInfo)).ServeHTTP)
 	// 长期访问令牌（PAT）：浏览器之外的客户端（连接器、Agent、CI）用它替代登录态 JWT。
 	// 铸新令牌只认登录态：PAT 能铸 PAT，等于泄露一次就自动续命（上限 10 年）。
