@@ -32,6 +32,9 @@
 | `SMS_SIGN_NAME` | `var.sms_sign_name` | 短信签名（如“[短信签名已脱敏]”，资质审核通过） |
 | `SMS_TEMPLATE_CODE` | `var.sms_template_code` | 验证码模板 ID（`[模板 ID 已脱敏]`，模板参数 `${code}`） |
 | `SMS_ACCESS_KEY_ID` / `SMS_ACCESS_KEY_SECRET` | `var.sms_access_key_id` / `var.sms_access_key_secret` | 短信 AccessKey（复用 org 的 `ALIYUN_ACCESS_KEY_ID/SECRET`，CI 注入 `TF_VAR_sms_access_key_*`） |
+| `EMAIL_DRIVER` | `var.email_driver` | `console` 输出到日志，`aliyun` 走阿里云邮件推送（DirectMail） |
+| `EMAIL_ACCOUNT_NAME` / `EMAIL_FROM_ALIAS` | `var.email_account_name` / `var.email_from_alias` | 发信地址（如 `noreply@quanttide.com`）与发件人显示名 |
+| `EMAIL_ACCESS_KEY_ID` / `EMAIL_ACCESS_KEY_SECRET` | `var.email_access_key_id` / `var.email_access_key_secret` | 邮件推送 AccessKey（复用 org 的 `ALIYUN_ACCESS_KEY_ID/SECRET`，CI 注入 `TF_VAR_email_access_key_*`） |
 | `REGISTRATION_DISABLED` | `var.registration_disabled` | `true` 关闭免验证注册旁门（`/oauth/register` 403），建号统一走验证码首登；生产建议 `true` |
 | `DEVICE_ACTIVATE_URL` | `var.device_activate_url` | 设备授权确认页地址，指向 lite 自服务页 |
 | `DB_DRIVER` / `DATABASE_URL` | RDS 资源自动生成 | 对齐共享 RDS 方案，provider 已支持（GORM） |

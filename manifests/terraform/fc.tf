@@ -62,6 +62,12 @@ resource "alicloud_fcv3_function" "this" {
     SMS_TEMPLATE_CODE     = var.sms_template_code
     SMS_ACCESS_KEY_ID     = var.sms_access_key_id
     SMS_ACCESS_KEY_SECRET = var.sms_access_key_secret
+    # 阿里云邮件推送（EMAIL_DRIVER=aliyun 时必需）：发信地址、发件人显示名、AccessKey（复用 org AK）
+    EMAIL_DRIVER            = var.email_driver
+    EMAIL_ACCOUNT_NAME      = var.email_account_name
+    EMAIL_FROM_ALIAS        = var.email_from_alias
+    EMAIL_ACCESS_KEY_ID     = var.email_access_key_id
+    EMAIL_ACCESS_KEY_SECRET = var.email_access_key_secret
     # 注册开关：true 关闭免验证注册旁门（/oauth/register 403），建号统一走验证码首登
     REGISTRATION_DISABLED = var.registration_disabled ? "true" : ""
     # 设备授权确认页：命令行类客户端拿 PAT 时，人在这里确认那台设备

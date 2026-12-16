@@ -81,6 +81,36 @@ variable "sms_access_key_secret" {
   sensitive   = true
 }
 
+variable "email_driver" {
+  description = "邮件发送器（provider 环境变量 EMAIL_DRIVER；console 输出到日志，aliyun 走阿里云邮件推送 DirectMail）"
+  type        = string
+  default     = "console"
+}
+
+variable "email_account_name" {
+  description = "发信地址（provider 环境变量 EMAIL_ACCOUNT_NAME；须在邮件推送里创建并验证域名，如 noreply@quanttide.com）"
+  type        = string
+  default     = "noreply@quanttide.com"
+}
+
+variable "email_from_alias" {
+  description = "发件人显示名（provider 环境变量 EMAIL_FROM_ALIAS）"
+  type        = string
+  default     = "量潮科技"
+}
+
+variable "email_access_key_id" {
+  description = "邮件推送 AccessKey ID（provider 环境变量 EMAIL_ACCESS_KEY_ID；复用 org 的 ALIYUN_ACCESS_KEY_ID，CI 注入 TF_VAR_email_access_key_id）"
+  type        = string
+  sensitive   = true
+}
+
+variable "email_access_key_secret" {
+  description = "邮件推送 AccessKey Secret（provider 环境变量 EMAIL_ACCESS_KEY_SECRET；复用 org 的 ALIYUN_ACCESS_KEY_SECRET，CI 注入 TF_VAR_email_access_key_secret）"
+  type        = string
+  sensitive   = true
+}
+
 variable "registration_disabled" {
   description = "注册开关（provider 环境变量 REGISTRATION_DISABLED）：true 关闭免验证注册旁门（/oauth/register 403），建号统一走验证码首登；生产建议 true"
   type        = bool

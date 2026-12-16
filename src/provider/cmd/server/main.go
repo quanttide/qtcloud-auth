@@ -53,6 +53,25 @@ func main() {
 		os.Exit(1)
 	}
 
+	// ── 邮件发送器 ──
+	// EMAIL_DRIVER=aliyun 时用阿里云邮件推送（DirectMail）；不配时 console 只打日志
+	emailDriver := getEnv("EMAIL_DRIVER", "console")
+	var emailSender api.EmailSender
+	switch emailDriver {
+	case "console":
+		emailSender = &api.ConsoleEmailSender{}
+	case "aliyun":
+		es, err := api.NewAliyunEmailSender()
+		if err != nil {
+			slog.Error("init aliyun email sender", "error", err)
+			os.Exit(1)
+		}
+		emailSender = es
+	default:
+		slog.Error("unknown email driver", "driver", emailDriver)
+		os.Exit(1)
+	}
+
 	// ── 认证处理器（RS256：JWT_PRIVATE_KEY 为 base64(PEM) 单行——GitHub Actions env 不支持多行值） ──
 	keyB64 := os.Getenv("JWT_PRIVATE_KEY")
 	if keyB64 == "" {
@@ -70,6 +89,7 @@ func main() {
 		os.Exit(1)
 	}
 	handler.SetupOAuth()
+	handler.SetEmailSender(emailSender)
 
 	// ── 事件总线（不配 EVENTS_BUS 则不发事件）──
 	// 总线是身份事实的出口：订阅方（如 qtclass）据此知道自己缓存的账号过期了。

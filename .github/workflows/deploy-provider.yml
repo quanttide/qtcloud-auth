@@ -111,6 +111,12 @@ jobs:
       TF_VAR_sms_driver: aliyun
       TF_VAR_sms_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       TF_VAR_sms_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      # 注册开关：生产保持关闭免验证注册旁门（否则 CI apply 会用默认 false 重新打开）
+      TF_VAR_registration_disabled: true
+      # 阿里云邮件推送（EMAIL_DRIVER=aliyun）：同样复用 org 的 ALIYUN_ACCESS_KEY_ID/SECRET
+      TF_VAR_email_driver: aliyun
+      TF_VAR_email_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      TF_VAR_email_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
 
     steps:
       - name: Checkout
