@@ -1,6 +1,7 @@
 // studio 冒烟：登录后展示管理概览与账号目录，抽屉里完成账号维护。
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:qtcloud_auth_studio/api.dart';
@@ -12,6 +13,7 @@ class _FakeAuthApi implements AuthApi {
     this.failWith,
     this.failLoginTimes = 0,
     this.failWriteWith,
+    this.failRefreshWith,
   }) : accounts = List.of(accounts);
 
   final List<Account> accounts;
@@ -20,6 +22,9 @@ class _FakeAuthApi implements AuthApi {
   /// 前 N 次登录抛 5xx，用于模拟冷启动唤醒。
   final int failLoginTimes;
   final AuthApiException? failWriteWith;
+
+  /// 首次加载成功后的后续拉取失败，用于模拟手动刷新失败。
+  final AuthApiException? failRefreshWith;
   int listCalls = 0;
   int loginCalls = 0;
   int roleCalls = 0;
@@ -44,6 +49,9 @@ class _FakeAuthApi implements AuthApi {
     listCalls++;
     if (failWith != null) {
       throw failWith!;
+    }
+    if (failRefreshWith != null && listCalls > 1) {
+      throw failRefreshWith!;
     }
     return accounts;
   }
@@ -317,7 +325,7 @@ void main() {
 
     await tester.tap(find.byTooltip('账号操作').last);
     await tester.pumpAndSettle();
-    expect(find.text('基本信息'), findsOneWidget);
+    expect(find.text('身份信息'), findsOneWidget);
     expect(find.text('alice'), findsNWidgets(3));
 
     await tester.tap(_drawerButton('设为管理员'));
@@ -430,5 +438,81 @@ void main() {
     expect(api.usernameCalls, 1);
     expect(find.text('用户名已被占用'), findsOneWidget);
     expect(find.byType(AlertDialog), findsOneWidget);
+  });
+
+  testWidgets('抽屉内可复制用户 ID', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(1600, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          SystemChannels.platform,
+          (message) async => null,
+        );
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final api = _FakeAuthApi(accounts: [_account('admin', roleId: 'admin')]);
+    await tester.pumpWidget(MainApp(api: api));
+    await _login(tester);
+
+    await tester.tap(find.byTooltip('账号操作'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('复制用户 ID'));
+    await tester.pump();
+    expect(find.byIcon(Icons.check), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.byIcon(Icons.check), findsNothing);
+  });
+
+  testWidgets('手动刷新失败时保留旧列表', (WidgetTester tester) async {
+    final api = _FakeAuthApi(
+      accounts: [_account('admin', roleId: 'admin')],
+      failRefreshWith: const AuthApiException('刷新失败', 500),
+    );
+    await tester.pumpWidget(MainApp(api: api));
+    await _login(tester);
+    expect(find.text('admin'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('刷新'));
+    await tester.pumpAndSettle();
+    expect(find.text('刷新失败'), findsOneWidget);
+    expect(find.text('admin'), findsOneWidget);
+  });
+
+  testWidgets('抽屉内角色操作失败时在抽屉内提示', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(1600, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final api = _FakeAuthApi(
+      accounts: [
+        _account('admin', roleId: 'admin'),
+        _account('alice'),
+      ],
+      failWriteWith: const AuthApiException('不能撤销最后一个管理员', 409),
+    );
+    await tester.pumpWidget(MainApp(api: api));
+    await _login(tester);
+
+    await tester.tap(find.byTooltip('账号操作').last);
+    await tester.pumpAndSettle();
+    await tester.tap(_drawerButton('设为管理员'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '设为管理员'));
+    await tester.pumpAndSettle();
+    expect(find.text('不能撤销最后一个管理员'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('窄屏时详情抽屉占满全屏宽度', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final api = _FakeAuthApi(accounts: [_account('admin', roleId: 'admin')]);
+    await tester.pumpWidget(MainApp(api: api));
+    await _login(tester);
+
+    await tester.tap(find.text('admin'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(Drawer)).width, 390);
   });
 }

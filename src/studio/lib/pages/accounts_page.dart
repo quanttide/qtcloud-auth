@@ -4,12 +4,17 @@
 //   Core: 界面按管理员的工作组织——识别账号 → 检查状态 → 维护身份，不按接口字段排列。
 //   Boundaries: 两页架构不变；不调新端点，写操作复用既有管理员 API；不提供 provider
 //               尚未支持的能力入口（启用/停用、重置密码、分页、批量）。
-//   Constraints: 统计只由已加载列表计算且不可点击；操作先看详情再执行；自保护与
+//   Constraints: 统计只由已加载列表计算、不可点击、中性色；操作先看详情再执行；自保护与
 //                最后一个有效管理员的保护逻辑不变，服务端兜底。
 //   Assumptions: 账号规模客户端全量渲染可承受。
-//   Unresolved: 操作成功后抽屉保留并刷新（按用户 ID 重查），删除后自动关闭。
+//   Invariants: 抽屉以用户 ID 为稳定身份，用户名修改与列表刷新不改变绑定对象；弹窗叠在
+//               抽屉上层且提交期间不可点背景关闭；写成功后刷新并原地更新抽屉，删除成功
+//               后关闭抽屉；手动刷新失败保留旧列表；刷新发现账号已不存在时关闭抽屉并提示。
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../account_query.dart';
 import '../api.dart';
@@ -33,7 +38,13 @@ class AccountsPage extends StatefulWidget {
 
 class _AccountsPageState extends State<AccountsPage> {
   bool _loading = true;
+
+  /// 已有数据后的手动刷新：不切整页进度环，失败也保留旧列表。
+  bool _refreshing = false;
   String? _error;
+
+  /// 详情抽屉内的写操作失败提示（弹窗外的角色 / 删除操作反馈）。
+  String? _drawerError;
   List<Account> _accounts = const [];
   CurrentUser? _currentUser;
   final _searchController = TextEditingController();
@@ -59,8 +70,13 @@ class _AccountsPageState extends State<AccountsPage> {
   }
 
   Future<void> _load() async {
+    final hasData = _accounts.isNotEmpty;
     setState(() {
-      _loading = true;
+      if (hasData) {
+        _refreshing = true;
+      } else {
+        _loading = true;
+      }
       _error = null;
     });
     try {
@@ -71,15 +87,31 @@ class _AccountsPageState extends State<AccountsPage> {
         _accounts = accounts;
         _currentUser = currentUser;
       });
+      if (_selectedId != null && _accountById(_selectedId) == null) {
+        setState(() => _selectedId = null);
+        _scaffoldKey.currentState?.closeEndDrawer();
+        _showMessage('账号已不存在，详情抽屉已关闭');
+      }
     } on AuthApiException catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.message);
+      if (hasData) {
+        _showMessage(e.message, isError: true);
+      } else {
+        setState(() => _error = e.message);
+      }
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = '加载账号失败，请检查网络');
+      if (hasData) {
+        _showMessage('加载账号失败，请检查网络', isError: true);
+      } else {
+        setState(() => _error = '加载账号失败，请检查网络');
+      }
     } finally {
       if (mounted) {
-        setState(() => _loading = false);
+        setState(() {
+          _loading = false;
+          _refreshing = false;
+        });
       }
     }
   }
@@ -124,7 +156,10 @@ class _AccountsPageState extends State<AccountsPage> {
   bool _isSelf(Account account) => _currentUser?.username == account.username;
 
   void _openDetail(Account account) {
-    setState(() => _selectedId = account.id);
+    setState(() {
+      _selectedId = account.id;
+      _drawerError = null;
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scaffoldKey.currentState?.openEndDrawer();
     });
@@ -136,16 +171,25 @@ class _AccountsPageState extends State<AccountsPage> {
     return Scaffold(
       key: _scaffoldKey,
       appBar: AppBar(
+        toolbarHeight: 48,
         title: Row(
           mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('量潮身份云'),
-            const SizedBox(width: 8),
-            const _Badge(
-              label: '管理后台',
-              background: AppColors.accentSoft,
-              foreground: AppColors.accentStrong,
-              compact: true,
+          children: const [
+            Text(
+              '量潮身份云',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
+            ),
+            Text(
+              ' / ',
+              style: TextStyle(fontSize: 13, color: AppColors.inkFaint),
+            ),
+            Text(
+              '管理后台',
+              style: TextStyle(fontSize: 13, color: AppColors.inkSoft),
             ),
           ],
         ),
@@ -160,6 +204,7 @@ class _AccountsPageState extends State<AccountsPage> {
       endDrawer: _DetailDrawer(
         account: selected,
         isSelf: selected != null && _isSelf(selected),
+        error: _drawerError,
         onClose: () => _scaffoldKey.currentState?.closeEndDrawer(),
         onEditUsername: _editUsername,
         onEditEmail: _editEmail,
@@ -291,7 +336,7 @@ class _AccountsPageState extends State<AccountsPage> {
           ),
           const Spacer(),
           IconButton(
-            onPressed: _loading ? null : _load,
+            onPressed: (_loading || _refreshing) ? null : _load,
             icon: const Icon(Icons.refresh, size: 20),
             tooltip: '刷新',
           ),
@@ -515,6 +560,7 @@ class _AccountsPageState extends State<AccountsPage> {
   Future<void> _confirmSetRole(Account account, {required bool admin}) async {
     final confirmed = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (context) => AlertDialog(
         title: Text(admin ? '设为管理员' : '撤销管理员角色'),
         content: Text(
@@ -548,22 +594,19 @@ class _AccountsPageState extends State<AccountsPage> {
         admin: admin,
       );
       if (!mounted) return;
-      _showMessage(
-        admin
-            ? '已将“${account.username}”设为管理员'
-            : '已撤销“${account.username}”的管理员角色',
-      );
+      setState(() => _drawerError = null);
       await _load();
     } on AuthApiException catch (e) {
-      if (mounted) _showMessage(e.message, isError: true);
+      if (mounted) setState(() => _drawerError = e.message);
     } catch (_) {
-      if (mounted) _showMessage('操作失败，请检查网络', isError: true);
+      if (mounted) setState(() => _drawerError = '操作失败，请检查网络');
     }
   }
 
   Future<void> _editUsername(Account account) async {
     final changed = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (context) => _TextEditDialog(
         title: '修改用户名',
         message:
@@ -584,7 +627,6 @@ class _AccountsPageState extends State<AccountsPage> {
       ),
     );
     if (changed == true && mounted) {
-      _showMessage('用户名已更新');
       await _load();
     }
   }
@@ -592,6 +634,7 @@ class _AccountsPageState extends State<AccountsPage> {
   Future<void> _editEmail(Account account) async {
     final changed = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (context) => _TextEditDialog(
         title: '修改邮箱',
         message: '邮箱同时是登录凭证，修改后旧邮箱失效并重置为未验证；留空表示清空邮箱。',
@@ -614,7 +657,6 @@ class _AccountsPageState extends State<AccountsPage> {
       ),
     );
     if (changed == true && mounted) {
-      _showMessage('邮箱已更新');
       await _load();
     }
   }
@@ -622,6 +664,7 @@ class _AccountsPageState extends State<AccountsPage> {
   Future<void> _confirmDelete(Account account) async {
     final confirmed = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       builder: (context) => AlertDialog(
         title: Text('删除账号“${account.username}”？'),
         content: const Text('删除后该账号立即无法登录，已有令牌一并失效，且无法恢复。'),
@@ -646,13 +689,16 @@ class _AccountsPageState extends State<AccountsPage> {
       await widget.api.deleteAccount(widget.token, login: account.username);
       if (!mounted) return;
       _showMessage('已删除账号“${account.username}”');
-      setState(() => _selectedId = null);
+      setState(() {
+        _selectedId = null;
+        _drawerError = null;
+      });
       _scaffoldKey.currentState?.closeEndDrawer();
       await _load();
     } on AuthApiException catch (e) {
-      if (mounted) _showMessage(e.message, isError: true);
+      if (mounted) setState(() => _drawerError = e.message);
     } catch (_) {
-      if (mounted) _showMessage('操作失败，请检查网络', isError: true);
+      if (mounted) setState(() => _drawerError = '操作失败，请检查网络');
     }
   }
 
@@ -821,10 +867,14 @@ class _FilterChip extends StatelessWidget {
 }
 
 /// 账号详情抽屉：操作前先看清这个账号是谁、什么状态，再执行维护动作。
+///
+/// 顶部摘要一次呈现身份（用户名）、状态（徽标）与角色（文本 + 用户 ID），
+/// 不设单独的“账号状态”区块；桌面端右侧滑出，窄屏占满全屏。
 class _DetailDrawer extends StatelessWidget {
   const _DetailDrawer({
     required this.account,
     required this.isSelf,
+    required this.error,
     required this.onClose,
     required this.onEditUsername,
     required this.onEditEmail,
@@ -834,6 +884,9 @@ class _DetailDrawer extends StatelessWidget {
 
   final Account? account;
   final bool isSelf;
+
+  /// 写操作失败提示（角色 / 删除不在弹窗内，反馈展示在抽屉里）。
+  final String? error;
   final VoidCallback onClose;
   final ValueChanged<Account> onEditUsername;
   final ValueChanged<Account> onEditEmail;
@@ -843,8 +896,9 @@ class _DetailDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final account = this.account;
+    final screenWidth = MediaQuery.sizeOf(context).width;
     return Drawer(
-      width: 400,
+      width: screenWidth < 600 ? screenWidth : 400,
       backgroundColor: AppColors.card,
       child: account == null
           ? const SizedBox.expand()
@@ -852,55 +906,44 @@ class _DetailDrawer extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 8, 12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                account.username,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.ink,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${account.isAdmin ? '管理员' : '普通用户'} · ${account.isActive ? '启用' : '已停用'}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.inkSoft,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: onClose,
-                          icon: const Icon(Icons.close, size: 20),
-                          tooltip: '关闭',
-                        ),
-                      ],
-                    ),
-                  ),
+                  _header(context, account),
                   const Divider(height: 1, color: AppColors.line),
+                  if (error != null)
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.dangerSoft,
+                        borderRadius: BorderRadius.circular(kRadiusSm),
+                      ),
+                      child: Text(
+                        error!,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.danger,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
                   Expanded(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.all(20),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const _DrawerSectionTitle('基本信息'),
-                          _DrawerField(label: '用户名', value: account.username),
+                          const _DrawerSectionTitle('身份信息'),
+                          _DrawerField(
+                            label: '用户名',
+                            value: account.username,
+                            strong: true,
+                          ),
                           _DrawerField(
                             label: '昵称',
                             value: displayText(account.nickname),
                           ),
-                          _DrawerField(label: '用户 ID', value: account.id),
                           _DrawerField(
                             label: '创建时间',
                             value: formatTimestamp(account.createdAt),
@@ -910,20 +953,24 @@ class _DetailDrawer extends StatelessWidget {
                           _DrawerField(
                             label: '邮箱',
                             value: displayText(account.email),
+                            trailing: account.email.isEmpty
+                                ? null
+                                : _Badge(
+                                    label: account.emailVerified
+                                        ? '已验证'
+                                        : '未验证',
+                                    background: account.emailVerified
+                                        ? AppColors.neutralSoft
+                                        : AppColors.warnSoft,
+                                    foreground: account.emailVerified
+                                        ? AppColors.inkSoft
+                                        : AppColors.warn,
+                                    compact: true,
+                                  ),
                           ),
                           _DrawerField(
                             label: '手机号',
                             value: displayText(account.phone),
-                          ),
-                          const SizedBox(height: 16),
-                          const _DrawerSectionTitle('账号状态'),
-                          _DrawerField(
-                            label: '状态',
-                            value: account.isActive ? '启用' : '已停用',
-                          ),
-                          _DrawerField(
-                            label: '角色',
-                            value: account.isAdmin ? '管理员' : '普通用户',
                           ),
                           const SizedBox(height: 24),
                           const _DrawerSectionTitle('账号维护'),
@@ -987,6 +1034,107 @@ class _DetailDrawer extends StatelessWidget {
             ),
     );
   }
+
+  Widget _header(BuildContext context, Account account) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 8, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  account.username,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                _Badge(
+                  label: account.isActive ? '启用' : '已停用',
+                  background: account.isActive
+                      ? AppColors.successSoft
+                      : AppColors.neutralSoft,
+                  foreground: account.isActive
+                      ? AppColors.success
+                      : AppColors.inkSoft,
+                ),
+                const SizedBox(height: 8),
+                _UserIdLine(
+                  id: account.id,
+                  roleLabel: account.isAdmin ? '管理员' : '普通用户',
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: onClose,
+            icon: const Icon(Icons.close, size: 20),
+            tooltip: '关闭',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 用户 ID 是账号的稳定身份标识：支持一键复制，复制成功用图标反馈
+///（抽屉是模态层，SnackBar 会被盖住，不用提示条）。
+class _UserIdLine extends StatefulWidget {
+  const _UserIdLine({required this.id, required this.roleLabel});
+
+  final String id;
+  final String roleLabel;
+
+  @override
+  State<_UserIdLine> createState() => _UserIdLineState();
+}
+
+class _UserIdLineState extends State<_UserIdLine> {
+  bool _copied = false;
+  Timer? _resetTimer;
+
+  @override
+  void dispose() {
+    _resetTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.id));
+    if (!mounted) return;
+    setState(() => _copied = true);
+    _resetTimer?.cancel();
+    _resetTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            '${widget.roleLabel} · 用户 ID：${widget.id}',
+            style: const TextStyle(fontSize: 12, color: AppColors.inkSoft),
+          ),
+        ),
+        IconButton(
+          onPressed: _copy,
+          icon: Icon(_copied ? Icons.check : Icons.copy, size: 16),
+          tooltip: '复制用户 ID',
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          padding: EdgeInsets.zero,
+        ),
+      ],
+    );
+  }
 }
 
 class _DrawerSectionTitle extends StatelessWidget {
@@ -1011,10 +1159,19 @@ class _DrawerSectionTitle extends StatelessWidget {
 }
 
 class _DrawerField extends StatelessWidget {
-  const _DrawerField({required this.label, required this.value});
+  const _DrawerField({
+    required this.label,
+    required this.value,
+    this.trailing,
+    this.strong = false,
+  });
 
   final String label;
   final String value;
+
+  /// 紧随值的附加标记，如邮箱的验证状态徽标。
+  final Widget? trailing;
+  final bool strong;
 
   @override
   Widget build(BuildContext context) {
@@ -1028,9 +1185,20 @@ class _DrawerField extends StatelessWidget {
             style: const TextStyle(fontSize: 12, color: AppColors.inkSoft),
           ),
           const SizedBox(height: 2),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 14, color: AppColors.ink),
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppColors.ink,
+                    fontWeight: strong ? FontWeight.w600 : null,
+                  ),
+                ),
+              ),
+              if (trailing != null) ...[const SizedBox(width: 6), trailing!],
+            ],
           ),
         ],
       ),

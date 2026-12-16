@@ -4,6 +4,7 @@ provider 模块的变更记录见 `src/provider/CHANGELOG.md`，此处仅记录�
 
 ## Unreleased
 
+- Studio 按 review 意见打磨并发 beta（`studio/v0.1.1-beta.1`）：抽屉去重（状态与角色只在顶部摘要呈现，用户 ID 上移并支持复制）、抽屉以用户 ID 为稳定身份（刷新发现账号已不存在时关闭并提示）、弹窗提交期间禁止背景关闭、角色 / 删除失败改为抽屉内危险色横幅（SnackBar 被模态层遮住）、手动刷新失败保留旧列表、顶栏改低高度面包屑、窄屏抽屉全屏
 - Studio 系统账号页按管理员工作重组：“管理概览 + 账号目录 + 账号详情抽屉”结构（`studio/v0.1.1-alpha.4`）：概览统计卡片（账号总数 / 管理员 / 已停用，前端计算）、表格收敛为六列（联系方式合并邮箱与手机号）、整行与 `···` 均打开右侧账号详情抽屉（基本信息 + 账号维护 + 危险操作，替换弹出菜单）、筛选条件标签与“找到 n / m”计数、登录页品牌区收敏；API 与测试（widget 8 项、集成 10 项、系统 7 项）同步更新，页面参考文档重写
 
 - 新增自服务换邮箱与手机换绑（provider `0.1.2-rc.3` / lite `0.1.2-rc.3`）：provider 新增 `POST /oauth/email/change` 与 `/oauth/email/change/verify`（LoginOnly、邮箱占用 409、同目标邮箱 60 秒限流），手机换绑复用 `/oauth/phone/bind`；lite 个人资料页补“更换 / 绑定邮箱 / 换绑”入口与表单；`/userinfo` 补 `email_verified`、`is_active` 并返回真实 `updated_at`；API 网关补两条换邮箱路由；测试覆盖 provider 单测与集成、lite 单测与端到端
