@@ -4,8 +4,8 @@
 
 ## 版本与发布
 
-- 当前版本：`0.1.1-beta.3`
-- 最新 tag：`studio/v0.1.1-beta.3`
+- 当前版本：`0.1.1`
+- 最新 tag：`studio/v0.1.1`
 - 发布链路：`studio/*` tag → `.github/workflows/deploy-studio.yml` → Terraform → `flutter build web` → OSS → CDN
 - 依赖 provider：`provider/v0.1.2-alpha.2`（含管理员自删与最后一个有效管理员保护）
 

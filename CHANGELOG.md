@@ -4,6 +4,7 @@ provider 模块的变更记录见 `src/provider/CHANGELOG.md`，此处仅记录�
 
 ## Unreleased
 
+- Studio 发 0.1.1 正式版（`studio/v0.1.1`，代码与 `0.1.1-beta.3` 一致，变更见 `src/studio/CHANGELOG.md`）
 - Studio 登录令牌写入浏览器 sessionStorage：刷新页面恢复登录（关闭标签页失效），启动后接口返回 401 时清理令牌并回到登录页，退出同步清理（`studio/v0.1.1-beta.3`）
 - Studio 页面骨架改为左侧导航侧边栏（可折叠，窄屏转覆盖式抽屉）+ 顶栏 + 主内容区，移除重复页面标题、统一表格单元格内边距并修复窄列溢出，同步页面参考文档；发 beta（`studio/v0.1.1-beta.2`）
 - Studio 按 review 意见打磨并发 beta（`studio/v0.1.1-beta.1`）：抽屉去重（状态与角色只在顶部摘要呈现，用户 ID 上移并支持复制）、抽屉以用户 ID 为稳定身份（刷新发现账号已不存在时关闭并提示）、弹窗提交期间禁止背景关闭、角色 / 删除失败改为抽屉内危险色横幅（SnackBar 被模态层遮住）、手动刷新失败保留旧列表、顶栏改低高度面包屑、窄屏抽屉全屏
