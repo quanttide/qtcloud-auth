@@ -27,11 +27,15 @@ class AccountsPage extends StatefulWidget {
     required this.api,
     required this.token,
     required this.onLogout,
+    this.onSessionExpired,
   });
 
   final AuthApi api;
   final String token;
   final VoidCallback onLogout;
+
+  /// 令牌失效（接口返回 401）时回到登录页并清理本地会话。
+  final VoidCallback? onSessionExpired;
 
   @override
   State<AccountsPage> createState() => _AccountsPageState();
@@ -99,6 +103,10 @@ class _AccountsPageState extends State<AccountsPage> {
       }
     } on AuthApiException catch (e) {
       if (!mounted) return;
+      if (e.status == 401) {
+        widget.onSessionExpired?.call();
+        return;
+      }
       if (hasData) {
         _showMessage(e.message, isError: true);
       } else {

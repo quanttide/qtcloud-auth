@@ -2,7 +2,7 @@
 
 `src/studio` 是量潮身份云管理后台，线上地址为 <https://studio.auth.cloud.quanttide.com/>。它面向企业管理员，与同仓 `src/lite` 分工：后台管别人，前台管自己。后台只有登录页与系统账号页两页；本地未登录时渲染登录页，登录成功后进入系统账号页，退出后回到登录页。
 
-登录状态只保存在页面内存中，刷新页面需重新登录。认证服务地址在构建期通过 `QTCLOUD_AUTH_BASE_URL` 注入，本地联调默认为 `http://localhost:8080`。
+登录令牌保存在浏览器 `sessionStorage` 中：刷新页面后自动恢复登录，关闭标签页即失效；再次进入时会调用账号接口校验令牌，返回 401 时清理本地令牌并回到登录页。退出登录同样清理令牌。认证服务地址在构建期通过 `QTCLOUD_AUTH_BASE_URL` 注入，本地联调默认为 `http://localhost:8080`。
 
 Studio 与 Lite 共用品牌主色、状态色与圆角等设计 token（Lite 见 `src/lite/src/index.css`，Studio 见 `lib/theme.dart`），页面骨架与组件按各自技术栈独立实现。
 

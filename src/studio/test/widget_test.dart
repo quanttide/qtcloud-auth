@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:qtcloud_auth_studio/api.dart';
 import 'package:qtcloud_auth_studio/main.dart';
+import 'package:qtcloud_auth_studio/session_store.dart';
 
 class _FakeAuthApi implements AuthApi {
   _FakeAuthApi({
@@ -515,5 +516,37 @@ void main() {
     await tester.tap(find.text('admin'));
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(Drawer)).width, 390);
+  });
+
+  testWidgets('登录令牌写入会话存储，刷新后恢复登录，退出时清理', (WidgetTester tester) async {
+    final api = _FakeAuthApi(accounts: [_account('admin', roleId: 'admin')]);
+    final store = MemorySessionStore();
+    await tester.pumpWidget(MainApp(api: api, sessionStore: store));
+    expect(find.text('管理员登录'), findsOneWidget);
+
+    await _login(tester);
+    expect(store.readToken(), 'fake-token');
+
+    // 模拟页面刷新：卸载旧应用后用同一份会话存储重新启动。
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(MainApp(api: api, sessionStore: store));
+    await tester.pumpAndSettle();
+    expect(find.text('管理员登录'), findsNothing);
+    expect(find.text('账号目录'), findsOneWidget);
+
+    await tester.tap(find.text('退出登录'));
+    await tester.pumpAndSettle();
+    expect(store.readToken(), isNull);
+    expect(find.text('管理员登录'), findsOneWidget);
+  });
+
+  testWidgets('会话令牌失效（401）时清理存储并回到登录页', (WidgetTester tester) async {
+    final api = _FakeAuthApi(failWith: const AuthApiException('登录已过期', 401));
+    final store = MemorySessionStore('expired-token');
+    await tester.pumpWidget(MainApp(api: api, sessionStore: store));
+    await tester.pumpAndSettle();
+
+    expect(store.readToken(), isNull);
+    expect(find.text('管理员登录'), findsOneWidget);
   });
 }

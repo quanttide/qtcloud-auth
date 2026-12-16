@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'pages/accounts_page.dart';
 import 'pages/login_page.dart';
+import 'session_store.dart';
 import 'theme.dart';
 
 void main() {
@@ -13,10 +14,13 @@ void main() {
 }
 
 class MainApp extends StatefulWidget {
-  const MainApp({super.key, this.api});
+  const MainApp({super.key, this.api, this.sessionStore});
 
   /// 可注入的 API 客户端（测试用），缺省走真实 HTTP。
   final AuthApi? api;
+
+  /// 可注入的令牌存储（测试用），缺省按平台选择 sessionStorage / 内存。
+  final SessionStore? sessionStore;
 
   @override
   State<MainApp> createState() => _MainAppState();
@@ -24,7 +28,25 @@ class MainApp extends StatefulWidget {
 
 class _MainAppState extends State<MainApp> {
   late final AuthApi _api = widget.api ?? HttpAuthApi();
+  late final SessionStore _sessionStore =
+      widget.sessionStore ?? createSessionStore();
   String? _token;
+
+  @override
+  void initState() {
+    super.initState();
+    _token = _sessionStore.readToken();
+  }
+
+  void _login(String token) {
+    _sessionStore.writeToken(token);
+    setState(() => _token = token);
+  }
+
+  void _logout() {
+    _sessionStore.clearToken();
+    setState(() => _token = null);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,14 +54,12 @@ class _MainAppState extends State<MainApp> {
       title: '量潮身份云管理后台',
       theme: buildStudioTheme(),
       home: _token == null
-          ? LoginPage(
-              api: _api,
-              onLoggedIn: (token) => setState(() => _token = token),
-            )
+          ? LoginPage(api: _api, onLoggedIn: _login)
           : AccountsPage(
               api: _api,
               token: _token!,
-              onLogout: () => setState(() => _token = null),
+              onLogout: _logout,
+              onSessionExpired: _logout,
             ),
     );
   }

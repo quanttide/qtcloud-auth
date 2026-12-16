@@ -12,8 +12,8 @@
 
 ## 当前版本
 
-- 版本：`0.1.1-beta.2`
-- 最新 tag：`studio/v0.1.1-beta.2`
+- 版本：`0.1.1-beta.3`
+- 最新 tag：`studio/v0.1.1-beta.3`
 - 线上地址：<https://studio.auth.cloud.quanttide.com/>
 
 ## 发布前检查
