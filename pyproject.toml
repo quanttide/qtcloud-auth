@@ -10,6 +10,7 @@ dev = [
     "pytest-asyncio>=0.24",
     "httpx>=0.28",
     "pytest-httpx>=0.35",
+    "playwright>=1.64",
 ]
 
 [tool.pytest.ini_options]
@@ -19,6 +20,7 @@ python_classes = ["Test*"]
 python_functions = ["test_*"]
 markers = [
     "integration: marks tests that require the service running (deselect with '-m \"not integration\"')",
+    "system: marks Studio system tests requiring a running full stack",
 ]
 asyncio_mode = "auto"
 log_cli_level = "INFO"

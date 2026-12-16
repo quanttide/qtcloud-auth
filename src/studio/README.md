@@ -31,3 +31,9 @@ flutter pub get
 flutter run -d linux --dart-define=QTCLOUD_AUTH_BASE_URL=http://localhost:8080
 flutter analyze && flutter test
 ```
+
+## 测试
+
+- `test/`：单元与组件测试（`flutter test`）。
+- `integrated_test/`：真实 Provider 集成测试，运行 `bash ../../scripts/run-studio-integrated-tests.sh`。
+- 根目录 `tests/`：Playwright 系统测试，运行 `bash ../../scripts/run-studio-system-tests.sh`。

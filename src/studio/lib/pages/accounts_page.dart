@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../account_query.dart';
 import '../api.dart';
 import '../theme.dart';
 
@@ -70,33 +71,13 @@ class _AccountsPageState extends State<AccountsPage> {
     }
   }
 
-  List<Account> get _filteredAccounts {
-    final query = _query.trim().toLowerCase();
-    return _accounts.where((account) {
-      if (query.isNotEmpty) {
-        final fields = [
-          account.username,
-          account.nickname,
-          account.phone,
-          account.email,
-        ];
-        if (!fields.any((field) => field.toLowerCase().contains(query))) {
-          return false;
-        }
-      }
-      if (_statusFilter == 'active' && !account.isActive) return false;
-      if (_statusFilter == 'disabled' && account.isActive) return false;
-      if (_roleFilter == 'admin' && !account.isAdmin) return false;
-      if (_roleFilter == 'user' && account.isAdmin) return false;
-      if (_emailFilter == 'verified') {
-        if (account.email.isEmpty || !account.emailVerified) return false;
-      }
-      if (_emailFilter == 'unverified') {
-        if (account.email.isEmpty || account.emailVerified) return false;
-      }
-      return true;
-    }).toList();
-  }
+  List<Account> get _filteredAccounts => filterAccounts(
+    _accounts,
+    query: _query,
+    status: _statusFilter,
+    role: _roleFilter,
+    email: _emailFilter,
+  );
 
   bool get _hasActiveFilter =>
       _query.trim().isNotEmpty ||
@@ -366,7 +347,7 @@ class _AccountsPageState extends State<AccountsPage> {
                           DataCell(_roleCell(account)),
                           DataCell(
                             Text(
-                              _formatTimestamp(account.createdAt),
+                              formatTimestamp(account.createdAt),
                               style: const TextStyle(
                                 fontSize: 13,
                                 color: AppColors.inkSoft,
@@ -608,7 +589,7 @@ Widget _identityCell(Account account) {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          _displayText(account.username),
+          displayText(account.username),
           style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
@@ -617,7 +598,7 @@ Widget _identityCell(Account account) {
         ),
         const SizedBox(height: 2),
         Text(
-          _displayText(account.nickname),
+          displayText(account.nickname),
           style: const TextStyle(fontSize: 12, color: AppColors.inkSoft),
         ),
       ],
@@ -676,21 +657,9 @@ Widget _roleCell(Account account) {
 
 Widget _plainText(String value) {
   return Text(
-    _displayText(value),
+    displayText(value),
     style: const TextStyle(fontSize: 13, color: AppColors.ink),
   );
-}
-
-String _displayText(String value) => value.isEmpty ? '-' : value;
-
-String _formatTimestamp(String raw) {
-  if (raw.isEmpty) return '-';
-  final parsed = DateTime.tryParse(raw);
-  if (parsed == null) return raw;
-  final local = parsed.toLocal();
-  String two(int n) => n.toString().padLeft(2, '0');
-  return '${local.year}-${two(local.month)}-${two(local.day)} '
-      '${two(local.hour)}:${two(local.minute)}';
 }
 
 class _FilterSelect extends StatelessWidget {
