@@ -36,7 +36,8 @@ class TestTokenEndpoint:
                 "password": "wrongpass",
             },
         )
-        assert resp.status_code == 401
+        assert resp.status_code == 400
+        assert resp.json()["error"] == "invalid_grant"
 
     @pytest.mark.integration
     async def test_sms_code_grant(self, client: httpx.AsyncClient):
