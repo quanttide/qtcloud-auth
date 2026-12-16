@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Unreleased
+
+- 修复 `whoami` 误报：`/userinfo` 未返回 `email_verified` / `is_active` 时不再显示推断值，避免把已验证邮箱显示成「未验证」、把账号状态固定显示成「启用」
+- 客户端补冷启动重试：遇到网关 502 / 503 / 504 自动重试 3 次 × 3 秒，重试耗尽后提示稍后再试，不再当作登录失败
+
 ## 0.1.1-alpha.1
 
 - `whoami` 输出邮箱及其验证状态、账号状态；`/userinfo` 未返回 `is_active` 时按启用处理。

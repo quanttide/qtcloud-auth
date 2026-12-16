@@ -15,7 +15,7 @@ qtcloud-auth whoami           # 本地令牌问身份云：这是谁
 qtcloud-auth logout           # 身份云上撤销，本地记录删掉
 ```
 
-身份云地址默认走网关 `https://api.quanttide.com/qtcloud-auth`，用 `--base` 或 `QTCLOUD_AUTH_BASE_URL` 改。
+身份云地址默认走网关 `https://api.quanttide.com/qtcloud-auth`，用 `--base` 或 `QTCLOUD_AUTH_BASE_URL` 改。服务冷启动时网关可能返回 502/503/504，客户端会自动重试 3 次 × 3 秒。
 
 ## 凭据
 

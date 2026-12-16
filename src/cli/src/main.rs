@@ -111,21 +111,15 @@ fn whoami(client: &Client) -> Result<(), Error> {
         println!("用户名：{}", user.username);
     }
     if !user.email.is_empty() {
-        let mark = if user.email_verified {
-            "已验证"
-        } else {
-            "未验证"
-        };
-        println!("邮箱：{}（{}）", user.email, mark);
-    }
-    println!(
-        "状态：{}",
-        if user.is_active {
-            "启用"
-        } else {
-            "已停用"
+        match user.email_verified {
+            Some(true) => println!("邮箱：{}（已验证）", user.email),
+            Some(false) => println!("邮箱：{}（未验证）", user.email),
+            None => println!("邮箱：{}", user.email),
         }
-    );
+    }
+    if let Some(is_active) = user.is_active {
+        println!("状态：{}", if is_active { "启用" } else { "已停用" });
+    }
     println!("地址：{}", client.base());
     Ok(())
 }
