@@ -118,8 +118,8 @@ class _AccountsPageState extends State<AccountsPage> {
                     account.email.isEmpty
                         ? '-'
                         : account.emailVerified
-                            ? '${account.email}（已验证）'
-                            : '${account.email}（未验证）',
+                        ? '${account.email}（已验证）'
+                        : '${account.email}（未验证）',
                   ),
                 ),
                 DataCell(Text(account.isActive ? '启用' : '已停用')),
