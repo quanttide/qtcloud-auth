@@ -38,6 +38,7 @@ env \
   ADMIN_PASSWORD="$ADMIN_PASSWORD" \
   SMS_TEST_CODE="123456" \
   EMAIL_DRIVER="console" \
+  DEVICE_ACTIVATE_URL="http://127.0.0.1:$WEB_PORT/activate" \
   "$TMP/provider" >"$TMP/provider.log" 2>&1 &
 SERVER_PID=$!
 
@@ -62,7 +63,30 @@ fi
 QTCLOUD_AUTH_BASE_URL="http://127.0.0.1:$API_PORT" npm run build
 
 cd "$ROOT"
-python3 -m http.server "$WEB_PORT" --directory "$ROOT/src/lite/dist" >"$TMP/web.log" 2>&1 &
+# 静态站托管带 SPA 深链回退（对齐线上 CDN：无扩展名路径回 index.html），否则直接打开 /security、/activate 会 404
+cat >"$TMP/spa_server.py" <<'PY'
+import http.server
+import os
+import sys
+
+root = sys.argv[1]
+port = int(sys.argv[2])
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=root, **kwargs)
+
+    def do_GET(self):
+        path = self.path.split("?", 1)[0]
+        if path != "/" and "." not in os.path.basename(path) and not os.path.exists(os.path.join(root, path.lstrip("/"))):
+            self.path = "/index.html"
+        return super().do_GET()
+
+
+http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+PY
+python3 "$TMP/spa_server.py" "$ROOT/src/lite/dist" "$WEB_PORT" >"$TMP/web.log" 2>&1 &
 WEB_PID=$!
 sleep 0.5
 
