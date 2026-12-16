@@ -58,9 +58,9 @@ variable "sms_driver" {
 }
 
 variable "sms_sign_name" {
-  description = "短信签名（provider 环境变量 SMS_SIGN_NAME；如[已驳回签名已脱敏]，资质审核通过）"
+  description = "短信签名（provider 环境变量 SMS_SIGN_NAME；如“[短信签名已脱敏]”，资质审核通过；[已驳回签名已脱敏]因简称省略主体信息被驳回）"
   type        = string
-  default     = "量潮科技"
+  default     = "[短信签名已脱敏]"
 }
 
 variable "sms_template_code" {
