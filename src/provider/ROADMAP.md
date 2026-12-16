@@ -118,7 +118,7 @@ v0.2.0 按版本规则走 alpha → beta → rc 预发布。
 
 现状与缺口：`0.1.2` 新增能力（注册开关、密码失败锁定、验证码日配额、绑定手机、DirectMail 邮箱验证）仅有 Go 单元测试；pytest 分层中，OAuth API 集成（`pytest -m integration`）未覆盖新端点，系统测试仅 Studio 一条链路（`tests/test_studio_system.py`），lite ↔ provider 无端到端用例。
 
-第一个端到端——**lite 验证码旅程**（真实浏览器 + 真实 lite 构建 + 真实 provider，独立 SQLite 测试库，复用 `run-studio-system-tests.sh` 的脚本模式）：
+第一个端到端——**lite 验证码旅程**（真实浏览器 + 真实 lite 构建 + 真实 provider，独立 SQLite 测试库，复用 `run-studio-system-tests.sh` 的脚本模式；已实现，见 `scripts/run-lite-system-tests.sh` 与 `tests/test_lite_system.py`）：
 
 1. 主场景：短信验证码首登建号（`/oauth/sms/send` + `grant_type=sms_code`）→ lite 账号页绑定手机号（`POST /oauth/phone/bind`，含占用 409 `phone_taken` 分支）→ 邮箱验证（`/oauth/email/send` / `/oauth/email/verify`，本地 `EMAIL_DRIVER=console` 打日志代替真实发信）；
 2. 安全语义断言：同账号连续 5 次密码错误锁定 15 分钟（锁定期对外仍 `invalid_grant`）、同号验证码日配额超限 429 `rate_limit`、`REGISTRATION_DISABLED=true` 时 `/oauth/register` 403 `access_denied`；
