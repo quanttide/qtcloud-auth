@@ -1,6 +1,6 @@
 # 部署与基础设施
 
-部署入口是 [.github/workflows/deploy-provider.yml](../../.github/workflows/deploy-provider.yml)，lite 与 studio 各有独立流水线。本地开发见[本地开发与配置](./development.md)。
+部署入口是 [.github/workflows/deploy-provider.yml](../../.github/workflows/deploy-provider.yml)，lite 与 studio 各有独立流水线。本地开发见 [Provider 本地开发与配置](../provider/development.md) 与 [Studio 本地开发与测试](../studio/development.md)。
 
 ## 部署选型
 
@@ -16,7 +16,7 @@ provider 由 `provider/*` tag 触发，无手动触发。构建镜像双通道�
 
 lite 由 `lite/*` tag 触发，terraform 只 `-target` 站点资源，质量门禁为 `npm ci`、lint 与 test，构建后 ossutil 上传并刷 CDN。
 
-studio 由 `studio/*` tag 触发，分支与 PR 只跑门禁（format、analyze、test），tag 才发布，构建用 `--dart-define=QTCLOUD_AUTH_BASE_URL`。
+studio 由 `studio/*` tag 触发，分支与 PR 只跑门禁（format、analyze、test），tag 才发布，构建用 `--dart-define=QTCLOUD_AUTH_BASE_URL`。Studio 专属发布细节见 [Studio 部署与发布](../studio/deploy.md)。
 
 证书：lite 与 studio 域名是三层子域，泛域名证书不覆盖，用 acme.sh DNS-01 单域名证书，续期后自动重绑 CDN。
 

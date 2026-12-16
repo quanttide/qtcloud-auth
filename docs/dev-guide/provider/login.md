@@ -1,6 +1,6 @@
 # 登录与令牌
 
-回答的问题：登录怎么防爆破，令牌怎么签发与分层。总纲见[人机边界](./boundary.md)。
+回答的问题：登录怎么防爆破，令牌怎么签发与分层。总纲见[人机边界](../intro/boundary.md)。
 
 ## 授权类型
 
@@ -25,7 +25,7 @@
 | refresh token | 不透明随机串，存共享存储 | 30 天，轮换不重置 | 刷新即轮换，旧令牌作废 |
 | 长期令牌（PAT） | `qtpat_` 前缀不透明串 | 最长 10 年 | `DELETE /tokens/{id}` 即时撤销 |
 
-PAT 面向 CLI、连接器、Agent，铸造只认登录态（LoginOnly），PAT 不能铸 PAT。凭据分层与各端点准入见[人机边界](./boundary.md)。
+PAT 面向 CLI、连接器、Agent，铸造只认登录态（LoginOnly），PAT 不能铸 PAT。凭据分层与各端点准入见[人机边界](../intro/boundary.md)。
 
 ## 决策记录
 

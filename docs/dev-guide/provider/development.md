@@ -18,28 +18,7 @@ TEST_BASE_URL=http://localhost:8081 pytest -v
 
 服务默认监听 `:8080`，经 `LISTEN_ADDR` 修改。环境要求 Go 1.23 及以上；可选 Python 3.12 及以上用于集成测试。
 
-## Studio 测试分层
-
-Studio 的测试按仓库规范分三层：
-
-- `src/studio/test`：Flutter 单元与组件测试，覆盖筛选、时间格式、错误映射、登录页、账号表格、弹窗与操作菜单。
-- `src/studio/integrated_test`：真实 `HttpAuthApi` + 真实 Provider + 独立 SQLite 测试库的集成测试，覆盖登录、账号资料维护、角色调整、自删/自改角色、最后一个管理员保护与权限撤销即时生效。
-- `tests`：系统测试，使用 Playwright 驱动真实 Studio Web 页面，覆盖登录、刷新、退出、搜索筛选、角色调整、用户名/邮箱修改、删除账号与自身保护。
-
-运行命令：
-
-```bash
-# 单元与组件测试
-cd src/studio && flutter test
-
-# 集成测试（脚本自动启动 Provider 与独立 SQLite）
-bash scripts/run-studio-integrated-tests.sh
-
-# 系统测试（脚本自动启动 Provider、构建并托管 Studio Web）
-bash scripts/run-studio-system-tests.sh
-```
-
-系统测试依赖 Playwright 浏览器；脚本优先使用本机 Chrome，否则需先执行 `uv run playwright install chromium`。未设置 `STUDIO_URL` 时，`tests/test_studio_system.py` 会自动跳过，不影响普通 `pytest -v`。
+Studio 的本地开发与测试见 [Studio 本地开发与测试](../studio/development.md)。
 
 ## 环境变量
 
@@ -89,4 +68,4 @@ src/provider/
 └── internal/store/  Storer 与令牌存储的 GORM 实现
 ```
 
-事件出口：配置 `EVENTS_BUS` 后，建号、更新、删除等身份事实经 EventBridge 发布，订阅方据此同步缓存，订阅告警是行为边界的兜底观测，见[人机边界](./boundary.md)。
+事件出口：配置 `EVENTS_BUS` 后，建号、更新、删除等身份事实经 EventBridge 发布，订阅方据此同步缓存，订阅告警是行为边界的兜底观测，见[人机边界](../intro/boundary.md)。
