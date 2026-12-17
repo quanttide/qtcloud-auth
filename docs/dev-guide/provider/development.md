@@ -28,7 +28,7 @@ Studio 的本地开发与测试见 [Studio 本地开发与测试](../studio/deve
 | `JWT_PRIVATE_KEY` | 必配 | RS256 签名私钥，`base64(PEM)` 单行（GitHub Actions env 不支持多行值） |
 | `ADMIN_PASSWORD` | `123456` | 种子管理员密码，仅系统内无管理员时生效；生产必须显式配置强随机值 |
 | `SMS_DRIVER` | `console` | `console` 输出到日志，`aliyun` 走阿里云短信 |
-| `SMS_SIGN_NAME` | 未设置 | 阿里云短信签名（`SMS_DRIVER=aliyun` 时必需；生产固定为“[短信签名已脱敏]”） |
+| `SMS_SIGN_NAME` | 未设置 | 阿里云短信签名（`SMS_DRIVER=aliyun` 时必需，由部署环境注入） |
 | `SMS_TEMPLATE_CODE` | 未设置 | 验证码模板 ID，模板参数 `code`（`SMS_DRIVER=aliyun` 时必需） |
 | `SMS_ACCESS_KEY_ID` / `SMS_ACCESS_KEY_SECRET` | 未设置 | 阿里云短信 AccessKey（`SMS_DRIVER=aliyun` 时必需） |
 | `EMAIL_DRIVER` | `console` | `console` 输出到日志，`aliyun` 走阿里云邮件推送（DirectMail） |

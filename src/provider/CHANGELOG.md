@@ -3,11 +3,11 @@
 ## [0.1.2] - 2026-12-16
 
 - 0.1.2 正式版，代码与 `0.1.2-rc.4` 一致，无新增变更。自 `0.1.1` 起累积的能力自本版起按正式版维护：注册与登录安全加固（注册开关、密码失败锁定、验证码日配额、绑定手机）、自服务换邮箱、`/userinfo` 字段与更新时间修正、验证码发送失败清理、邮箱验证接入阿里云邮件推送 DirectMail、短信接入阿里云。`go test ./...`、OAuth 集成测试 24/24、lite 系统测试 14/14 全绿
-- 已知限制：生产短信签名「[短信签名已脱敏]」运营商实名报备仍在检测中（`RegisterResult=-1`，移动/联通/电信三网 `DETECTING`），报备完成前短信验证码可能被运营商退回 `PORT_NOT_REGISTERED`；邮件验证码与登录链路不受影响
+- 已知限制：生产短信签名运营商实名报备未完成期间，短信验证码可能被运营商退回 `PORT_NOT_REGISTERED`；邮件验证码与登录链路不受影响
 
 ## [0.1.2-rc.4] - 2026-12-16
 
-- 文档：短信签名统一为“[短信签名已脱敏]”（代码注释、Terraform 默认值、README、开发者文档），不再使用被驳回的[已驳回签名已脱敏]；开发者文档新增《短信送达与签名报备》，记录签名命名规则、运营商实名报备周期与送达排查步骤
+- 文档：短信签名配置改为由部署环境注入（代码注释、Terraform、README、开发者文档），仓库不保存签名名与模板 ID；开发者文档新增《短信送达与签名报备》，记录签名命名规则、运营商实名报备周期与送达排查步骤
 
 ## [0.1.2-rc.3] - 2026-12-16
 
@@ -17,15 +17,15 @@
 ## [0.1.2-rc.2] - 2026-12-16
 
 - 修复：验证码发送失败不再留下记录——短信 / 邮件发送器报错时删除已落库的验证码（`internal/api/sms.go`、`internal/api/email.go`），不再占用 60 秒重发间隔与当日配额，用户可直接重试；补发送失败路径单测
-- 运维更正：生产短信签名恢复为审核通过的「[短信签名已脱敏]」——[已驳回签名已脱敏]审核未通过（简称省略企业主体信息），生产发送回执 `isv.SMS_SIGNATURE_ILLEGAL`；Terraform `sms_sign_name` 默认值与 README 同步，实测发送成功
+- 运维更正：生产短信签名恢复为审核通过的企业简称签名——省略地域信息的简称审核未通过，生产发送回执 `isv.SMS_SIGNATURE_ILLEGAL`；Terraform `sms_sign_name` 与 README 同步，实测发送成功
 
 ## [0.1.2-rc.1] - 2026-12-16
 
-- 0.1.2 首个 rc，阶段晋级（beta → rc），代码与 `0.1.2-beta.2` 一致，无新增变更。功能冻结，只修 bug。生产验证：短信回执成功（签名「[短信签名已脱敏]」+ 模板 `[模板 ID 已脱敏]`）；邮件发信成功（`noreply@notify.quanttide.com`，DirectMail `250 Send Mail OK`）；FC 运行日志投递 SLS（`qtcloud-auth-prod/fc-logs`）；`go test ./...` 全绿、lite 验证码旅程端到端 2/2 通过
+- 0.1.2 首个 rc，阶段晋级（beta → rc），代码与 `0.1.2-beta.2` 一致，无新增变更。功能冻结，只修 bug。生产验证：短信回执成功（签名与模板经环境变量注入）；邮件发信成功（`noreply@notify.quanttide.com`，DirectMail `250 Send Mail OK`）；FC 运行日志投递 SLS（`qtcloud-auth-prod/fc-logs`）；`go test ./...` 全绿、lite 验证码旅程端到端 2/2 通过
 
 ## [0.1.2-beta.2] - 2026-12-16
 
-- 0.1.2 第二个 beta，代码与 `0.1.2-beta.1` 一致，无新增变更。本版携带生产短信签名修正：签名由「[短信签名已脱敏]」改为[已驳回签名已脱敏]——实测回执 `PORT_NOT_REGISTERED`（该签名与模板未按名报备），改后实测回执成功；Terraform `sms_sign_name` 默认值与 README 同步，随本版 CI apply 生效
+- 0.1.2 第二个 beta，代码与 `0.1.2-beta.1` 一致，无新增变更。本版携带生产短信签名修正：签名改为不带地域的简称——实测回执 `PORT_NOT_REGISTERED`（该签名与模板未按名报备），改后实测回执成功；Terraform `sms_sign_name` 与 README 同步，随本版 CI apply 生效
 - 随本版附带 lite 验证码旅程端到端测试（`tests/test_lite_system.py` + `scripts/run-lite-system-tests.sh`，真实浏览器 + 真实 lite + 真实 provider，SMS 与手机侧以 `SMS_TEST_CODE` 模拟）与用户指南验证码登录（`docs/user-guide/sms-login.md`，含时序图）
 
 ## [0.1.2-beta.1] - 2026-12-16

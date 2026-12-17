@@ -111,6 +111,9 @@ jobs:
       TF_VAR_sms_driver: aliyun
       TF_VAR_sms_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       TF_VAR_sms_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      # 短信签名与验证码模板属敏感运维信息，经仓库 secret 注入，不落仓库
+      TF_VAR_sms_sign_name: ${{ secrets.SMS_SIGN_NAME }}
+      TF_VAR_sms_template_code: ${{ secrets.SMS_TEMPLATE_CODE }}
       # 注册开关：生产保持关闭免验证注册旁门（否则 CI apply 会用默认 false 重新打开）
       TF_VAR_registration_disabled: true
       # 阿里云邮件推送（EMAIL_DRIVER=aliyun）：同样复用 org 的 ALIYUN_ACCESS_KEY_ID/SECRET

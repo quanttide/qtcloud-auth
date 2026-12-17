@@ -29,6 +29,6 @@ qtcloud-auth 各 scope 的当前状态快照（2026-12-16）。版本事实源�
 ## 已知事项 / 待办
 
 - **provider v0.2.0 计划**（破坏性变更打包一次发版，详见 `src/provider/ROADMAP.md`）：Phase 2 强制 `client_id`（须先改全部第一方客户端）、Phase 3 OIDC claims 重命名（`phone` → `phone_number` 等，影响 lite 账号页）、Phase 4 scope 与 id_token、Phase 5 authorization code + 发现端点 + JWKS、Phase 6 剩余（revoke / introspect）、Phase 7 RFC 9068、Phase 8 `/userinfo` 只读（影响 lite 改昵称）。
-- **短信签名报备**：生产短信签名“[短信签名已脱敏]”运营商实名报备仍在检测中，报备完成前短信验证码可能被运营商退回 `PORT_NOT_REGISTERED`；邮件验证码与登录链路不受影响。
+- **短信签名报备**：生产短信签名的运营商实名报备状态通过阿里云控制台或 `aliyun dysmsapi get-sms-sign` 查询（命令与状态码见 `docs/dev-guide/provider/sms-delivery.md`），仓库不记录签名名、模板 ID 与报备状态；报备完成前短信验证码可能被运营商退回 `PORT_NOT_REGISTERED`，邮件验证码与登录链路不受影响。
 - **冷启动**：共享 RDS Serverless AutoPause 保留省钱；首次访问数据库唤醒约 1 分钟、可能超过网关超时（502/503/504），属基础设施暂时不可用，不是认证失败——已在 `docs/user-guide/provider.md` 写明重试策略。
 - **API 网关**：`api.quanttide.com/qtcloud-auth` 统一入口由系统层预留，不在本仓 Terraform 内。

@@ -58,15 +58,13 @@ variable "sms_driver" {
 }
 
 variable "sms_sign_name" {
-  description = "短信签名（provider 环境变量 SMS_SIGN_NAME；如“[短信签名已脱敏]”，资质审核通过；[已驳回签名已脱敏]因简称省略主体信息被驳回）"
+  description = "短信签名（provider 环境变量 SMS_SIGN_NAME；由 CI 经 secret 注入，仓库不保存具体值）"
   type        = string
-  default     = "[短信签名已脱敏]"
 }
 
 variable "sms_template_code" {
-  description = "短信模板 ID（provider 环境变量 SMS_TEMPLATE_CODE；验证码模板，参数 $${code}）"
+  description = "短信模板 ID（provider 环境变量 SMS_TEMPLATE_CODE；验证码模板，参数 $${code}，由 CI 经 secret 注入）"
   type        = string
-  default     = "[模板 ID 已脱敏]"
 }
 
 variable "sms_access_key_id" {

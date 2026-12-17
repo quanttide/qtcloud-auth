@@ -30,8 +30,8 @@
 | `JWT_PRIVATE_KEY` | `var.jwt_private_key` | RS256 签名私钥，`base64(PEM)` 单行，生产必须显式配置 |
 | `ADMIN_PASSWORD` | `var.admin_password` | 种子管理员密码，生产必须显式配置 |
 | `SMS_DRIVER` | `var.sms_driver` | `console` 输出到日志，`aliyun` 走阿里云短信，对接参考 [aliyun-sms-integration](../../../../data/library/aliyun-sms-integration.md) |
-| `SMS_SIGN_NAME` | `var.sms_sign_name` | 短信签名（如“[短信签名已脱敏]”，资质审核通过；[已驳回签名已脱敏]因简称省略主体信息被驳回） |
-| `SMS_TEMPLATE_CODE` | `var.sms_template_code` | 验证码模板 ID（`[模板 ID 已脱敏]`，模板参数 `${code}`） |
+| `SMS_SIGN_NAME` | `var.sms_sign_name` | 短信签名（必填变量，CI 经 `secrets.SMS_SIGN_NAME` 注入，仓库不保存具体值） |
+| `SMS_TEMPLATE_CODE` | `var.sms_template_code` | 验证码模板 ID（必填变量，CI 经 `secrets.SMS_TEMPLATE_CODE` 注入，模板参数 `${code}`） |
 | `SMS_ACCESS_KEY_ID` / `SMS_ACCESS_KEY_SECRET` | `var.sms_access_key_id` / `var.sms_access_key_secret` | 短信 AccessKey（复用 org 的 `ALIYUN_ACCESS_KEY_ID/SECRET`，CI 注入 `TF_VAR_sms_access_key_*`） |
 | `EMAIL_DRIVER` | `var.email_driver` | `console` 输出到日志，`aliyun` 走阿里云邮件推送（DirectMail） |
 | `EMAIL_ACCOUNT_NAME` / `EMAIL_FROM_ALIAS` | `var.email_account_name` / `var.email_from_alias` | 发信地址（`noreply@notify.quanttide.com`，发信子域 `notify.quanttide.com` 与主域飞书邮箱隔离）与发件人显示名 |
