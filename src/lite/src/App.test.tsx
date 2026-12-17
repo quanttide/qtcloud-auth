@@ -104,8 +104,8 @@ describe('登录闸门', () => {
   })
 })
 
-describe('验证码登录 / 注册', () => {
-  it('登录页提供注册入口，未注册手机号验证后自动建号并登录', async () => {
+describe('注册页', () => {
+  it('登录页可切到独立注册页，手机号验证后建号并登录', async () => {
     window.history.pushState({}, '', '/')
     const calls: Array<{ url: string; init?: RequestInit }> = []
     vi.stubGlobal(
@@ -127,9 +127,10 @@ describe('验证码登录 / 注册', () => {
     )
     render(<App />)
 
-    // 登录页可见注册入口，切入验证码模式后提示自动建号
-    fireEvent.click(screen.getByRole('button', { name: '验证码登录 / 注册' }))
-    expect(screen.getByText('未注册的手机号验证后自动创建账号。')).toBeInTheDocument()
+    // 登录页只有登录，注册是独立入口
+    expect(screen.queryByRole('heading', { name: '注册量潮账号' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '注册' }))
+    expect(screen.getByRole('heading', { name: '注册量潮账号' })).toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText('手机号'), { target: { value: '13800138000' } })
     fireEvent.click(screen.getByRole('button', { name: '发送验证码' }))
@@ -137,16 +138,16 @@ describe('验证码登录 / 注册', () => {
     expect(calls.some((c) => c.url.endsWith('/oauth/sms/send'))).toBe(true)
 
     fireEvent.change(screen.getByLabelText('验证码'), { target: { value: '123456' } })
-    fireEvent.click(screen.getByRole('button', { name: '登录 / 注册' }))
+    fireEvent.click(screen.getByRole('button', { name: '注册' }))
 
-    // 验证码首登成功：token 落到本地存储，进入个人资料页
+    // 验证码首登建号成功：token 落到本地存储，进入个人资料页
     expect(await screen.findByText('量潮同学')).toBeInTheDocument()
     expect(localStorage.getItem('quanttide-auth-jwt')).toBe('jwt-sms')
     const tokenCall = calls.find((c) => c.url.endsWith('/oauth/token'))
     expect(String(tokenCall?.init?.body)).toContain('grant_type=sms_code')
   })
 
-  it('验证码错误提示中文且停留在登录页', async () => {
+  it('验证码错误提示中文且停留在注册页', async () => {
     window.history.pushState({}, '', '/')
     vi.stubGlobal(
       'fetch',
@@ -166,14 +167,26 @@ describe('验证码登录 / 注册', () => {
     )
     render(<App />)
 
-    fireEvent.click(screen.getByRole('button', { name: '验证码登录 / 注册' }))
+    fireEvent.click(screen.getByRole('button', { name: '注册' }))
     fireEvent.change(screen.getByLabelText('手机号'), { target: { value: '13800138000' } })
     fireEvent.change(screen.getByLabelText('验证码'), { target: { value: '000000' } })
-    fireEvent.click(screen.getByRole('button', { name: '登录 / 注册' }))
+    fireEvent.click(screen.getByRole('button', { name: '注册' }))
 
     expect(await screen.findByText('验证码无效或已过期')).toBeInTheDocument()
     expect(localStorage.getItem('quanttide-auth-jwt')).toBeNull()
-    expect(screen.getByRole('button', { name: '登录 / 注册' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '注册量潮账号' })).toBeInTheDocument()
+  })
+
+  it('注册页可以切回登录页', async () => {
+    window.history.pushState({}, '', '/')
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: '注册' }))
+    expect(screen.getByRole('heading', { name: '注册量潮账号' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: '登录' }))
+    expect(screen.getByRole('heading', { name: '量潮账号中心' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '登录' })).toBeInTheDocument()
   })
 })
 

@@ -19,7 +19,7 @@ npm test
 ```
 src/
 ├── routes.ts          # 路由路径的唯一来源（账号信息 / 访问令牌 / 修改密码 / 设备确认）
-├── pages/             # Login / Account / ChangePassword / Tokens / Activate
+├── pages/             # Login / Register / Account / ChangePassword / Security / Activate
 ├── components/        # AppBar（顶部导航）/ BrandMark（品牌标识）
 ├── services/          # authClient 实例与邮箱/手机号验证等登录态写操作
 └── App.tsx            # 登录闸门 + 路由装配
@@ -32,7 +32,7 @@ src/
 | 动作 | 端点 |
 |------|------|
 | 登录 | `POST /oauth/token`（`grant_type=password`） |
-| 验证码登录 / 注册 | `POST /oauth/sms/send`、`POST /oauth/token`（`grant_type=sms_code`） |
+| 注册（手机号验证码） | `POST /oauth/sms/send`、`POST /oauth/token`（`grant_type=sms_code`） |
 | 账号信息 | `GET /userinfo` |
 | 改昵称 | `POST /userinfo`（网关不支持 PATCH） |
 | 改密码 | `POST /oauth/password/change` |

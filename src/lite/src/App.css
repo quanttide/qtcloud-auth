@@ -833,28 +833,11 @@
   margin-top: 20px;
 }
 
-.authTabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 12px;
-}
-
-.authTab {
-  flex: 1;
-  border: none;
-  background: none;
-  padding: 10px 4px;
+.authSwitch {
+  margin-top: 16px;
+  text-align: center;
   font-size: 14px;
   color: var(--ink-soft);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-}
-
-.authTabActive {
-  color: var(--primary);
-  font-weight: 600;
-  border-bottom-color: var(--primary);
 }
 
 .authFoot {

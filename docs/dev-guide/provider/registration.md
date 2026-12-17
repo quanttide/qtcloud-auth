@@ -11,7 +11,7 @@
 
 ## 决策：建号必须过手机验证码
 
-验证码是人机门：没有真实手机收不到码，机器无法批量建号。免验证注册旁门关闭，注册统一走验证码首登建号，需要密码的账号注册后经 `/oauth/password/change` 设置。lite 登录页提供“验证码登录 / 注册”入口，未注册手机号验证后自动建号。
+验证码是人机门：没有真实手机收不到码，机器无法批量建号。免验证注册旁门关闭，注册统一走验证码首登建号，需要密码的账号注册后经 `/oauth/password/change` 设置。lite 的注册页提供手机号验证码注册入口，未注册手机号验证后自动建号。
 
 落地采用方案 A（已实现）：环境开关 `REGISTRATION_DISABLED`，置真后 `POST /oauth/register` 返回 403 `access_denied`；Terraform 经 `var.registration_disabled` 注入，生产建议开启。方案 B（register 必须带验证码）不再需要。
 
