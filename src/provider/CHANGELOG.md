@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.3] - 2026-12-17
+
+- 0.1.3 正式版，代码与 `0.1.3-rc.1` 一致，无新增变更。自 `0.1.2` 起累积的能力自本版起按正式版维护：手机号验证码注册端点 `POST /oauth/sms/register`（验证码门建号并写入密码，不受 `REGISTRATION_DISABLED` 影响）；`go test ./...` 全绿
+
 ## [0.1.3-rc.1] - 2026-12-17
 
 - 新增手机号验证码注册端点 `POST /oauth/sms/register`：请求体 `{phone, code, password}`，验证码校验通过后以手机号为用户名建号并写入密码（`phone_verified=true`），成功即签发令牌；验证码无效 400 `invalid_grant`、手机号已注册 409 `phone_taken`、密码少于 6 位或参数非法 400 `invalid_request`；验证码先验证后查重；不受 `REGISTRATION_DISABLED` 影响（验证码门正门）。配套单测 6 例；lite 注册页接上设置密码
