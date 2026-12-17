@@ -122,6 +122,7 @@ func main() {
 	mux.HandleFunc("GET /healthz", api.Healthz)
 	mux.HandleFunc("POST /oauth/token", handler.Token)
 	mux.HandleFunc("POST /oauth/sms/send", handler.SendCode)
+	mux.HandleFunc("POST /oauth/sms/register", handler.RegisterBySMS)
 	mux.HandleFunc("POST /oauth/register", handler.Register)
 	// 邮箱验证：只认登录态，收件地址取自账号自己的记录
 	mux.HandleFunc("POST /oauth/email/send", handler.AuthMiddleware(http.HandlerFunc(handler.SendEmailCode)).ServeHTTP)

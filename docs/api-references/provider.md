@@ -3,6 +3,7 @@
 认证服务提供以下端点：
 
 - `POST /oauth/register`：用户名密码注册；
+- `POST /oauth/sms/register`：手机号验证码注册；
 - `POST /oauth/token`：统一认证入口；
 - `POST /oauth/sms/send`：发送短信验证码；
 - `GET /userinfo`：获取当前用户信息；
@@ -24,6 +25,18 @@
 用户名、邮箱、手机号三者均须唯一，任一冲突返回 409。注册成功即签发令牌，响应与 `/oauth/token` 相同（见下文）。
 
 请求体非法、字段缺失或格式无效返回 400。
+
+## POST /oauth/sms/register
+
+手机号验证码注册，建号必须过手机验证码；不受 `REGISTRATION_DISABLED` 影响（它是验证码门正门，不是免验证旁门）。请求体为 JSON：
+
+- `phone`：必填，手机号；
+- `code`：必填，短信验证码，先经 `POST /oauth/sms/send` 发到该手机号；
+- `password`：必填，至少 6 个字符。
+
+验证码校验通过后，以手机号为用户名的账号建号并写入密码，`phone_verified` 置真；注册成功即签发令牌，响应与 `/oauth/token` 相同（见下文）。
+
+验证码无效、过期或已使用返回 400 `invalid_grant`；手机号已注册返回 409 `phone_taken`；手机号格式无效、缺少验证码或密码少于 6 位返回 400 `invalid_request`。验证码先验证、后查重，未持验证码不能探测手机号是否已注册。
 
 ## POST /oauth/token
 

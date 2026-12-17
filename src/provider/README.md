@@ -36,6 +36,7 @@
 | POST | `/oauth/sms/send` | 发送手机验证码 |
 | GET  | `/userinfo` | 获取当前用户信息（OIDC 标准） |
 | POST | `/oauth/register` | 注册账号（用户名 3—64 位、密码至少 6 位），成功即返回令牌 |
+| POST | `/oauth/sms/register` | 手机号验证码 + 密码注册（验证码门），成功即返回令牌 |
 | POST | `/oauth/password/change` | 改密码（需登录态） |
 | POST | `/userinfo` | 更新当前用户昵称（需登录态） |
 | POST | `/tokens` | 创建长期访问令牌（需登录态），明文只返回一次 |
