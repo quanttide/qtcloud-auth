@@ -148,27 +148,35 @@ export const verifyEmailChange = async (email: string, code: string): Promise<vo
 
 // ── 短信验证码注册 ──
 // 注册独立成页（pages/Register.tsx）；建号必须过手机验证码（docs/dev-guide/provider/registration.md）：
-// 验证码首登即建号（POST /oauth/token，grant_type=sms_code）。
+// 手机号 + 验证码 + 密码经 POST /oauth/sms/register 建号并签发令牌。
 // toolkit 0.1.2 还没有短信注册方法，先页内 fetch 并写默认存储键，等新版本上 npm 后换回。
 
 /** 登录态存储键：与 quanttide-auth 的默认 storageKey 一致，react-quanttide-auth 读同一个键 */
 const TOKEN_STORAGE_KEY = 'quanttide-auth-jwt'
 
-/** 验证码注册错误码 → 界面中文提示 */
-const SMS_REGISTER_ERROR_HINTS: Record<string, string> = {
-  invalid_grant: '验证码无效或已过期',
-  account_disabled: '账号已停用，请联系管理员',
-  invalid_request: '手机号格式无效',
+/** 短信注册错误映射：先按错误码，再按服务端描述细分 */
+function smsRegisterErrorMessage(error: string | undefined, description: string | undefined, status: number): string {
+  if (error === 'invalid_grant') return '验证码无效或已过期'
+  if (error === 'phone_taken') return '该手机号已注册，请直接登录'
+  if (error === 'invalid_request') {
+    if (description?.includes('password')) return '设置密码至少 6 位'
+    return '手机号或验证码格式无效'
+  }
+  return description ?? error ?? `HTTP ${status}`
 }
 
-/** 手机验证码注册（POST /oauth/token，grant_type=sms_code）：验证码首登即建号，成功写入本地 token */
-export const registerWithSms = async (phone: string, code: string): Promise<void> => {
+/** 手机验证码注册（POST /oauth/sms/register）：验证码校验通过后以手机号 + 密码建号，成功写入本地 token */
+export const registerWithSms = async (
+  phone: string,
+  code: string,
+  password: string,
+): Promise<void> => {
   let resp: Response
   try {
-    resp = await fetch(`${DEFAULT_BASE_URL}/oauth/token`, {
+    resp = await fetch(`${DEFAULT_BASE_URL}/oauth/sms/register`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'sms_code', phone, code }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, code, password }),
     })
   } catch {
     throw new AuthError(WAKING_HINT, 0)
@@ -178,8 +186,10 @@ export const registerWithSms = async (phone: string, code: string): Promise<void
       error?: string
       error_description?: string
     }
-    const hint = body.error ? SMS_REGISTER_ERROR_HINTS[body.error] : undefined
-    throw new AuthError(hint ?? body.error_description ?? body.error ?? `HTTP ${resp.status}`, resp.status)
+    throw new AuthError(
+      smsRegisterErrorMessage(body.error, body.error_description, resp.status),
+      resp.status,
+    )
   }
   const body = (await resp.json()) as { access_token?: string }
   if (!body.access_token) {

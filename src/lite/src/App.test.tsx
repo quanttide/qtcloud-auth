@@ -115,7 +115,7 @@ describe('注册页', () => {
         if (String(url).endsWith('/oauth/sms/send')) {
           return { ok: true, status: 200, json: async () => ({ message: 'code sent' }) }
         }
-        if (String(url).endsWith('/oauth/token')) {
+        if (String(url).endsWith('/oauth/sms/register')) {
           return {
             ok: true,
             status: 200,
@@ -138,13 +138,15 @@ describe('注册页', () => {
     expect(calls.some((c) => c.url.endsWith('/oauth/sms/send'))).toBe(true)
 
     fireEvent.change(screen.getByLabelText('验证码'), { target: { value: '123456' } })
+    fireEvent.change(screen.getByLabelText('设置密码'), { target: { value: 'secret1' } })
+    fireEvent.change(screen.getByLabelText('确认密码'), { target: { value: 'secret1' } })
     fireEvent.click(screen.getByRole('button', { name: '注册' }))
 
-    // 验证码首登建号成功：token 落到本地存储，进入个人资料页
+    // 验证码注册成功：token 落到本地存储，进入个人资料页
     expect(await screen.findByText('量潮同学')).toBeInTheDocument()
     expect(localStorage.getItem('quanttide-auth-jwt')).toBe('jwt-sms')
-    const tokenCall = calls.find((c) => c.url.endsWith('/oauth/token'))
-    expect(String(tokenCall?.init?.body)).toContain('grant_type=sms_code')
+    const registerCall = calls.find((c) => c.url.endsWith('/oauth/sms/register'))
+    expect(String(registerCall?.init?.body)).toContain('"password":"secret1"')
   })
 
   it('验证码错误提示中文且停留在注册页', async () => {
@@ -152,7 +154,7 @@ describe('注册页', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        if (String(url).endsWith('/oauth/token')) {
+        if (String(url).endsWith('/oauth/sms/register')) {
           return {
             ok: false,
             status: 400,
@@ -170,11 +172,25 @@ describe('注册页', () => {
     fireEvent.click(screen.getByRole('button', { name: '注册' }))
     fireEvent.change(screen.getByLabelText('手机号'), { target: { value: '13800138000' } })
     fireEvent.change(screen.getByLabelText('验证码'), { target: { value: '000000' } })
+    fireEvent.change(screen.getByLabelText('设置密码'), { target: { value: 'secret1' } })
+    fireEvent.change(screen.getByLabelText('确认密码'), { target: { value: 'secret1' } })
     fireEvent.click(screen.getByRole('button', { name: '注册' }))
 
     expect(await screen.findByText('验证码无效或已过期')).toBeInTheDocument()
     expect(localStorage.getItem('quanttide-auth-jwt')).toBeNull()
     expect(screen.getByRole('heading', { name: '注册量潮账号' })).toBeInTheDocument()
+  })
+
+  it('注册页密码校验即时反馈', async () => {
+    window.history.pushState({}, '', '/')
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: '注册' }))
+    fireEvent.change(screen.getByLabelText('设置密码'), { target: { value: '123' } })
+    expect(await screen.findByText('设置密码至少 6 位')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('设置密码'), { target: { value: 'secret1' } })
+    fireEvent.change(screen.getByLabelText('确认密码'), { target: { value: 'secret2' } })
+    expect(await screen.findByText('两次输入的密码不一致')).toBeInTheDocument()
   })
 
   it('注册页可以切回登录页', async () => {

@@ -32,7 +32,7 @@ src/
 | 动作 | 端点 |
 |------|------|
 | 登录 | `POST /oauth/token`（`grant_type=password`） |
-| 注册（手机号验证码） | `POST /oauth/sms/send`、`POST /oauth/token`（`grant_type=sms_code`） |
+| 注册（手机号验证码 + 密码） | `POST /oauth/sms/send`、`POST /oauth/sms/register` |
 | 账号信息 | `GET /userinfo` |
 | 改昵称 | `POST /userinfo`（网关不支持 PATCH） |
 | 改密码 | `POST /oauth/password/change` |
