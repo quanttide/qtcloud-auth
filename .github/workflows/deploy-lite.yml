@@ -52,6 +52,8 @@ jobs:
       TF_VAR_admin_password: unused-by-lite
       TF_VAR_sms_access_key_id: unused-by-lite
       TF_VAR_sms_access_key_secret: unused-by-lite
+      TF_VAR_sms_sign_name: unused-by-lite
+      TF_VAR_sms_template_code: unused-by-lite
       TF_VAR_email_access_key_id: unused-by-lite
       TF_VAR_email_access_key_secret: unused-by-lite
       TF_LITE_TARGETS: >-
