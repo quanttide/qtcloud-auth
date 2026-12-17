@@ -2,6 +2,12 @@
 
 各 scope 的详细变更见 [`src/provider/CHANGELOG.md`](src/provider/CHANGELOG.md)、[`src/lite/CHANGELOG.md`](src/lite/CHANGELOG.md)、[`src/studio/CHANGELOG.md`](src/studio/CHANGELOG.md) 与 [`src/cli/CHANGELOG.md`](src/cli/CHANGELOG.md)；此处记录仓库级与跨 scope 变更。
 
+## Unreleased
+
+### 文档
+
+- `docs/dev-guide/provider` 新增 `tenant.md`：量潮云多租户模型 v1 领域规范——Organization 归属主体与 Tenant 隔离主体分离、Membership 成员关系、Tenant Role 与 Platform Role 拆分、Tenant Context 与租户选择规则、API 契约、OSS 桶存储结构与三阶段实施路径；开发指南索引同步。
+
 ## 0.1.0 (2026-12-16)
 
 首个多 scope 正式版基线：认证服务、用户自服务端、管理后台与命令行统一到 0.1 正式版。

@@ -14,6 +14,7 @@
 - [验证码](../provider/verification-code.md) —— 验证码生命周期与防滥用
 - [短信送达与签名报备](../provider/sms-delivery.md) —— 阿里云短信签名规则、运营商实名报备与送达排查
 - [存量账号治理](../provider/legacy-accounts.md) —— 未验证手机账号的清理与补验
+- [租户领域规范](../provider/tenant.md) —— 量潮云多租户模型：Organization、Tenant、Membership 与 Tenant Context
 - [本地开发与配置](../provider/development.md) —— 环境变量、启动、测试与扩展点
 
 ## studio · 管理后台
