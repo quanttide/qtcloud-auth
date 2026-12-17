@@ -62,7 +62,7 @@ def page(browser):
 
 
 def _register(base_url: str, email: str | None = None) -> str:
-    """经 API 注册一个新账号（lite 无注册页），返回用户名。"""
+    """经 API 注册一个新账号（测试数据准备，不走短信验证码），返回用户名。"""
     username = f"lite_e2e_{uuid.uuid4().hex[:8]}"
     payload: dict[str, str] = {"username": username, "password": "secret1"}
     if email:
@@ -78,7 +78,7 @@ def _login(page: Page, username: str, password: str = "secret1") -> None:
     page.keyboard.insert_text(username)
     page.locator("#login-password").click()
     page.keyboard.insert_text(password)
-    page.get_by_role("button", name="登录").click()
+    page.get_by_role("button", name="登录", exact=True).click()
     expect(page.get_by_role("heading", name="个人资料")).to_be_visible(timeout=10000)
 
 
@@ -198,10 +198,10 @@ def test_login_wrong_password_rejected(page: Page, base_url: str):
     username = _register(base_url)
     page.locator("#login-username").fill(username)
     page.locator("#login-password").fill("wrong-password")
-    page.get_by_role("button", name="登录").click()
+    page.get_by_role("button", name="登录", exact=True).click()
 
     expect(page.get_by_role("alert")).to_have_text("账号或密码错误", timeout=10000)
-    expect(page.get_by_role("button", name="登录")).to_be_visible()
+    expect(page.get_by_role("button", name="登录", exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name="个人资料")).to_have_count(0)
 
 
@@ -380,8 +380,8 @@ def test_logout_returns_to_login(page: Page, base_url: str):
 
     page.get_by_role("button", name="账号菜单").click()
     page.get_by_role("menuitem", name="退出登录").click()
-    expect(page.get_by_role("button", name="登录")).to_be_visible(timeout=10000)
+    expect(page.get_by_role("button", name="登录", exact=True)).to_be_visible(timeout=10000)
 
     page.reload()
-    expect(page.get_by_role("button", name="登录")).to_be_visible(timeout=10000)
+    expect(page.get_by_role("button", name="登录", exact=True)).to_be_visible(timeout=10000)
     expect(page.get_by_role("heading", name="个人资料")).to_have_count(0)

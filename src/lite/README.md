@@ -32,6 +32,7 @@ src/
 | 动作 | 端点 |
 |------|------|
 | 登录 | `POST /oauth/token`（`grant_type=password`） |
+| 验证码登录 / 注册 | `POST /oauth/sms/send`、`POST /oauth/token`（`grant_type=sms_code`） |
 | 账号信息 | `GET /userinfo` |
 | 改昵称 | `POST /userinfo`（网关不支持 PATCH） |
 | 改密码 | `POST /oauth/password/change` |

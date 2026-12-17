@@ -145,3 +145,44 @@ export const verifyEmailChange = async (email: string, code: string): Promise<vo
     throw new AuthError(await oauthErrorMessage(resp), resp.status)
   }
 }
+
+// ── 短信验证码登录 / 注册 ──
+// 建号必须过手机验证码（docs/dev-guide/provider/registration.md）：手机号未注册时验证码首登即建号。
+// toolkit 0.1.2 还没有短信登录方法，先页内 fetch 并写默认存储键，等新版本上 npm 后换回。
+
+/** 登录态存储键：与 quanttide-auth 的默认 storageKey 一致，react-quanttide-auth 读同一个键 */
+const TOKEN_STORAGE_KEY = 'quanttide-auth-jwt'
+
+/** 短信登录错误码 → 界面中文提示 */
+const SMS_LOGIN_ERROR_HINTS: Record<string, string> = {
+  invalid_grant: '验证码无效或已过期',
+  account_disabled: '账号已停用，请联系管理员',
+  invalid_request: '手机号格式无效',
+}
+
+/** 手机验证码登录 / 注册（POST /oauth/token，grant_type=sms_code）：成功即写入本地 token */
+export const smsLogin = async (phone: string, code: string): Promise<void> => {
+  let resp: Response
+  try {
+    resp = await fetch(`${DEFAULT_BASE_URL}/oauth/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'sms_code', phone, code }),
+    })
+  } catch {
+    throw new AuthError(WAKING_HINT, 0)
+  }
+  if (!resp.ok) {
+    const body = (await resp.json().catch(() => ({}))) as {
+      error?: string
+      error_description?: string
+    }
+    const hint = body.error ? SMS_LOGIN_ERROR_HINTS[body.error] : undefined
+    throw new AuthError(hint ?? body.error_description ?? body.error ?? `HTTP ${resp.status}`, resp.status)
+  }
+  const body = (await resp.json()) as { access_token?: string }
+  if (!body.access_token) {
+    throw new AuthError('登录响应缺少 access_token')
+  }
+  localStorage.setItem(TOKEN_STORAGE_KEY, body.access_token)
+}

@@ -104,6 +104,79 @@ describe('登录闸门', () => {
   })
 })
 
+describe('验证码登录 / 注册', () => {
+  it('登录页提供注册入口，未注册手机号验证后自动建号并登录', async () => {
+    window.history.pushState({}, '', '/')
+    const calls: Array<{ url: string; init?: RequestInit }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url: String(url), init })
+        if (String(url).endsWith('/oauth/sms/send')) {
+          return { ok: true, status: 200, json: async () => ({ message: 'code sent' }) }
+        }
+        if (String(url).endsWith('/oauth/token')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ access_token: 'jwt-sms', token_type: 'Bearer' }),
+          }
+        }
+        return { ok: true, status: 200, json: async () => USERINFO }
+      }),
+    )
+    render(<App />)
+
+    // 登录页可见注册入口，切入验证码模式后提示自动建号
+    fireEvent.click(screen.getByRole('button', { name: '验证码登录 / 注册' }))
+    expect(screen.getByText('未注册的手机号验证后自动创建账号。')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('手机号'), { target: { value: '13800138000' } })
+    fireEvent.click(screen.getByRole('button', { name: '发送验证码' }))
+    expect(await screen.findByText('验证码已发送，请查收短信')).toBeInTheDocument()
+    expect(calls.some((c) => c.url.endsWith('/oauth/sms/send'))).toBe(true)
+
+    fireEvent.change(screen.getByLabelText('验证码'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: '登录 / 注册' }))
+
+    // 验证码首登成功：token 落到本地存储，进入个人资料页
+    expect(await screen.findByText('量潮同学')).toBeInTheDocument()
+    expect(localStorage.getItem('quanttide-auth-jwt')).toBe('jwt-sms')
+    const tokenCall = calls.find((c) => c.url.endsWith('/oauth/token'))
+    expect(String(tokenCall?.init?.body)).toContain('grant_type=sms_code')
+  })
+
+  it('验证码错误提示中文且停留在登录页', async () => {
+    window.history.pushState({}, '', '/')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).endsWith('/oauth/token')) {
+          return {
+            ok: false,
+            status: 400,
+            json: async () => ({
+              error: 'invalid_grant',
+              error_description: 'invalid or expired verification code',
+            }),
+          }
+        }
+        return { ok: true, status: 200, json: async () => ({ message: 'code sent' }) }
+      }),
+    )
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: '验证码登录 / 注册' }))
+    fireEvent.change(screen.getByLabelText('手机号'), { target: { value: '13800138000' } })
+    fireEvent.change(screen.getByLabelText('验证码'), { target: { value: '000000' } })
+    fireEvent.click(screen.getByRole('button', { name: '登录 / 注册' }))
+
+    expect(await screen.findByText('验证码无效或已过期')).toBeInTheDocument()
+    expect(localStorage.getItem('quanttide-auth-jwt')).toBeNull()
+    expect(screen.getByRole('button', { name: '登录 / 注册' })).toBeInTheDocument()
+  })
+})
+
 describe('冷启动唤醒', () => {
   // 唤醒重试已收进 quanttide-auth 包内（502/503/504 自动重试 3 次 × 3 秒），
   // 页面通过 onRetry 拿到进度——重试期间不是一句干等的「登录中…」

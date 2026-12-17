@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from 'react-quanttide-auth'
 import AppBar from './components/AppBar'
@@ -38,11 +39,11 @@ export function AppRoutes() {
 // 登录闸门：本地有 token 进主界面，否则进登录页。
 // 未登录时不挂路由，浏览器地址保持原始目标（如 /activate?user_code=…）；
 // 登录成功后 BrowserRouter 挂载并读取当前地址，自动回到原始目标，否则落到 /。
-function Shell() {
+function Shell({ onLoggedIn }: { onLoggedIn: () => void }) {
   const { token } = useAuth()
 
   if (!token) {
-    return <Login />
+    return <Login onLoggedIn={onLoggedIn} />
   }
 
   return (
@@ -55,9 +56,13 @@ function Shell() {
 }
 
 function App() {
+  // 短信登录成功后 token 已写入本地存储；换 key 重挂 AuthProvider，
+  // 让它按存储重新初始化登录态（useAuth 未提供 setToken）。
+  const [sessionEpoch, setSessionEpoch] = useState(0)
+
   return (
-    <AuthProvider>
-      <Shell />
+    <AuthProvider key={sessionEpoch}>
+      <Shell onLoggedIn={() => setSessionEpoch((n) => n + 1)} />
     </AuthProvider>
   )
 }
