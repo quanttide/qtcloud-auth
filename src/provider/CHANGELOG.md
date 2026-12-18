@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.4-alpha.1] - 2026-12-18
+
+- 新增标准 SSO/OIDC 能力：`GET/POST /oauth/authorize` 授权码登录（内置登录页 + `qtcloud_sso` 会话 Cookie）、`grant_type=authorization_code` + PKCE（公共客户端强制 S256）、`id_token`（RS256，`kid` 对应 JWKS）、`GET /.well-known/openid-configuration`、`GET /jwks`（兼容 `/keys`）；`/userinfo` 补充 `preferred_username` / `name` / `phone_number` / `phone_number_verified` 标准 claims
+- 新增客户端登记管理端点 `POST /admin/clients`、`GET /admin/clients`、`DELETE /admin/clients/{id}`：`client_secret` 明文只返回一次、库里只存哈希，重定向地址精确匹配校验
+- 新增环境变量 `OIDC_ISSUER`（Terraform 变量 `oidc_issuer`，默认 `https://api.quanttide.com/qtcloud-auth`），用于发现文档、id_token `iss` 与授权端点 URL；配套 Gitea 接入文档 `docs/dev-guide/provider/oidc.md`
+
 ## [0.1.3] - 2026-12-17
 
 - 0.1.3 正式版，代码与 `0.1.3-rc.1` 一致，无新增变更。自 `0.1.2` 起累积的能力自本版起按正式版维护：手机号验证码注册端点 `POST /oauth/sms/register`（验证码门建号并写入密码，不受 `REGISTRATION_DISABLED` 影响）；`go test ./...` 全绿
