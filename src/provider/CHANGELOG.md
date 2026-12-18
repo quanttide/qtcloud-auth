@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.4-beta.1] - 2026-12-18
+
+- 将 `0.1.4-alpha.1` 提升为 `0.1.4-beta.1`：标准 OIDC SSO 能力（授权码 + PKCE、`id_token`、发现文档、JWKS、客户端登记与 `/userinfo` 标准 claims）纳入 beta 基线
+
 ## [0.1.4-alpha.1] - 2026-12-18
 
 - 新增标准 SSO/OIDC 能力：`GET/POST /oauth/authorize` 授权码登录（内置登录页 + `qtcloud_sso` 会话 Cookie）、`grant_type=authorization_code` + PKCE（公共客户端强制 S256）、`id_token`（RS256，`kid` 对应 JWKS）、`GET /.well-known/openid-configuration`、`GET /jwks`（兼容 `/keys`）；`/userinfo` 补充 `preferred_username` / `name` / `phone_number` / `phone_number_verified` 标准 claims
