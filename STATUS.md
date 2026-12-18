@@ -2,14 +2,14 @@
 
 qtcloud-auth 各 scope 的当前状态快照（2026-12-18）。版本事实源在各 scope 的 tag 与 CHANGELOG；本文件只做快照，过时即刷新。
 
-> 最新提交：`11e926d` release(provider): 0.1.4-alpha.1
+> 最新提交：`98c45d6` release(provider): 0.1.4-beta.1
 > 工作区：干净
 
 ## 各 scope
 
 | scope | 目录 | 技术栈 | 版本 | 最新 tag | 发布 / 部署 | 现状 |
 |:--|:--|:--|:--|:--|:--|:--|
-| `provider` | `src/provider` | Go | `0.1.4-alpha.1` | `provider/v0.1.4-alpha.1` | `deploy-provider.yml`（`provider/*` tag → Docker 双通道 → FC 3.0，Terraform 见 `manifests/terraform`） | 已是最新，未发布提交 0。0.1.4-alpha.1 在 0.1.3 基础上新增标准 OIDC SSO 能力：`GET/POST /oauth/authorize` 授权码登录（内置登录页、`qtcloud_sso` 会话 Cookie）、`grant_type=authorization_code` + PKCE（公共客户端强制 S256）、RS256 `id_token`、`GET /.well-known/openid-configuration`、`GET /jwks`（兼容 `/keys`）、`/admin/clients` 客户端登记管理；`/userinfo` 补充标准 claims（保留旧字段）；新增 `OIDC_ISSUER` 配置、Terraform 变量注入与 Gitea 接入文档。API 网关已补 7 条 OIDC 路由。Deploy Provider CI ✓。部署形态：FC 3.0 custom-container + 共享 RDS Serverless（空闲 AutoPause，首次访问冷启动约 1 分钟，网关可能回 502/503/504，官方客户端按“提示唤醒 + 重试 3 次 × 3 秒”处理）。下一阶段为 ROADMAP 的 v0.2.0 |
+| `provider` | `src/provider` | Go | `0.1.4-beta.1` | `provider/v0.1.4-beta.1` | `deploy-provider.yml`（`provider/*` tag → Docker 双通道 → FC 3.0，Terraform 见 `manifests/terraform`） | 已是最新，未发布提交 0。0.1.4-beta.1 承接 0.1.4-alpha.1 的标准 OIDC SSO 能力：`GET/POST /oauth/authorize` 授权码登录（内置登录页、`qtcloud_sso` 会话 Cookie）、`grant_type=authorization_code` + PKCE（公共客户端强制 S256）、RS256 `id_token`、`GET /.well-known/openid-configuration`、`GET /jwks`（兼容 `/keys`）、`/admin/clients` 客户端登记管理；`/userinfo` 补充标准 claims（保留旧字段）；新增 `OIDC_ISSUER` 配置、Terraform 变量注入与 Gitea 接入文档。API 网关已补 7 条 OIDC 路由。Deploy Provider CI ✓。部署形态：FC 3.0 custom-container + 共享 RDS Serverless（空闲 AutoPause，首次访问冷启动约 1 分钟，网关可能回 502/503/504，官方客户端按“提示唤醒 + 重试 3 次 × 3 秒”处理）。下一阶段为 ROADMAP 的 v0.2.0 |
 | `lite` | `src/lite` | TypeScript（React + Vite） | `0.1.3` | `lite/v0.1.3` | `lite.auth.cloud.quanttide.com`（`deploy-lite.yml`，`lite/**` tag） | 已是最新，未发布提交 0。依赖 `quanttide-auth@0.1.2`、`react-quanttide-auth@0.1.2`。0.1.3 正式版（代码与 0.1.3-rc.3 一致）：登录与注册分离——登录页只做账号密码登录，注册独立成页（手机号 + 短信验证码 + 设置登录密码 / 确认密码，经 `POST /oauth/sms/register` 建号并登录）；账号中心收敛为“个人资料 / 账号安全”两页，支持手机号与邮箱绑定 / 更换、访问令牌管理与设备授权确认 |
 | `studio` | `src/studio` | Dart（Flutter Web） | `0.1.1` | `studio/v0.1.1` | `studio.auth.cloud.quanttide.com`（`deploy-studio.yml`，`studio/*` tag） | 已是最新，未发布提交 0。管理后台：管理概览 + 账号目录 + 账号详情抽屉，六列表格与前端搜索筛选，账号角色 / 用户名 / 邮箱维护与删除，左侧导航（桌面可折叠、窄屏覆盖抽屉），登录令牌接入 `sessionStorage` 刷新恢复；组件测试 34 项、集成测试 10 项、系统测试 7 项 |
 | `cli` | `src/cli` | Rust | `0.1.1` | `cli/v0.1.1` | GitHub Release（`cli/*` tag，无独立 CI 发布流水线） | 已是最新，未发布提交 0；GitHub Release 无附件，安装仍靠 `cargo install --path .`。设备码登录（RFC 8628）、`whoami`、`logout`（先在身份云撤销 PAT），本地凭据文件只保存 PAT；客户端遇 502/503/504 自动重试 3 次 × 3 秒 |
@@ -19,6 +19,7 @@ qtcloud-auth 各 scope 的当前状态快照（2026-12-18）。版本事实源�
 
 ## 近期已发（2026-12-18）
 
+- `provider/v0.1.4-beta.1`：`0.1.4-alpha.1` 提升为 beta 基线（代码不变：OIDC SSO 授权码 + PKCE、`id_token`、发现文档、JWKS、客户端登记）；Deploy Provider CI ✓。
 - `provider/v0.1.4-alpha.1`：新增标准 OIDC SSO 能力（授权码 + PKCE、`id_token`、发现文档、JWKS、客户端登记、`OIDC_ISSUER`）；API 网关新增 7 条 OIDC 路由。Deploy Provider CI ✓。
 
 ## 近期已发（2026-12-17）
