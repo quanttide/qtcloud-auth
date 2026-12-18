@@ -135,5 +135,5 @@ v0.2.0 按版本规则走 alpha → beta → rc 预发布。
 统一约束：
 
 - 签名算法固定 RS256，密钥经环境变量注入并支持 JWKS 轮换；
-- 每阶段合并后更新 `docs/api-references/provider.md`，Phase 3 完成前文档不得再声称「遵循 OIDC 标准」；
+- 每阶段合并后更新 `docs/api-references/provider/index.md`，Phase 3 完成前文档不得再声称「遵循 OIDC 标准」；
 - 每阶段以集成测试作为验收事实源，`pytest -m integration` 全绿方可合并。

@@ -164,7 +164,7 @@ Tenant Context 是 API 运行时的统一授权上下文，服务端验证 Membe
 ### 凭据处理流程
 
 1. 客户端携带 `Authorization: Bearer <access_token>` 请求业务 API；
-2. 量潮云 Provider 调用身份云 `GET /userinfo` 解析 User，见 [Provider API 参考](../../api-references/provider.md)；
+2. 量潮云 Provider 调用身份云 `GET /userinfo` 解析 User，见 [Provider API 参考](../../api-references/provider/index.md)；
 3. 以 `sub` 查询 Tenant Membership，得到可访问的 Tenant 集合；
 4. 结合 `X-Qtcloud-Tenant` 请求头选择当前 Tenant；
 5. 建立 Tenant Context，执行业务请求。
