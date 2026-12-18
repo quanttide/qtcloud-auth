@@ -11,6 +11,9 @@
 - Organization 是归属主体，Tenant 是隔离主体：一个 Organization 可以拥有多个 Tenant，一个 Tenant 在 v1 只归属一个 Organization。
 - Tenant 是权限边界，不是组织架构：Organization 的归属不自动产生 Tenant 的访问权限。
 - User 通过 Membership 访问 Tenant：User 身份由身份云（qtcloud-auth）管理，Tenant Membership 由量潮云 Provider 管理，未来可接入身份云组织能力。
+- Membership 是存储结构，不是领域对象：领域概念是 TenantUser、TenantOwner 与 TenantMember，由 Membership 记录派生。
+- Permission 是显性的授权事实：动作具名、归属于授权边界，授权判断只看有效权限集合；Role 只是预设授权模板，不参与运行时判断。
+- 身份事实归身份云，授权事实归量潮云 Provider：Permission 是 Provider 的领域模型，不引入独立的权限管理服务。
 - Tenant Context 是业务 API 的统一上下文：客户端可以选择 Tenant，但只能通过服务端验证后的 Membership 或绑定 Tenant 的项目令牌获得访问权限。
 
 按这条边界，模型可以自然支撑一个企业多个独立数据空间、一个用户加入多个企业、一个用户在不同数据空间拥有不同权限、Agent 绑定某个数据空间下的项目、企业更名不影响业务数据路径，同时不迫使 v1 实现复杂的企业组织管理系统。
@@ -65,9 +68,26 @@ Tenant 是真正的隔离单元，拥有独立的数据空间、成员关系、�
 
 User 由身份云（qtcloud-auth）管理。量潮云 Provider 不重复管理用户的基本身份信息，只使用身份云返回的 `sub` 作为稳定标识。
 
-### Membership
+### Permission
 
-Membership 是 User 对 Tenant 的访问关系，权限判断的核心。同一个用户可以属于多个 Organization、属于同一 Organization 下的多个 Tenant、属于不同 Organization 下的多个 Tenant，并在不同 Tenant 拥有不同角色。归属 Organization 不自动获得其下 Tenant 的访问权限：量潮科技的员工并不自动能访问量潮科技旗下所有 Tenant。
+Permission 是显性的授权事实：主体可以执行什么动作。每个 Permission 都是具名动作，必须归属于明确的授权边界——用户授权归属 Tenant，项目令牌授权归属 Project，脱离授权边界的 Permission 不存在。
+
+v1 词表平台统一，共四项：
+
+| Permission | 含义 |
+|---|---|
+| `read` | 读取授权范围内的资源 |
+| `write` | 创建、修改授权范围内的资源 |
+| `manage_members` | 管理 Tenant 成员及成员授权 |
+| `manage_tenant` | 管理 Tenant 配置与生命周期 |
+
+权限之间存在语义包含关系：`manage_tenant` 包含 `manage_members`——能管理租户配置与生命周期，自然能管理其成员与授权，避免出现「能管租户却不能管成员」的组合。包含关系只用于语义判断与模板定义，存储与判断仍以完整有效权限集合为准。
+
+v1 不支持租户自定义词表；需要租户级扩展时再评估。
+
+### Membership（存储结构）
+
+Membership 是 User 对 Tenant 的访问关系的存储结构，一份记录承载两件事：归属（这个用户是不是这个租户的 TenantUser）与有效权限集合（这个 TenantUser 能做什么）。它不是领域对象——领域定义从 Membership 派生三个概念，见下。记录保存的是最终有效权限集合的快照，不是「Role 默认值加附加项」的运行时计算：成员创建时按 Role 初始化权限集合，之后的显性授予与撤销直接改写这份集合，Role 的默认权限不会覆盖已明确设置的权限。同一个用户可以属于多个 Organization、属于同一 Organization 下的多个 Tenant、属于不同 Organization 下的多个 Tenant，并在不同 Tenant 拥有不同权限。归属 Organization 不自动获得其下 Tenant 的访问权限：量潮科技的员工并不自动能访问量潮科技旗下所有 Tenant。
 
 ```json
 {
@@ -75,6 +95,7 @@ Membership 是 User 对 Tenant 的访问关系，权限判断的核心。同一�
   "tenant": "quanttide-founder",
   "sub": "2e427416-fd73-448c-bc72-cc46893e2e50",
   "role": "owner",
+  "permissions": ["read", "write", "manage_members", "manage_tenant"],
   "status": "active",
   "createdAt": "2026-12-17T08:00:00Z"
 }
@@ -83,15 +104,28 @@ Membership 是 User 对 Tenant 的访问关系，权限判断的核心。同一�
 - `id`：成员关系标识；
 - `tenant`：所属 Tenant；
 - `sub`：身份云用户标识；
-- `role`：Tenant 内角色；
+- `role`：所用预设授权模板，`owner` / `member`，v1 只有两个取值；
+- `permissions`：最终有效权限集合，词表见 Permission 节，运行时授权只看它；
+- `role` 与 `permissions` 不强制一致：显性调整权限后，两者可以偏离；
 - `status`：状态，v1 为 `active`；
 - `createdAt`：加入时间。
 
-v1 的 Tenant Role 三级：
+存量记录缺 `permissions` 字段时按模板推导默认包（`owner` → 四项全量，`member` → `read` / `write`），读到即补写（惰性回填）。
 
-- `owner`：租户所有者，可以管理成员和租户；
-- `admin`：租户管理员，可以管理成员和业务资源；
-- `member`：普通成员，可以使用授权范围内的资源。
+### 领域派生：TenantUser、TenantOwner、TenantMember
+
+API 契约与权限判断只说领域概念，不说存储结构。Role 是预设授权模板，不是第二套授权判断机制——运行时授权只看 Membership 的有效权限集合：
+
+| 模板 | 初始化权限集合 |
+|---|---|
+| TenantOwner | `read`、`write`、`manage_members`、`manage_tenant` |
+| TenantMember | `read`、`write` |
+
+- **TenantUser**：在租户中拥有 Membership 的用户，是 Tenant Context 的用户主体，回答「谁能访问这个租户」。授权能力由其 Membership 的 `permissions` 决定；一个用户在多个租户有 Membership，就在每个租户各是一个 TenantUser，各带各的权限。
+- **TenantOwner**：以 TenantOwner 模板建成员的 TenantUser，默认持有全部四项权限；实际能力以其有效权限集合为准。
+- **TenantMember**：以 TenantMember 模板建成员的 TenantUser，默认持有 `read` 与 `write`；实际能力以其有效权限集合为准。
+
+v1 租户角色只有 owner 与 member 两级，且只承担模板职责：需要更细的授权分工时，调整成员的 `permissions`，不新增身份类别。
 
 ### Platform Principal
 
@@ -104,7 +138,7 @@ v1 的 Tenant Role 三级：
 }
 ```
 
-Tenant Role 与 Platform Role 由此分开，不再用一个含义模糊的 `admin` 代表所有租户的管理员。
+Tenant Role 与 Platform Role 由此分开，不再用一个含义模糊的 `admin` 代表所有租户的管理员。身份云（qtcloud-auth）当前的账号级 `admin` 角色（`/admin/...` 端点）是平台管理员的过渡实现，租户侧不依赖它。平台管理权限不使用 Permission 词表，独立于租户授权体系。
 
 ### 生命周期
 
@@ -116,8 +150,8 @@ Organization 与 Tenant 的 `status` 在 v1 只有 `active` 与 `suspended` 两�
 
 - User 属于 Organization：不产生权限。
 - Tenant 属于 Organization：不产生权限。
-- User 属于 Tenant（Membership）：产生权限。
-- User 是 Tenant Owner：产生租户管理权限。
+- User 在 Tenant 中有 Membership（即 TenantUser）：产生其 Membership 记载的权限。
+- User 是 TenantOwner：按模板初始化为全量权限，实际以有效权限集合为准。
 - User 是 Platform Admin：产生平台管理权限。
 
 Organization 在 v1 只承担归属与分组职责，不承担权限继承，因此暂不需要 OrganizationMembership：
@@ -130,7 +164,7 @@ Organization: quanttide
     |       +-- user_002: member
     |
     +-- Tenant: quanttide-internal
-    |       +-- user_001: admin
+    |       +-- user_001: member
     |
     +-- Tenant: quanttide-research
             +-- user_003: owner
@@ -155,11 +189,12 @@ Tenant Context 是 API 运行时的统一授权上下文，服务端验证 Membe
   "membership": {
     "id": "membership_001",
     "role": "owner"
-  }
+  },
+  "permissions": ["read", "write", "manage_members", "manage_tenant"]
 }
 ```
 
-这是服务端内部上下文，不是客户端可以提交的对象。
+这是服务端内部上下文，不是客户端可以提交的对象。`principal` 即 TenantUser；授权判断只看 `permissions`（Membership 有效权限集合的快照），`membership.role` 只说明建成员所用模板——`owner` 为 TenantOwner，`member` 为 TenantMember。
 
 ### 凭据处理流程
 
@@ -201,7 +236,7 @@ Tenant Context 是 API 运行时的统一授权上下文，服务端验证 Membe
 }
 ```
 
-项目令牌自动确定 Tenant 与 Project，不需要用户 Membership。请求显式携带不匹配的 `X-Qtcloud-Tenant` 时返回 403，不能通过修改请求头扩大项目令牌的访问范围。用户 Principal 与项目令牌 Principal 由此共用资源 API，权限来源互不混淆。
+项目令牌自动确定 Tenant 与 Project，不需要用户 Membership。项目令牌与人共用 Permission 词表，但授权边界不同：Permission 是动作定义，Tenant 是用户授权的归属边界，Project 是项目令牌的授权边界——同样持有 `read` / `write`，项目令牌只覆盖所绑定的 Project，用户覆盖整个 Tenant，词表相同不代表资源访问范围相同。请求显式携带不匹配的 `X-Qtcloud-Tenant` 时返回 403，不能通过修改请求头扩大项目令牌的访问范围。用户 Principal 与项目令牌 Principal 由此共用资源 API，权限来源互不混淆。
 
 ## API 契约
 
@@ -220,10 +255,10 @@ v1 不引入 OrganizationMembership，`GET /organizations` 只返回用户通过
 - `GET /tenants`：当前 Principal 可访问的 Tenant 列表，v1 必须；
 - `GET /tenants/{tenant}`：Tenant 详情，v1 必须；
 - `PUT /tenants/{tenant}`：修改 Tenant 信息，后续实现；
-- `GET /tenants/{tenant}/members`：查看成员，v1 建议；
-- `PUT /tenants/{tenant}/members`：整份维护成员列表，沿用现有设计。
+- `GET /tenants/{tenant}/members`：查看成员（返回 TenantUser 及其有效权限集合），v1 建议；
+- `PUT /tenants/{tenant}/members`：整份维护成员列表（写 Membership 存储结构与有效权限集合），沿用现有设计。
 
-`GET /tenants` 返回当前 Principal 可访问的 Tenant，不是平台上的全部 Tenant。响应携带 Organization 归属与用户角色，客户端可以按 Organization 分组展示：
+`GET /tenants` 返回当前 Principal 可访问的 Tenant，不是平台上的全部 Tenant。响应携带 Organization 归属与所用模板（`role`：`owner` 为 TenantOwner，`member` 为 TenantMember），列表不返回权限集合，客户端可以按 Organization 分组展示：
 
 ```json
 {
@@ -244,7 +279,7 @@ v1 不引入 OrganizationMembership，`GET /organizations` 只返回用户通过
         "id": "quanttide",
         "name": "量潮科技"
       },
-      "role": "admin"
+      "role": "member"
     },
     {
       "id": "acme-production",
@@ -322,8 +357,9 @@ v1 必须完成：
 - 增加 Organization 实体；
 - Tenant 增加 `organization` 归属字段；
 - 明确 Tenant ID 是稳定标识；
-- Membership 作为独立领域关系；
-- 区分 Tenant Role 与 Platform Role；
+- Membership 作为存储结构（内嵌有效权限集合），领域派生 TenantUser / TenantOwner / TenantMember；
+- Permission 显性化：四项词表，Role 降级为预设授权模板；
+- 区分 Tenant Role（owner / member）与 Platform Role；
 - 建立 Tenant Context；
 - 保留 `X-Qtcloud-Tenant`；
 - 保留现有 Projects API 路径。
@@ -354,10 +390,20 @@ v2：
 - 租户定义：在“隔离单元，但不进路径”的基础上，增加 Tenant 与 Organization 的领域定义；
 - 租户归属：`tenants` 集合增加 Organization，Tenant 关联 Organization；
 - Tenant JSON：增加 `organization` 字段，明确身份与成员关系；
-- 角色：`role=admin` 拆分为 Tenant Role 与 Platform Role；
+- 角色：租户角色收敛为 owner / member，领域派生 TenantUser / TenantOwner / TenantMember，Platform Role 独立于 Membership；
+- 权限：Permission 显性化并绑定授权边界，Membership 内嵌有效权限集合，授权判断从角色语义改为权限检查；
+- 词表：`read` / `write` / `manage_members` / `manage_tenant` 四项平台统一，`manage_tenant` 包含 `manage_members`，项目令牌共用词表、保留各自授权边界；
 - `GET /tenants`：返回 Organization 归属信息；
 - Tenant Context：明确为服务端统一的授权上下文；
 - Metadata：保持租户作为第一级目录，不增加 Organization 层级；
 - 项目令牌：继续绑定 Tenant 与 Project。
 
-当前 `tenants` JSON 将成员数组嵌入租户记录，v1 暂时保留这种物理存储，避免为 OSS 增加过多读写操作；代码层将 Tenant 与 Membership 建模为独立对象，需要按成员反向查询时再考虑独立 Membership 集合。
+当前 `tenants` JSON 将成员数组嵌入租户记录，v1 暂时保留这种物理存储，避免为 OSS 增加过多读写操作；代码层将 Tenant 与 Membership 建模为独立对象，需要按成员反向查询时再考虑独立 Membership 集合。Membership 是 TenantUser、TenantOwner、TenantMember 三个领域概念的唯一落盘形态，领域对象不单独存储。成员记录内嵌完整有效权限集合，存量缺 `permissions` 字段的按模板惰性回填。授权事实与归属事实都落在 Membership，不拆分独立的权限存储，也不引入独立的权限管理服务。
+
+## 决策记录
+
+- 为什么从 Role-based 转向 Permission-based：Role 语义承载不了细粒度授权，重新引入租户管理员是增加身份类别，显性 Permission 解决的是授权能力不足；Role 保留为预设授权模板，不参与运行时判断。
+- 为什么存储最终有效权限集合而不是运行时计算：Role 默认值加附加项的模型会让权限撤销、模板升级与显式授权互相冲突；快照保证已明确设置的权限不被模板默认值覆盖。
+- 为什么最低管理保障落在 `manage_tenant`：它包含 `manage_members`，若只保障后者，最后一个能管理租户配置与生命周期的成员被移除后，Tenant 失去管理主体。
+- 为什么项目令牌与用户权限共用词表但边界不同：Permission 是动作定义，授权范围是另一件事；Tenant 是用户授权的归属边界，Project 是项目令牌的授权边界，统一词表不等于统一资源范围。
+- 为什么不引入独立的 Permission 管理服务：Permission 是量潮云 Provider 的领域模型，显性化不需要新增基础设施；身份事实归身份云，授权事实归 Provider。
