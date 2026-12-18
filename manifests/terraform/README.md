@@ -38,6 +38,7 @@
 | `EMAIL_ACCESS_KEY_ID` / `EMAIL_ACCESS_KEY_SECRET` | `var.email_access_key_id` / `var.email_access_key_secret` | 邮件推送 AccessKey（复用 org 的 `ALIYUN_ACCESS_KEY_ID/SECRET`，CI 注入 `TF_VAR_email_access_key_*`） |
 | `REGISTRATION_DISABLED` | `var.registration_disabled` | `true` 关闭免验证注册旁门（`/oauth/register` 403），建号统一走验证码首登；生产建议 `true` |
 | `DEVICE_ACTIVATE_URL` | `var.device_activate_url` | 设备授权确认页地址，指向 lite 自服务页 |
+| `OIDC_ISSUER` | `var.oidc_issuer` | OIDC issuer（浏览器可达的对外根地址，默认 `https://api.quanttide.com/qtcloud-auth`）；发现文档、id_token `iss` 与授权端点由其拼接，勿填 FC 内网触发器地址 |
 | `DB_DRIVER` / `DATABASE_URL` | RDS 资源自动生成 | 对齐共享 RDS 方案，provider 已支持（GORM） |
 | `EVENTS_BUS` | `alicloud_event_bridge_event_bus.this` | 事件总线名（events.tf 建），留空则不发事件 |
 | `EVENTS_REGION` | `var.region` | 总线所在地域 |

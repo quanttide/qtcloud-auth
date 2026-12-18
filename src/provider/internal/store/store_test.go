@@ -142,6 +142,52 @@ func TestCodeCRUD(t *testing.T) {
 	}
 }
 
+// OIDC 客户端与授权码/会话：字符串切片列（serializer:json）必须可往返，删除授权码要能落库。
+func TestOAuthClientAndCodeCRUD(t *testing.T) {
+	s := newTestStore(t)
+
+	client := model.OAuthClient{
+		ID:           "qtc_test",
+		Name:         "gitea",
+		SecretHash:   "hash",
+		RedirectURIs: []string{"https://git.example.com/user/oauth2/qtcloud/callback"},
+		Scopes:       []string{"openid", "profile", "email"},
+		CreatedAt:    time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC),
+	}
+	data, _ := json.Marshal(client)
+	if id, err := s.Create(ColOAuthClients, data); err != nil || id != "qtc_test" {
+		t.Fatalf("create client: %q %v", id, err)
+	}
+	got, err := s.Get(ColOAuthClients, "qtc_test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var roundTrip model.OAuthClient
+	if err := json.Unmarshal(got, &roundTrip); err != nil {
+		t.Fatal(err)
+	}
+	if len(roundTrip.RedirectURIs) != 1 || len(roundTrip.Scopes) != 3 {
+		t.Fatalf("serializer round trip mismatch: %+v", roundTrip)
+	}
+
+	code := model.OAuthCode{
+		CodeHash: "code-hash", ClientID: "qtc_test", UserID: "u1",
+		RedirectURI: "https://git.example.com/user/oauth2/qtcloud/callback",
+		Scope:       "openid", ExpiresAt: time.Now().Add(10 * time.Minute), CreatedAt: time.Now(),
+	}
+	data, _ = json.Marshal(code)
+	codeID, err := s.Create(ColOAuthCodes, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Delete(ColOAuthCodes, codeID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Get(ColOAuthCodes, codeID); err == nil {
+		t.Error("code should be deleted")
+	}
+}
+
 // 长期令牌：可空时间字段（过期/撤销/最近使用）必须原样存取，撤销要能落库。
 func TestPersonalTokenCRUD(t *testing.T) {
 	s := newTestStore(t)

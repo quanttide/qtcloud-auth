@@ -32,7 +32,10 @@
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | GET | `/healthz` | 存活检查（免鉴权，只回状态） |
-| POST | `/oauth/token` | 统一认证入口（密码/短信/刷新令牌） |
+| GET/POST | `/oauth/authorize` | OIDC 授权码登录（未登录渲染登录页） |
+| POST | `/oauth/token` | 统一认证入口（密码/短信/刷新令牌/授权码/设备码） |
+| GET | `/.well-known/openid-configuration` | OIDC 发现文档 |
+| GET | `/jwks`（别名 `/keys`） | RS256 公钥（JWKS） |
 | POST | `/oauth/sms/send` | 发送手机验证码 |
 | GET  | `/userinfo` | 获取当前用户信息（OIDC 标准） |
 | POST | `/oauth/register` | 注册账号（用户名 3—64 位、密码至少 6 位），成功即返回令牌 |
@@ -42,6 +45,8 @@
 | POST | `/tokens` | 创建长期访问令牌（需登录态），明文只返回一次 |
 | GET  | `/tokens` | 列出本人长期访问令牌（不含明文与哈希） |
 | DELETE | `/tokens/{id}` | 撤销本人长期访问令牌（即时生效） |
+| POST/GET | `/admin/clients` | 登记 / 列出 OAuth/OIDC 客户端（管理员鉴权） |
+| DELETE | `/admin/clients/{id}` | 注销 OAuth/OIDC 客户端 |
 
 ### `/oauth/token` — 统一认证
 

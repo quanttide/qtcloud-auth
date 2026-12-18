@@ -9,6 +9,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/go-oauth2/oauth2/v4"
@@ -42,6 +44,9 @@ type AuthHandler struct {
 	emitter              *events.Emitter // 事件总线发布器；未接总线时为 nil（Emit 空操作）
 	activateURL          string          // 设备授权确认页地址；为空则设备授权不可用
 	registrationDisabled bool            // 免验证注册旁门开关：true 时 /oauth/register 返回 403（建号统一走验证码首登）
+	issuer               string          // OIDC issuer（发现文档与 id_token 的 iss），经 OIDC_ISSUER 注入
+	kid                  string          // JWKS / id_token 的 key id（公钥 JWK 指纹，稳定可复算）
+	cookieSecureOverride *bool           // nil=按请求/issuer 自动判断；显式设置用于特殊部署与测试
 }
 
 // SetEmitter 接入事件总线。必须在开始服务前调用；不调用则不发事件。
@@ -52,6 +57,16 @@ func (h *AuthHandler) SetEmitter(em *events.Emitter) {
 // SetRegistrationDisabled 设置免验证注册旁门开关。必须在开始服务前调用。
 func (h *AuthHandler) SetRegistrationDisabled(disabled bool) {
 	h.registrationDisabled = disabled
+}
+
+// SetIssuer 设置 OIDC issuer（不带结尾斜杠）。用于发现文档、id_token 的 iss 与端点 URL。
+func (h *AuthHandler) SetIssuer(issuer string) {
+	h.issuer = strings.TrimRight(strings.TrimSpace(issuer), "/")
+}
+
+// SetCookieSecure 显式控制浏览器会话 Cookie 的 Secure 属性；不调用则按请求与 issuer 自动判断。
+func (h *AuthHandler) SetCookieSecure(secure bool) {
+	h.cookieSecureOverride = &secure
 }
 
 // emit 发布一条身份事实。nil 安全：没接总线、subject 为空都是空操作。
@@ -88,6 +103,8 @@ func NewAuthHandler(st Storer, keyPEM string, sender SMSSender, tokenStore ...oa
 		keyPEM:      []byte(keyPEM),
 		smsSender:   sender,
 		emailSender: &ConsoleEmailSender{},
+		issuer:      strings.TrimRight(os.Getenv("OIDC_ISSUER"), "/"),
+		kid:         rsaKeyID(&rsaKey.PublicKey),
 	}
 	if len(tokenStore) > 0 {
 		h.oauthTokenStore = tokenStore[0]

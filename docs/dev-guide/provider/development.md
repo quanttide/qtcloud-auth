@@ -42,6 +42,7 @@ Studio 的本地开发与测试见 [Studio 本地开发与测试](../studio/deve
 | `EVENTS_BUS` | 未设置 | EventBridge 总线名，不配则不发身份事件 |
 | `EVENTS_REGION` | `cn-hangzhou` | 事件总线地域 |
 | `DEVICE_ACTIVATE_URL` | 未设置 | 设备授权确认页地址，指向 lite 自服务页 |
+| `OIDC_ISSUER` | `https://api.quanttide.com/qtcloud-auth` | OIDC issuer：必须是浏览器可达的对外根地址（发现文档、id_token `iss`、授权端点的前缀）；本地调试可设为 `http://localhost:8080` |
 | `ADMIN_TOKEN` | 未设置 | 共享口令兼容路径，生产不注入，路径即关闭 |
 
 ## 硬编码常量

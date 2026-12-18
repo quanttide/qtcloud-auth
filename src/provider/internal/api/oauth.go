@@ -57,29 +57,12 @@ func (h *AuthHandler) SetupOAuth() *server.Server {
 
 	// 密码授权：委托给我们的验证逻辑（支持 用户名/邮箱/手机号 任一登录）
 	srv.PasswordAuthorizationHandler = func(ctx context.Context, clientID, username, password string) (string, error) {
-		user, err := h.findUserByLogin(username)
+		user, err := h.authenticatePassword(username, password)
 		if err != nil {
+			if err == errInvalidCredentials {
+				return "", errors.ErrInvalidGrant
+			}
 			return "", err
-		}
-		if user == nil {
-			return "", errors.ErrInvalidGrant
-		}
-		// 失败锁定：锁定期内直接拒绝，不做 Argon2id 校验（省掉无谓的哈希开销）。
-		// 对外一律 invalid_grant，不泄露锁定状态（docs/dev-guide/login.md）。
-		if h.loginLocked(user.ID) {
-			slog.Warn("login rejected: account locked", "user_id", user.ID)
-			return "", errors.ErrInvalidGrant
-		}
-		if !verifyPassword(password, user.PasswordHash) {
-			h.recordLoginFailure(user.ID)
-			return "", errors.ErrInvalidGrant
-		}
-		// 成功即清账：连续失败从零开始
-		h.clearLoginFailures(user.ID)
-		if !user.IsActive {
-			// 停用账号：对外一律 invalid_grant，不透露停用状态
-			slog.Warn("login rejected: account disabled", "user_id", user.ID)
-			return "", errors.ErrInvalidGrant
 		}
 		return user.ID, nil
 	}
@@ -118,6 +101,9 @@ func (h *AuthHandler) Token(w http.ResponseWriter, r *http.Request) {
 	case "password", "refresh_token":
 		h.oauthSrv.HandleTokenRequest(w, r)
 
+	case "authorization_code":
+		h.tokenAuthorizationCode(w, r)
+
 	case "sms_code":
 		h.tokenSMS(w, r)
 
@@ -126,7 +112,7 @@ func (h *AuthHandler) Token(w http.ResponseWriter, r *http.Request) {
 
 	default:
 		WriteOAuthError(w, "unsupported_grant_type",
-			"supported: password, sms_code, refresh_token, "+deviceCodeGrant, http.StatusBadRequest)
+			"supported: authorization_code, password, sms_code, refresh_token, "+deviceCodeGrant, http.StatusBadRequest)
 	}
 }
 
@@ -349,18 +335,26 @@ func (h *AuthHandler) UserInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	name := user.Nickname
+	if name == "" {
+		name = user.Username
+	}
 	WriteJSON(w, map[string]any{
-		"sub":            user.ID,
-		"username":       user.Username,
-		"email":          user.Email,
-		"email_verified": user.EmailVerified,
-		"phone":          user.Phone,
-		"phone_verified": user.PhoneVerified,
-		"nickname":       user.Nickname,
-		"picture":        user.Avatar,
-		"role":           user.RoleID, // 角色 ID（空=普通用户；admin=管理员），客户端据此展示/隐藏入口
-		"is_active":      user.IsActive,
-		"updated_at":     user.UpdatedAt,
+		"sub":                   user.ID,
+		"username":              user.Username,
+		"preferred_username":    user.Username,
+		"name":                  name,
+		"email":                 user.Email,
+		"email_verified":        user.EmailVerified,
+		"phone":                 user.Phone,
+		"phone_verified":        user.PhoneVerified,
+		"phone_number":          user.Phone,
+		"phone_number_verified": user.PhoneVerified,
+		"nickname":              user.Nickname,
+		"picture":               user.Avatar,
+		"role":                  user.RoleID, // 角色 ID（空=普通用户；admin=管理员），客户端据此展示/隐藏入口
+		"is_active":             user.IsActive,
+		"updated_at":            user.UpdatedAt,
 	}, http.StatusOK)
 }
 

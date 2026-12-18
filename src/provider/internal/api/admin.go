@@ -41,6 +41,7 @@ func (h *AdminHandler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /admin/users/{login}/role", h.handleSetRole)
 	mux.HandleFunc("PUT /admin/users/{login}/username", h.handleSetUsername)
 	mux.HandleFunc("PUT /admin/users/{login}/email", h.handleSetEmail)
+	h.registerClientRoutes(mux)
 }
 
 // authorize 鉴权并返回操作者标识（管理员用户名或 "admin-token"）。

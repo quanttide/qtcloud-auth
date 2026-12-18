@@ -22,6 +22,12 @@ const (
 	ColDeviceCodes = "auth/device_codes"
 	// ColLoginLocks 密码登录失败锁定记账。
 	ColLoginLocks = "auth/login_locks"
+	// ColOAuthClients OAuth 2.0 / OIDC 客户端登记。
+	ColOAuthClients = "auth/oauth_clients"
+	// ColOAuthCodes authorization code 授权码（只存哈希）。
+	ColOAuthCodes = "auth/oauth_codes"
+	// ColSessions 浏览器 SSO 会话（只存令牌哈希）。
+	ColSessions = "auth/sessions"
 )
 
 // Store 是 api.Storer 的 GORM 实现。
@@ -69,6 +75,24 @@ func (s *Store) List(collection string) ([]byte, error) {
 	case ColLoginLocks:
 		var items []model.LoginLock
 		if err := s.db.Order("id").Find(&items).Error; err != nil {
+			return nil, err
+		}
+		return json.Marshal(items)
+	case ColOAuthClients:
+		var items []model.OAuthClient
+		if err := s.db.Order("created_at, client_id").Find(&items).Error; err != nil {
+			return nil, err
+		}
+		return json.Marshal(items)
+	case ColOAuthCodes:
+		var items []model.OAuthCode
+		if err := s.db.Order("created_at, id").Find(&items).Error; err != nil {
+			return nil, err
+		}
+		return json.Marshal(items)
+	case ColSessions:
+		var items []model.LoginSession
+		if err := s.db.Order("created_at, id").Find(&items).Error; err != nil {
 			return nil, err
 		}
 		return json.Marshal(items)
@@ -152,6 +176,42 @@ func (s *Store) Create(collection string, data []byte) (string, error) {
 			return "", err
 		}
 		return lk.ID, nil
+	case ColOAuthClients:
+		var c model.OAuthClient
+		if err := json.Unmarshal(data, &c); err != nil {
+			return "", err
+		}
+		if c.ID == "" {
+			return "", fmt.Errorf("store: oauth client id is required")
+		}
+		if err := s.db.Create(&c).Error; err != nil {
+			return "", err
+		}
+		return c.ID, nil
+	case ColOAuthCodes:
+		var c model.OAuthCode
+		if err := json.Unmarshal(data, &c); err != nil {
+			return "", err
+		}
+		if c.ID == "" {
+			c.ID = uuid.New().String()
+		}
+		if err := s.db.Create(&c).Error; err != nil {
+			return "", err
+		}
+		return c.ID, nil
+	case ColSessions:
+		var ls model.LoginSession
+		if err := json.Unmarshal(data, &ls); err != nil {
+			return "", err
+		}
+		if ls.ID == "" {
+			ls.ID = uuid.New().String()
+		}
+		if err := s.db.Create(&ls).Error; err != nil {
+			return "", err
+		}
+		return ls.ID, nil
 	default:
 		return "", fmt.Errorf("store: unknown collection %q", collection)
 	}
@@ -196,6 +256,24 @@ func (s *Store) Get(collection string, id string) ([]byte, error) {
 			return nil, err
 		}
 		return json.Marshal(lk)
+	case ColOAuthClients:
+		var c model.OAuthClient
+		if err := s.db.First(&c, "client_id = ?", id).Error; err != nil {
+			return nil, err
+		}
+		return json.Marshal(c)
+	case ColOAuthCodes:
+		var c model.OAuthCode
+		if err := s.db.First(&c, "id = ?", id).Error; err != nil {
+			return nil, err
+		}
+		return json.Marshal(c)
+	case ColSessions:
+		var ls model.LoginSession
+		if err := s.db.First(&ls, "id = ?", id).Error; err != nil {
+			return nil, err
+		}
+		return json.Marshal(ls)
 	default:
 		return nil, fmt.Errorf("store: unknown collection %q", collection)
 	}
@@ -258,6 +336,33 @@ func (s *Store) Update(collection string, id string, data []byte) error {
 			lk.ID = id
 		}
 		return s.db.Save(&lk).Error
+	case ColOAuthClients:
+		var c model.OAuthClient
+		if err := json.Unmarshal(data, &c); err != nil {
+			return err
+		}
+		if c.ID == "" {
+			c.ID = id
+		}
+		return s.db.Save(&c).Error
+	case ColOAuthCodes:
+		var c model.OAuthCode
+		if err := json.Unmarshal(data, &c); err != nil {
+			return err
+		}
+		if c.ID == "" {
+			c.ID = id
+		}
+		return s.db.Save(&c).Error
+	case ColSessions:
+		var ls model.LoginSession
+		if err := json.Unmarshal(data, &ls); err != nil {
+			return err
+		}
+		if ls.ID == "" {
+			ls.ID = id
+		}
+		return s.db.Save(&ls).Error
 	default:
 		return fmt.Errorf("store: unknown collection %q", collection)
 	}
@@ -278,6 +383,12 @@ func (s *Store) Delete(collection string, id string) error {
 		return s.db.Delete(&model.DeviceCode{}, "id = ?", id).Error
 	case ColLoginLocks:
 		return s.db.Delete(&model.LoginLock{}, "id = ?", id).Error
+	case ColOAuthClients:
+		return s.db.Delete(&model.OAuthClient{}, "client_id = ?", id).Error
+	case ColOAuthCodes:
+		return s.db.Delete(&model.OAuthCode{}, "id = ?", id).Error
+	case ColSessions:
+		return s.db.Delete(&model.LoginSession{}, "id = ?", id).Error
 	default:
 		return fmt.Errorf("store: unknown collection %q", collection)
 	}

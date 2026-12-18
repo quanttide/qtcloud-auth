@@ -8,9 +8,22 @@
 - `POST /oauth/sms/send`：发送短信验证码；
 - `GET /userinfo`：获取当前用户信息；
 - `POST /userinfo`：更新个人资料；
-- `POST /oauth/password/change`：修改密码。
+- `POST /oauth/password/change`：修改密码；
+- `GET /oauth/authorize` 与 `POST /oauth/authorize`：OIDC 授权码登录；
+- `GET /.well-known/openid-configuration`：OIDC 发现文档；
+- `GET /jwks`（兼容 `/keys`）：RS256 验签公钥；
+- `POST /admin/clients`、`GET /admin/clients`、`DELETE /admin/clients/{id}`：OAuth/OIDC 客户端登记与注销。
 
 除注册与认证入口外，其余端点均须携带 `Authorization` 头（`Bearer <access_token>`）。
+
+## OIDC 授权码与发现端点
+
+标准 SSO 的完整流程、客户端登记与 Gitea 对接见[开发指南 · 标准 SSO](../../dev-guide/provider/oidc.md)。要点：
+
+- `POST /oauth/token` 增加 `grant_type=authorization_code`，支持 PKCE（公共客户端强制 `S256`）；成功响应在 scope 含 `openid` 时返回 `id_token`（RS256，header 带 `kid`）。
+- 发现文档返回 `issuer`、`authorization_endpoint`、`token_endpoint`、`userinfo_endpoint`、`jwks_uri`、`code_challenge_methods_supported` 等字段；所有端点由环境变量 `OIDC_ISSUER` 拼接。
+- `/jwks` 返回当前 RS256 公钥（`kid` 为公钥 JWK 指纹）；`/userinfo` 在保留原有字段的同时补充 `preferred_username`、`name`、`phone_number`、`phone_number_verified`。
+- `GET /oauth/authorize` 未登录时返回内置登录页；登录后写入 `qtcloud_sso` HttpOnly Cookie 并签发一次性授权码（10 分钟 TTL，库里只存哈希）。
 
 ## POST /oauth/register
 

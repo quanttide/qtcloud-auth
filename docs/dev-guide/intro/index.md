@@ -11,6 +11,7 @@
 
 - [建号与注册](../provider/registration.md) —— 谁能建号、怎么建号，验证码门与注册开关
 - [登录与令牌](../provider/login.md) —— 密码登录、失败锁定、令牌签发与长期令牌
+- [标准 SSO（OIDC 授权码 + PKCE）](../provider/oidc.md) —— 授权端点、客户端登记、发现文档/JWKS、id_token 与 Gitea 接入
 - [验证码](../provider/verification-code.md) —— 验证码生命周期与防滥用
 - [短信送达与签名报备](../provider/sms-delivery.md) —— 阿里云短信签名规则、运营商实名报备与送达排查
 - [存量账号治理](../provider/legacy-accounts.md) —— 未验证手机账号的清理与补验

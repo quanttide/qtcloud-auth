@@ -15,18 +15,20 @@
 
 唯一注意点：401 → 400 会让按状态码分支的客户端提示文案变化，合并时回归一遍 lite / studio 的登录失败提示——文案级影响，非功能中断。
 
+例外：`0.1.4-alpha.1` 提前交付了 Phase 5 与 Phase 4 的兼容部分（授权码 + PKCE、`id_token`、发现文档与 JWKS、客户端登记）——均为新增端点/字段，既有 `password` / `sms_code` / `refresh_token` 契约与 `/userinfo` 旧字段保留，不破坏调用方；Phase 4 的 scope 过滤与缺省收紧仍随 v0.2.0。
+
 ### v0.2.0 — 破坏性变更与 OIDC 能力，一次性协调发版
 
 | Phase | 内容 | 理由 |
 |---|---|---|
 | 2 | 强制 `client_id` | 破坏性：现有第一方客户端（lite / studio / toolkit）无一发送 `client_id`，一刀切会打断全部登录；须先改客户端再收紧服务端 |
 | 3 | OIDC claims 对齐 | 破坏性：lite 账号页读 `phone` / `phone_verified` |
-| 4 | scope 与 id_token 签发 | 隐性破坏（缺省 scope 改变 userinfo 返回，见下）+ 依赖 Phase 3 的标准 claims 命名 |
-| 5 | authorization code 流程与发现端点 | code 流换回 `id_token`，依赖 Phase 4；单独先发会产出「发现文档已声明、id_token 却没有」的半套 OIDC 中间态 |
+| 4 | scope 与 id_token 签发（兼容部分已在 `0.1.4-alpha.1` 提前交付：`id_token` 签发；scope 过滤与缺省收紧待做） | 隐性破坏（缺省 scope 改变 userinfo 返回，见下）+ 依赖 Phase 3 的标准 claims 命名 |
+| 5 | authorization code 流程与发现端点（**已在 `0.1.4-alpha.1` 提前交付**） | code 流换回 `id_token`，依赖 Phase 4；单独先发会产出「发现文档已声明、id_token 却没有」的半套 OIDC 中间态 |
 | 7 | 访问令牌 profile 对齐（RFC 9068） | 依赖 Phase 5 的 JWKS；资源服务器需配合切换验签方式 |
 | 8 | `/userinfo` 回归只读 | 破坏性：lite 改昵称走 `POST /userinfo`，需兼容窗口 |
 
-依赖链：Phase 3 → 4 → 5 → 7，Phase 3 定在 v0.2.0，整条链随之落 v0.2.0。
+依赖链：Phase 3 → 4 → 5 → 7，Phase 3 定在 v0.2.0，整条链随之落 v0.2.0（Phase 5 已提前至 `0.1.4-alpha.1` 交付）。
 
 Phase 6 剩余两项（revoke / introspect）非破坏但属新功能，自定 P2 优先级最低，随 v0.2.0 一并交付；例外：若资源服务器「拿终端用户 token 打 `/userinfo` 猜有效性」已在生产造成实际问题，introspect 可提前。
 

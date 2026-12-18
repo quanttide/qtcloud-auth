@@ -38,6 +38,9 @@ type mockStorer struct {
 	tokens      []model.PersonalToken
 	deviceCodes []model.DeviceCode
 	locks       []model.LoginLock
+	clients     []model.OAuthClient
+	oauthCodes  []model.OAuthCode
+	sessions    []model.LoginSession
 	listErr     error
 	createErr   error
 	getErr      error
@@ -56,6 +59,12 @@ func (m *mockStorer) List(collection string) ([]byte, error) {
 		return json.Marshal(m.deviceCodes)
 	case "auth/login_locks":
 		return json.Marshal(m.locks)
+	case "auth/oauth_clients":
+		return json.Marshal(m.clients)
+	case "auth/oauth_codes":
+		return json.Marshal(m.oauthCodes)
+	case "auth/sessions":
+		return json.Marshal(m.sessions)
 	default:
 		if m.listErr != nil {
 			return nil, m.listErr
@@ -110,6 +119,33 @@ func (m *mockStorer) Create(collection string, data []byte) (string, error) {
 		lk.ID = fmt.Sprintf("l%d", len(m.locks)+1)
 		m.locks = append(m.locks, lk)
 		return lk.ID, nil
+	case "auth/oauth_clients":
+		var c model.OAuthClient
+		if err := json.Unmarshal(data, &c); err != nil {
+			return "", err
+		}
+		m.clients = append(m.clients, c)
+		return c.ID, nil
+	case "auth/oauth_codes":
+		var c model.OAuthCode
+		if err := json.Unmarshal(data, &c); err != nil {
+			return "", err
+		}
+		if c.ID == "" {
+			c.ID = fmt.Sprintf("oc%d", len(m.oauthCodes)+1)
+		}
+		m.oauthCodes = append(m.oauthCodes, c)
+		return c.ID, nil
+	case "auth/sessions":
+		var s model.LoginSession
+		if err := json.Unmarshal(data, &s); err != nil {
+			return "", err
+		}
+		if s.ID == "" {
+			s.ID = fmt.Sprintf("s%d", len(m.sessions)+1)
+		}
+		m.sessions = append(m.sessions, s)
+		return s.ID, nil
 	default:
 		if m.createErr != nil {
 			return "", m.createErr
@@ -158,6 +194,27 @@ func (m *mockStorer) Get(collection string, id string) ([]byte, error) {
 				return json.Marshal(lk)
 			}
 		}
+	case "auth/oauth_clients":
+		for _, c := range m.clients {
+			if c.ID == id {
+				return json.Marshal(c)
+			}
+		}
+		return nil, gorm.ErrRecordNotFound
+	case "auth/oauth_codes":
+		for _, c := range m.oauthCodes {
+			if c.ID == id {
+				return json.Marshal(c)
+			}
+		}
+		return nil, gorm.ErrRecordNotFound
+	case "auth/sessions":
+		for _, s := range m.sessions {
+			if s.ID == id {
+				return json.Marshal(s)
+			}
+		}
+		return nil, gorm.ErrRecordNotFound
 	default:
 		if m.getErr != nil {
 			return nil, m.getErr
@@ -210,6 +267,27 @@ func (m *mockStorer) Delete(collection string, id string) error {
 				return nil
 			}
 		}
+	case "auth/oauth_clients":
+		for i := range m.clients {
+			if m.clients[i].ID == id {
+				m.clients = append(m.clients[:i], m.clients[i+1:]...)
+				return nil
+			}
+		}
+	case "auth/oauth_codes":
+		for i := range m.oauthCodes {
+			if m.oauthCodes[i].ID == id {
+				m.oauthCodes = append(m.oauthCodes[:i], m.oauthCodes[i+1:]...)
+				return nil
+			}
+		}
+	case "auth/sessions":
+		for i := range m.sessions {
+			if m.sessions[i].ID == id {
+				m.sessions = append(m.sessions[:i], m.sessions[i+1:]...)
+				return nil
+			}
+		}
 	default:
 		for i := range m.users {
 			if m.users[i].ID == id {
@@ -253,6 +331,24 @@ func (m *mockStorer) Update(collection string, id string, data []byte) error {
 		for i := range m.locks {
 			if m.locks[i].ID == id {
 				return json.Unmarshal(data, &m.locks[i])
+			}
+		}
+	case "auth/oauth_clients":
+		for i := range m.clients {
+			if m.clients[i].ID == id {
+				return json.Unmarshal(data, &m.clients[i])
+			}
+		}
+	case "auth/oauth_codes":
+		for i := range m.oauthCodes {
+			if m.oauthCodes[i].ID == id {
+				return json.Unmarshal(data, &m.oauthCodes[i])
+			}
+		}
+	case "auth/sessions":
+		for i := range m.sessions {
+			if m.sessions[i].ID == id {
+				return json.Unmarshal(data, &m.sessions[i])
 			}
 		}
 	default:

@@ -121,6 +121,12 @@ variable "device_activate_url" {
   default     = "https://lite.auth.cloud.quanttide.com/activate"
 }
 
+variable "oidc_issuer" {
+  description = "OIDC issuer（provider 环境变量 OIDC_ISSUER）：浏览器可达的对外根地址，发现文档、id_token iss 与授权端点都基于它拼接；不要填 FC 内网触发器地址"
+  type        = string
+  default     = "https://api.quanttide.com/qtcloud-auth"
+}
+
 variable "fc_memory" {
   description = "FC 函数内存（MB）"
   type        = number

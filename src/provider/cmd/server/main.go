@@ -89,6 +89,7 @@ func main() {
 		os.Exit(1)
 	}
 	handler.SetupOAuth()
+	handler.SetIssuer(getEnv("OIDC_ISSUER", "https://api.quanttide.com/qtcloud-auth"))
 	handler.SetEmailSender(emailSender)
 
 	// ── 事件总线（不配 EVENTS_BUS 则不发事件）──
@@ -121,6 +122,13 @@ func main() {
 	// 存活检查：免鉴权，FC 与 k8s 探活打这个路径
 	mux.HandleFunc("GET /healthz", api.Healthz)
 	mux.HandleFunc("POST /oauth/token", handler.Token)
+	// OIDC / OAuth 2.0 授权码登录：浏览器可达入口（不依赖 API 网关前缀之外的内部触发器）
+	mux.HandleFunc("GET /oauth/authorize", handler.Authorize)
+	mux.HandleFunc("POST /oauth/authorize", handler.Authorize)
+	mux.HandleFunc("GET /.well-known/openid-configuration", handler.Discovery)
+	mux.HandleFunc("GET /jwks", handler.JWKS)
+	// ROADMAP 旧路径别名 /keys 保留，发现文档统一指向 /jwks
+	mux.HandleFunc("GET /keys", handler.JWKS)
 	mux.HandleFunc("POST /oauth/sms/send", handler.SendCode)
 	mux.HandleFunc("POST /oauth/sms/register", handler.RegisterBySMS)
 	mux.HandleFunc("POST /oauth/register", handler.Register)
