@@ -1,0 +1,24 @@
+# ROADMAP — qtcloud-auth-cli
+
+量潮身份云命令行（Rust，命令 `qtcloud-auth`）：设备码登录（RFC 8628）、`whoami`、`logout`，本地凭据文件只保存 PAT。当前版本 `0.1.1`，命令以 `--help` 为准。
+
+## [0.1.5] — 服务账号管理（alpha 续版，规划中）
+
+版本线跟随 qtcloud-auth `0.1.5` 的 alpha 续版，不另开版本号。目标：通过管理员登录态管理服务账号（OAuth client），覆盖登记、查询、启停与 secret 轮换，替代临时管理员 JWT / 共享 `X-Admin-Token` 的手工操作。
+
+### Added
+
+- [ ] 新增 `clients` 命令组：
+  - [ ] `clients list`：列出客户端（`client_id`、名称、`grant_types`、`scopes`、`audiences`、`public`、`disabled`、`created_at`），永不显示 secret
+  - [ ] `clients get <client_id>`：输出单个客户端，字段同列表
+  - [ ] `clients create`：支持 `--name`、`--grant-types`、`--scopes`、`--audiences`、`--public`，成功后一次性输出 `client_id` 与 `client_secret`
+  - [ ] `clients disable|enable <client_id>`：停用 / 启用客户端
+  - [ ] `clients rotate-secret <client_id>`：轮换后一次性输出新 secret，提示旧 secret 立即失效
+  - [ ] 管理命令支持 `--json`；写操作需确认或显式 `--yes`
+- [ ] 管理员凭据：管理命令优先使用管理员用户登录态 JWT；服务端放行管理员 PAT 后兼容本地 PAT；本地无可用凭据时提示先登录，不把令牌或密码写入命令行参数与日志
+- [ ] 管理员登录态获取：补齐管理命令所需的登录态获取 / 缓存与过期提示，不改变普通设备码登录只保存 PAT 的约定
+- [ ] 测试：mock 服务端覆盖 list / get / create 参数校验、启停与轮换；断言输出与日志不含 secret，401 / 403 给出明确提示并保持既有退出码约定
+
+### Changed
+
+- [ ] 更新 `--help`、README 与 CHANGELOG

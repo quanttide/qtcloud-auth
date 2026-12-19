@@ -17,7 +17,7 @@
 
 例外：`0.1.4-alpha.1` 提前交付了 Phase 5 与 Phase 4 的兼容部分（授权码 + PKCE、`id_token`、发现文档与 JWKS、客户端登记）——均为新增端点/字段，既有 `password` / `sms_code` / `refresh_token` 契约与 `/userinfo` 旧字段保留，不破坏调用方；Phase 4 的 scope 过滤与缺省收紧仍随 v0.2.0。
 
-`0.1.5`（patch，已交付 `provider/v0.1.5-alpha.1`）新增服务账号与 `client_credentials` 授权，供 qtcloud-pay / qtclass 等服务接入方替代静态共享凭据；复用现有 RS256 密钥、`/jwks` 与机密客户端登记模型，仅新增授权类型与服务 token 声明，不改变既有登录、刷新、OIDC 与 `/userinfo` 契约。
+`0.1.5`（patch，已交付 `provider/v0.1.5-alpha.1`；后续客户端适配继续沿本版本 alpha 发布，不升 `0.1.6`）新增服务账号与 `client_credentials` 授权，供 qtcloud-pay / qtclass 等服务接入方替代静态共享凭据；复用现有 RS256 密钥、`/jwks` 与机密客户端登记模型，仅新增授权类型与服务 token 声明，不改变既有登录、刷新、OIDC 与 `/userinfo` 契约。alpha 续版补服务账号管理客户端适配（见 Phase 10）。
 
 ### v0.2.0 — 破坏性变更与 OIDC 能力，一次性协调发版
 
@@ -151,3 +151,14 @@ v0.2.0 按版本规则走 alpha → beta → rc 预发布。
 - 签名算法固定 RS256，密钥经环境变量注入并支持 JWKS 轮换；
 - 每阶段合并后更新 `docs/api-references/provider/index.md`，Phase 3 完成前文档不得再声称「遵循 OIDC 标准」；
 - 每阶段以集成测试作为验收事实源，`pytest -m integration` 全绿方可合并。
+
+## Phase 10 — 服务账号管理客户端适配（v0.1.5 alpha 续版）
+
+目标：让 CLI / Studio 通过管理员登录态自助完成服务账号（OAuth client）登记、查询、停用与 secret 轮换，不再依赖临时签发管理员 JWT 或共享 `X-Admin-Token` 的手工操作。
+
+现有基础：`POST /admin/clients`、`GET /admin/clients`、`PATCH /admin/clients/{id}`、`POST /admin/clients/{id}/rotate-secret`、`DELETE /admin/clients/{id}` 已存在；列表不返回 secret 或哈希，创建/轮换的明文只返回一次；管理面沿用 fail-closed 鉴权（启用的管理员用户 JWT 或已配置的 `X-Admin-Token`）。
+
+- [ ] 管理面鉴权核对与收口：确认 `/admin/clients*` 可被管理员用户 JWT 调用（CLI / Studio 默认路径）；如需支持 CLI 沿用本地 PAT，再评估放行管理员用户 PAT（解析 PAT → 用户 → 校验 `admin` 权限与启用状态，普通 PAT 与服务 JWT 一律 403），不放行则维持现状并由 CLI 获取管理员登录态
+- [ ] 核对并必要时补齐客户端管理语义：列表不含 secret；轮换后旧 secret 立即失效且新 secret 只在响应返回一次；禁用客户端不能换取 token；补对应集成测试
+
+版本口径：客户端适配随 `provider/v0.1.5-alpha.x` 发布，不另开 `0.1.6`。
