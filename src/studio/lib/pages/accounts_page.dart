@@ -19,7 +19,9 @@ import 'package:flutter/services.dart';
 import '../account_query.dart';
 import '../brand_mark.dart';
 import '../api.dart';
+import '../clients_api.dart';
 import '../theme.dart';
+import 'clients_page.dart';
 
 class AccountsPage extends StatefulWidget {
   const AccountsPage({
@@ -27,10 +29,12 @@ class AccountsPage extends StatefulWidget {
     required this.api,
     required this.token,
     required this.onLogout,
+    this.clientsApi,
     this.onSessionExpired,
   });
 
   final AuthApi api;
+  final ClientsApi? clientsApi;
   final String token;
   final VoidCallback onLogout;
 
@@ -189,7 +193,11 @@ class _AccountsPageState extends State<AccountsPage> {
           ? Drawer(
               width: 260,
               backgroundColor: AppColors.card,
-              child: _AppSidebar(collapsed: false, isMobile: true),
+              child: _AppSidebar(
+                collapsed: false,
+                isMobile: true,
+                onOpenClients: widget.clientsApi == null ? null : _openClients,
+              ),
             )
           : null,
       body: Row(
@@ -201,6 +209,7 @@ class _AccountsPageState extends State<AccountsPage> {
               isMobile: false,
               onToggle: () =>
                   setState(() => _sidebarCollapsed = !_sidebarCollapsed),
+              onOpenClients: widget.clientsApi == null ? null : _openClients,
             ),
           Expanded(
             // 内层骨架：Header + Main + Drawer。详情抽屉的遮罩只覆盖主内容区，
@@ -703,6 +712,21 @@ class _AccountsPageState extends State<AccountsPage> {
     }
   }
 
+  void _openClients() {
+    final api = widget.clientsApi;
+    if (api == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ClientsPage(
+          api: api,
+          token: widget.token,
+          onLogout: widget.onLogout,
+          onSessionExpired: widget.onSessionExpired,
+        ),
+      ),
+    );
+  }
+
   void _showMessage(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -721,11 +745,13 @@ class _AppSidebar extends StatelessWidget {
     required this.collapsed,
     required this.isMobile,
     this.onToggle,
+    this.onOpenClients,
   });
 
   final bool collapsed;
   final bool isMobile;
   final VoidCallback? onToggle;
+  final VoidCallback? onOpenClients;
 
   @override
   Widget build(BuildContext context) {
@@ -758,6 +784,10 @@ class _AppSidebar extends StatelessWidget {
                 ),
               ),
             _navItem(context),
+            if (onOpenClients != null) ...[
+              const SizedBox(height: 4),
+              _clientsNavItem(context),
+            ],
             const Spacer(),
             if (!isMobile) _toggle(context),
           ],
@@ -839,6 +869,41 @@ class _AppSidebar extends StatelessWidget {
           borderRadius: BorderRadius.circular(kRadiusSm),
         ),
         child: const Row(children: [icon, SizedBox(width: 10), label]),
+      ),
+    );
+  }
+
+  Widget _clientsNavItem(BuildContext context) {
+    const icon = Icon(
+      Icons.vpn_key_outlined,
+      size: 18,
+      color: AppColors.inkSoft,
+    );
+    const label = Text(
+      '服务账号',
+      style: TextStyle(fontSize: 13, color: AppColors.inkSoft),
+    );
+    if (collapsed) {
+      return Center(
+        child: Tooltip(
+          message: '服务账号',
+          child: InkWell(
+            onTap: onOpenClients,
+            borderRadius: BorderRadius.circular(kRadiusSm),
+            child: Padding(padding: const EdgeInsets.all(10), child: icon),
+          ),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: InkWell(
+        onTap: onOpenClients,
+        borderRadius: BorderRadius.circular(kRadiusSm),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(children: [icon, SizedBox(width: 10), label]),
+        ),
       ),
     );
   }
