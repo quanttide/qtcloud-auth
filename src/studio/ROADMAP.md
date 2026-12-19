@@ -2,9 +2,9 @@
 
 量潮身份云管理后台（Flutter Web，`studio.auth.cloud.quanttide.com`）：管理员登录、管理概览、账号目录与账号详情抽屉。当前版本 `0.1.1`，定位与模块划分见 [README.md](README.md)。
 
-## [0.1.5] — 服务账号管理（alpha 续版，规划中）
+## [0.1.2] — 服务账号管理（patch，规划中）
 
-版本线跟随 qtcloud-auth `0.1.5` 的 alpha 续版，不另开版本号。目标：管理员可在后台自助管理服务账号（OAuth client），不再依赖临时管理员 JWT 或共享 `X-Admin-Token`。
+目标版本：`studio/v0.1.2`（当前 `studio/v0.1.1` 的 patch；预发布可先发 `studio/v0.1.2-alpha.1`）。目标：管理员可在后台自助管理服务账号（OAuth client），不再依赖临时管理员 JWT 或共享 `X-Admin-Token`。
 
 ### Added
 

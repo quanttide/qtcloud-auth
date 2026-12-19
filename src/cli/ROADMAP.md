@@ -2,9 +2,9 @@
 
 量潮身份云命令行（Rust，命令 `qtcloud-auth`）：设备码登录（RFC 8628）、`whoami`、`logout`，本地凭据文件只保存 PAT。当前版本 `0.1.1`，命令以 `--help` 为准。
 
-## [0.1.5] — 服务账号管理（alpha 续版，规划中）
+## [0.1.2] — 服务账号管理（patch，规划中）
 
-版本线跟随 qtcloud-auth `0.1.5` 的 alpha 续版，不另开版本号。目标：通过管理员登录态管理服务账号（OAuth client），覆盖登记、查询、启停与 secret 轮换，替代临时管理员 JWT / 共享 `X-Admin-Token` 的手工操作。
+目标版本：`cli/v0.1.2`（当前 `cli/v0.1.1` 的 patch；预发布可先发 `cli/v0.1.2-alpha.1`）。目标：通过管理员登录态管理服务账号（OAuth client），覆盖登记、查询、启停与 secret 轮换，替代临时管理员 JWT / 共享 `X-Admin-Token` 的手工操作。
 
 ### Added
 
