@@ -17,6 +17,8 @@
 
 例外：`0.1.4-alpha.1` 提前交付了 Phase 5 与 Phase 4 的兼容部分（授权码 + PKCE、`id_token`、发现文档与 JWKS、客户端登记）——均为新增端点/字段，既有 `password` / `sms_code` / `refresh_token` 契约与 `/userinfo` 旧字段保留，不破坏调用方；Phase 4 的 scope 过滤与缺省收紧仍随 v0.2.0。
 
+`0.1.5`（patch）新增服务账号与 `client_credentials` 授权，供 qtcloud-pay / qtclass 等服务接入方替代静态共享凭据；复用现有 RS256 密钥、`/jwks` 与机密客户端登记模型，仅新增授权类型与服务 token 声明，不改变既有登录、刷新、OIDC 与 `/userinfo` 契约。
+
 ### v0.2.0 — 破坏性变更与 OIDC 能力，一次性协调发版
 
 | Phase | 内容 | 理由 |
@@ -116,6 +118,16 @@ v0.2.0 按版本规则走 alpha → beta → rc 预发布。
 
 验证：`/userinfo` 上不再接受写请求；旧路径在兼容窗口内仍可用并有废弃标记。
 
+## Phase 9 — 服务账号与 client_credentials（v0.1.5 patch）
+
+目标：为服务间调用（如 qtclass provider 调 qtcloud-pay）提供可轮换的机器身份，替代静态共享 `SERVICE_TOKEN`。
+
+1. 服务账号沿用机密客户端模型（`client_id` + `client_secret` 哈希，复用 `/admin/clients` 登记/删除与 `client_secret` 单次返回）；为只走服务调用的客户端允许不需要 `redirect_uris`，记录服务 scope 与禁用状态（必要时增加轮换端点）；
+2. `POST /oauth/token` 增加 `grant_type=client_credentials`：校验客户端为启用的机密客户端，`client_id` / `client_secret` 支持 HTTP Basic 与表单二选一（禁止同时出现），签发短期 RS256 access_token（如 5–15 分钟，无 refresh_token），使用现有 `JWT_PRIVATE_KEY` 与 `kid`，可由 `/jwks` 验签；
+3. 服务 token 声明：`iss`（`OIDC_ISSUER`）、`sub`（服务账号 / client_id）、`aud`、`scope`、`iat`、`exp`，与用户 access_token 声明区分，便于资源服务器按 `aud` + `scope` 授权（如 `aud=qtcloud-pay`、`scope=pay:provider`）；扩展 scope 校验以接受已登记的服务 scope，既有 OIDC scope 默认值不变；
+4. 管理面：服务账号创建/禁用/轮换受 `ADMIN_TOKEN` 与既有管理员鉴权 fail-closed 保护；secret 仅存哈希，明文只在创建/轮换响应返回一次；复用既有 `/oauth/token` 与 `/admin/clients` 网关路由；
+5. 验证：集成测试覆盖错误 grant_type、错误/缺失 secret、公共客户端拒绝、禁用账号、scope/audience、过期与签发后经 `/jwks` 验签通过；同步 `docs/api-references/provider/index.md` 与部署配置说明。
+
 ## 端到端测试规划（v0.1.2 收敛周期）
 
 现状与缺口：`0.1.2` 新增能力（注册开关、密码失败锁定、验证码日配额、绑定手机、DirectMail 邮箱验证）仅有 Go 单元测试；pytest 分层中，OAuth API 集成（`pytest -m integration`）未覆盖新端点，系统测试仅 Studio 一条链路（`tests/test_studio_system.py`），lite ↔ provider 无端到端用例。
@@ -131,7 +143,7 @@ v0.2.0 按版本规则走 alpha → beta → rc 预发布。
 
 ## 实施顺序与约束
 
-- **v0.1.x**：Phase 1 可直接实施，成功路径契约不变；回归客户端错误提示即可；
+- **v0.1.x**：Phase 1 可直接实施，成功路径契约不变；回归客户端错误提示即可；`0.1.5` patch 的服务账号与 `client_credentials` 为纯新增授权类型，复用现有密钥与 JWKS，不改既有登录契约；
 - **v0.2.0**：Phase 2 必须先改完全部客户端再收紧服务端；Phase 3 与 Phase 8 是破坏性变更，实施前需盘点调用方；Phase 4 → 5 依赖密钥管理与 `iss` 配置就绪；Phase 7 依赖 Phase 5 的 JWKS 端点；Phase 6 剩余项优先级最低，随版交付。
 
 统一约束：
