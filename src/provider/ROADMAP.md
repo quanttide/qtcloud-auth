@@ -158,7 +158,7 @@ v0.2.0 按版本规则走 alpha → beta → rc 预发布。
 
 现有基础：`POST /admin/clients`、`GET /admin/clients`、`PATCH /admin/clients/{id}`、`POST /admin/clients/{id}/rotate-secret`、`DELETE /admin/clients/{id}` 已存在；列表不返回 secret 或哈希，创建/轮换的明文只返回一次；管理面沿用 fail-closed 鉴权（启用的管理员用户 JWT 或已配置的 `X-Admin-Token`）。
 
-- [ ] 管理面鉴权核对与收口：确认 `/admin/clients*` 可被管理员用户 JWT 调用（CLI / Studio 默认路径）；如需支持 CLI 沿用本地 PAT，再评估放行管理员用户 PAT（解析 PAT → 用户 → 校验 `admin` 权限与启用状态，普通 PAT 与服务 JWT 一律 403），不放行则维持现状并由 CLI 获取管理员登录态
-- [ ] 核对并必要时补齐客户端管理语义：列表不含 secret；轮换后旧 secret 立即失效且新 secret 只在响应返回一次；禁用客户端不能换取 token；补对应集成测试
+- [x] 管理面鉴权核对与收口：确认 `/admin/clients*` 可被管理员用户 JWT 调用（CLI / Studio 默认路径）；已放行管理员用户 PAT（解析 PAT → 用户 → 校验 `admin` 权限与启用状态，普通 PAT 与服务 JWT 一律 403），随 `provider/v0.1.5-alpha.2` 交付
+- [x] 核对并必要时补齐客户端管理语义：列表不含 secret；轮换后旧 secret 立即失效且新 secret 只在响应返回一次；禁用客户端不能换取 token；现有测试已覆盖
 
 版本口径：客户端适配不另开版本号，继续 `0.1.5` alpha 序列；本轮目标 `provider/v0.1.5-alpha.2`，不升 `0.1.6`。

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.5-alpha.2] - 2026-12-19
+
+- 管理端点鉴权支持管理员长期访问令牌（PAT）：`/admin/clients` 等 `/admin/*` 在管理员用户 JWT 与 `X-Admin-Token` 之外，接受「启用且具备 admin 权限」的用户 PAT；普通用户 PAT、已撤销/过期 PAT 与服务 JWT 仍 fail-closed 拒绝
+- 补齐管理员 PAT 访问、普通用户 PAT 拒绝、已撤销 PAT 拒绝的单元测试；管理面客户端（CLI / Studio）现在可用本地管理员登录态自助登记、停用、轮换服务账号
+
 ## [0.1.5-alpha.1] - 2026-12-19
 
 - 新增服务账号与 `grant_type=client_credentials`：机密客户端可登记 `grant_types: ["client_credentials"]`、服务 scope（如 `pay:provider`）与 `audiences`（如 `qtcloud-pay`），`POST /oauth/token` 签发 15 分钟 RS256 服务 access_token（无 `refresh_token`）；claims 含 `iss` / `sub`（client_id） / `aud` / `scope` / `iat` / `exp`，header 带 `kid`，可由 `/jwks` 验签；凭据错误 401 `invalid_client`、未授权 grant 400 `unauthorized_client`、scope 400 `invalid_scope`、audience 400 `invalid_target`

@@ -47,13 +47,17 @@ func (h *AdminHandler) Register(mux *http.ServeMux) {
 // authorize 鉴权并返回操作者标识（管理员用户名或 "admin-token"）。
 // 已写响应表示失败（403），调用方直接 return。
 func (h *AdminHandler) authorize(w http.ResponseWriter, r *http.Request) (string, bool) {
-	// 路径 1：管理员账号 JWT
+	// 路径 1：管理员账号 JWT 或长期访问令牌（PAT）
 	if tokenStr := extractBearerToken(r); tokenStr != "" && h.auth != nil {
+		sub := ""
 		if claims, err := h.auth.parseToken(tokenStr); err == nil {
-			if sub, _ := claims["sub"].(string); sub != "" {
-				if user, err := h.auth.findUserByID(sub); err == nil && user != nil && user.IsActive && h.hasAdminPermission(user) {
-					return user.Username, true
-				}
+			sub, _ = claims["sub"].(string)
+		} else if userID, status := h.auth.verifyPersonalToken(tokenStr); status == tokenOK {
+			sub = userID
+		}
+		if sub != "" {
+			if user, err := h.auth.findUserByID(sub); err == nil && user != nil && user.IsActive && h.hasAdminPermission(user) {
+				return user.Username, true
 			}
 		}
 	}
