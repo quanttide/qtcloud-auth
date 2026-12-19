@@ -45,8 +45,10 @@
 | POST | `/tokens` | 创建长期访问令牌（需登录态），明文只返回一次 |
 | GET  | `/tokens` | 列出本人长期访问令牌（不含明文与哈希） |
 | DELETE | `/tokens/{id}` | 撤销本人长期访问令牌（即时生效） |
-| POST/GET | `/admin/clients` | 登记 / 列出 OAuth/OIDC 客户端（管理员鉴权） |
-| DELETE | `/admin/clients/{id}` | 注销 OAuth/OIDC 客户端 |
+| POST/GET | `/admin/clients` | 登记 / 列出 OAuth/OIDC 与服务账号客户端（管理员鉴权） |
+| PATCH | `/admin/clients/{id}` | 停用 / 启用客户端（`{"disabled":true}`） |
+| POST | `/admin/clients/{id}/rotate-secret` | 轮换机密客户端 secret（明文只返回一次） |
+| DELETE | `/admin/clients/{id}` | 注销客户端 |
 
 ### `/oauth/token` — 统一认证
 
@@ -57,6 +59,7 @@
 | `password` | `username`, `password` | 用户名密码登录 |
 | `sms_code` | `phone`, `code` | 手机验证码登录/自动注册 |
 | `refresh_token` | `refresh_token` | 刷新访问令牌 |
+| `client_credentials` | `client_id`, `client_secret`（Basic 或表单）, 可选 `scope` / `audience` | 服务账号换取 15 分钟 RS256 服务 token（无 `refresh_token`） |
 
 成功响应（OAuth 2.0 标准格式）：
 

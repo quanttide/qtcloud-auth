@@ -113,7 +113,7 @@ func (h *AuthHandler) Discovery(w http.ResponseWriter, _ *http.Request) {
 		"userinfo_endpoint":                     h.endpointURL("/userinfo"),
 		"jwks_uri":                              h.endpointURL("/jwks"),
 		"response_types_supported":              []string{"code"},
-		"grant_types_supported":                 []string{"authorization_code", "refresh_token", "password"},
+		"grant_types_supported":                 []string{"authorization_code", "client_credentials", "refresh_token", "password"},
 		"subject_types_supported":               []string{"public"},
 		"id_token_signing_alg_values_supported": []string{"RS256"},
 		"code_challenge_methods_supported":      []string{"S256"},
@@ -196,9 +196,17 @@ func (h *AuthHandler) Authorize(w http.ResponseWriter, r *http.Request) {
 		WriteOAuthError(w, "invalid_request", "unknown client_id", http.StatusBadRequest)
 		return
 	}
+	if client.Disabled {
+		WriteOAuthError(w, "unauthorized_client", "client is disabled", http.StatusBadRequest)
+		return
+	}
 	if !containsString(client.RedirectURIs, p.RedirectURI) {
 		// 重定向地址不可信：绝不回跳，直接报错。
 		WriteOAuthError(w, "invalid_request", "redirect_uri is not registered for this client", http.StatusBadRequest)
+		return
+	}
+	if !clientAllowsGrant(client, GrantAuthorizationCode) {
+		h.redirectAuthorizeError(w, r, p, "unauthorized_client", "authorization_code grant is not allowed for this client")
 		return
 	}
 	if p.ResponseType != "code" {
@@ -658,8 +666,12 @@ func (h *AuthHandler) tokenAuthorizationCode(w http.ResponseWriter, r *http.Requ
 		WriteOAuthError(w, "server_error", "internal error", http.StatusInternalServerError)
 		return
 	}
-	if client == nil || !verifyClientSecret(client, clientSecret) {
+	if client == nil || client.Disabled || !verifyClientSecret(client, clientSecret) {
 		WriteOAuthError(w, "invalid_client", "invalid client credentials", http.StatusUnauthorized, `Basic realm="qtcloud-auth"`)
+		return
+	}
+	if !clientAllowsGrant(client, GrantAuthorizationCode) {
+		WriteOAuthError(w, "unauthorized_client", "authorization_code grant is not allowed for this client", http.StatusBadRequest)
 		return
 	}
 

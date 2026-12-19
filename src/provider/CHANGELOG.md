@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.5-alpha.1] - 2026-12-19
+
+- 新增服务账号与 `grant_type=client_credentials`：机密客户端可登记 `grant_types: ["client_credentials"]`、服务 scope（如 `pay:provider`）与 `audiences`（如 `qtcloud-pay`），`POST /oauth/token` 签发 15 分钟 RS256 服务 access_token（无 `refresh_token`）；claims 含 `iss` / `sub`（client_id） / `aud` / `scope` / `iat` / `exp`，header 带 `kid`，可由 `/jwks` 验签；凭据错误 401 `invalid_client`、未授权 grant 400 `unauthorized_client`、scope 400 `invalid_scope`、audience 400 `invalid_target`
+- 客户端管理端点补齐：`PATCH /admin/clients/{id}` 停用/启用客户端、`POST /admin/clients/{id}/rotate-secret` 轮换 secret（明文只返回一次）；客户端登记支持 `audiences` 与 `grant_types`，`client_credentials` 无需 `redirect_uris` 但必须登记 audience
+- 发现文档 `grant_types_supported` 增加 `client_credentials`；同步 API 参考、开发指南与 ROADMAP
+
 ## [0.1.4-beta.1] - 2026-12-18
 
 - 将 `0.1.4-alpha.1` 提升为 `0.1.4-beta.1`：标准 OIDC SSO 能力（授权码 + PKCE、`id_token`、发现文档、JWKS、客户端登记与 `/userinfo` 标准 claims）纳入 beta 基线

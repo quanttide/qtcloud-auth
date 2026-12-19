@@ -104,6 +104,9 @@ func (h *AuthHandler) Token(w http.ResponseWriter, r *http.Request) {
 	case "authorization_code":
 		h.tokenAuthorizationCode(w, r)
 
+	case "client_credentials":
+		h.tokenClientCredentials(w, r)
+
 	case "sms_code":
 		h.tokenSMS(w, r)
 
@@ -112,7 +115,7 @@ func (h *AuthHandler) Token(w http.ResponseWriter, r *http.Request) {
 
 	default:
 		WriteOAuthError(w, "unsupported_grant_type",
-			"supported: authorization_code, password, sms_code, refresh_token, "+deviceCodeGrant, http.StatusBadRequest)
+			"supported: authorization_code, client_credentials, password, sms_code, refresh_token, "+deviceCodeGrant, http.StatusBadRequest)
 	}
 }
 

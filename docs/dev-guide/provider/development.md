@@ -50,6 +50,7 @@ Studio 的本地开发与测试见 [Studio 本地开发与测试](../studio/deve
 - 密码哈希：Argon2id（PHC，m=64MB t=3 p=2）。
 - access token 有效期：7 天。
 - refresh token 有效期：30 天，轮换不重置。
+- `client_credentials` 服务 token 有效期：15 分钟，无 refresh_token。
 - 验证码 TTL：5 分钟。
 - 验证码重发间隔：60 秒。
 

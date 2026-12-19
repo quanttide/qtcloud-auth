@@ -17,7 +17,7 @@
 
 例外：`0.1.4-alpha.1` 提前交付了 Phase 5 与 Phase 4 的兼容部分（授权码 + PKCE、`id_token`、发现文档与 JWKS、客户端登记）——均为新增端点/字段，既有 `password` / `sms_code` / `refresh_token` 契约与 `/userinfo` 旧字段保留，不破坏调用方；Phase 4 的 scope 过滤与缺省收紧仍随 v0.2.0。
 
-`0.1.5`（patch）新增服务账号与 `client_credentials` 授权，供 qtcloud-pay / qtclass 等服务接入方替代静态共享凭据；复用现有 RS256 密钥、`/jwks` 与机密客户端登记模型，仅新增授权类型与服务 token 声明，不改变既有登录、刷新、OIDC 与 `/userinfo` 契约。
+`0.1.5`（patch，已交付 `provider/v0.1.5-alpha.1`）新增服务账号与 `client_credentials` 授权，供 qtcloud-pay / qtclass 等服务接入方替代静态共享凭据；复用现有 RS256 密钥、`/jwks` 与机密客户端登记模型，仅新增授权类型与服务 token 声明，不改变既有登录、刷新、OIDC 与 `/userinfo` 契约。
 
 ### v0.2.0 — 破坏性变更与 OIDC 能力，一次性协调发版
 
@@ -118,7 +118,7 @@ v0.2.0 按版本规则走 alpha → beta → rc 预发布。
 
 验证：`/userinfo` 上不再接受写请求；旧路径在兼容窗口内仍可用并有废弃标记。
 
-## Phase 9 — 服务账号与 client_credentials（v0.1.5 patch）
+## Phase 9 — 服务账号与 client_credentials（v0.1.5 patch，已完成：provider/v0.1.5-alpha.1）
 
 目标：为服务间调用（如 qtclass provider 调 qtcloud-pay）提供可轮换的机器身份，替代静态共享 `SERVICE_TOKEN`。
 

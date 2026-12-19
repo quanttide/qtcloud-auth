@@ -4,7 +4,7 @@
 
 - `POST /oauth/register`：用户名密码注册；
 - `POST /oauth/sms/register`：手机号验证码注册；
-- `POST /oauth/token`：统一认证入口；
+- `POST /oauth/token`：统一认证入口（密码 / 短信 / 刷新 / 授权码 / 设备码 / client_credentials）；
 - `POST /oauth/sms/send`：发送短信验证码；
 - `GET /userinfo`：获取当前用户信息；
 - `POST /userinfo`：更新个人资料；
@@ -12,7 +12,7 @@
 - `GET /oauth/authorize` 与 `POST /oauth/authorize`：OIDC 授权码登录；
 - `GET /.well-known/openid-configuration`：OIDC 发现文档；
 - `GET /jwks`（兼容 `/keys`）：RS256 验签公钥；
-- `POST /admin/clients`、`GET /admin/clients`、`DELETE /admin/clients/{id}`：OAuth/OIDC 客户端登记与注销。
+- `POST /admin/clients`、`GET /admin/clients`、`PATCH /admin/clients/{id}`、`POST /admin/clients/{id}/rotate-secret`、`DELETE /admin/clients/{id}`：OAuth/OIDC / 服务账号客户端登记、停用、secret 轮换与注销。
 
 除注册与认证入口外，其余端点均须携带 `Authorization` 头（`Bearer <access_token>`）。
 
@@ -78,6 +78,30 @@
 - `refresh_token`：刷新令牌，有效期 30 天。
 
 错误响应遵循 RFC 6749 §5.2：token 端点的错误一律返回 400（含密码错误、验证码无效或过期、`grant_type` 不支持），响应体为 `{"error": "invalid_grant", "error_description": "..."}`；仅 `invalid_client`（客户端身份无效）返回 401。
+
+## 服务账号与 client_credentials
+
+服务间调用（如 qtclass provider → qtcloud-pay）使用机密客户端登记 + `grant_type=client_credentials`，不再共享静态服务凭据。
+
+登记服务账号（管理员鉴权，`X-Admin-Token` 或管理员 JWT）：
+
+```bash
+curl -X POST https://api.quanttide.com/qtcloud-auth/admin/clients \
+  -H "X-Admin-Token: <ADMIN_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "qtclass-provider",
+    "grant_types": ["client_credentials"],
+    "scopes": ["pay:provider"],
+    "audiences": ["qtcloud-pay"]
+  }'
+```
+
+- 无需 `redirect_uris`，`public` 必须为 `false`；`scopes` 形如 `resource:action`，`audiences` 必填；`client_secret` 明文只在创建响应返回一次；
+- `POST /oauth/token` 表单提交 `grant_type=client_credentials`、`client_id`、`client_secret`（或 HTTP Basic）；可选 `scope` / `audience`（只登记一个 audience 时缺省使用登记值）；
+- 响应 `access_token` 为 RS256 JWT，15 分钟有效、无 `refresh_token`；claims 含 `iss`（`OIDC_ISSUER`）、`sub`（`client_id`）、`aud`（audience）、`scope`、`iat`、`exp`，header 带 `kid`，可由 `/jwks` 验签；
+- 凭据错误或客户端停用返回 401 `invalid_client`；未登记 `client_credentials` 返回 400 `unauthorized_client`；scope 不允许返回 400 `invalid_scope`；audience 不允许返回 400 `invalid_target`；
+- 停用客户端：`PATCH /admin/clients/{id}`，body `{"disabled":true}`；轮换 secret：`POST /admin/clients/{id}/rotate-secret`，新 secret 明文只返回一次。
 
 ## POST /oauth/sms/send
 

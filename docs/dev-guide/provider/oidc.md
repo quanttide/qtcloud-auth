@@ -13,6 +13,8 @@
 | GET | `/jwks`（兼容别名 `/keys`） | RS256 公钥（RFC 7517） |
 | GET | `/userinfo` | 标准 claims（保留原有 `phone`/`phone_verified` 兼容字段） |
 | POST/GET | `/admin/clients` | 客户端登记 / 列表（管理员鉴权，fail-closed） |
+| PATCH | `/admin/clients/{id}` | 停用 / 启用客户端（`{"disabled":true}`） |
+| POST | `/admin/clients/{id}/rotate-secret` | 轮换机密客户端 secret（明文只返回一次） |
 | DELETE | `/admin/clients/{id}` | 注销客户端 |
 
 发现文档里的所有端点都由 `OIDC_ISSUER` 拼接；部署时它必须是**浏览器可达的对外根地址**，例如 `https://api.quanttide.com/qtcloud-auth`，不能填 FC 内网触发器地址。
@@ -36,6 +38,7 @@ curl -X POST https://api.quanttide.com/qtcloud-auth/admin/clients \
 - `public: true` 为公共客户端（无 secret），授权时必须带 PKCE；不传或 `false` 为机密客户端（Gitea 用这种）。
 - `redirect_uris` 精确匹配，必须绝对 URL、无 fragment；除 localhost/127.0.0.1/::1 外只允许 HTTPS。
 - 支持的 scope：`openid`、`profile`、`email`、`phone`；缺省 `openid profile email`。
+- 服务账号（服务间调用，如 qtclass provider → qtcloud-pay）使用同一客户端的 `grant_types: ["client_credentials"]` + `scopes`（如 `pay:provider`）+ `audiences`（如 `qtcloud-pay`），无需 `redirect_uris`；`POST /oauth/token` 用 `client_credentials` 换 15 分钟 RS256 服务 token，详见 API 参考。
 
 ## 授权码 + PKCE 流程
 
@@ -137,6 +140,8 @@ Gitea 的对外域名（例：`git.auth.cloud.quanttide.com`）必须能让最�
 | POST | `/qtcloud-auth/oauth/authorize` |
 | POST | `/qtcloud-auth/admin/clients` |
 | GET | `/qtcloud-auth/admin/clients` |
+| PATCH | `/qtcloud-auth/admin/clients/{id}` |
+| POST | `/qtcloud-auth/admin/clients/{id}/rotate-secret` |
 | DELETE | `/qtcloud-auth/admin/clients/{id}` |
 
 `POST /qtcloud-auth/oauth/token` 与 `GET /qtcloud-auth/userinfo` 沿用既有路由。

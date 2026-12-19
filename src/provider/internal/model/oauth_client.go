@@ -11,7 +11,10 @@ type OAuthClient struct {
 	SecretHash   string    `json:"secret_hash"`
 	RedirectURIs []string  `gorm:"serializer:json" json:"redirect_uris"`
 	Scopes       []string  `gorm:"serializer:json" json:"scopes"`
+	Audiences    []string  `gorm:"serializer:json" json:"audiences,omitempty"`
+	GrantTypes   []string  `gorm:"serializer:json" json:"grant_types,omitempty"`
 	Public       bool      `json:"public"`
+	Disabled     bool      `json:"disabled,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
 }
 

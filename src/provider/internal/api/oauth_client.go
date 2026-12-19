@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -36,13 +37,57 @@ var supportedOIDCScopes = map[string]bool{
 	"phone":   true,
 }
 
+// 支持的授权类型。旧客户端没有 GrantTypes 字段时按 authorization_code + refresh_token 兼容。
+const (
+	GrantAuthorizationCode = "authorization_code"
+	GrantRefreshToken      = "refresh_token"
+	GrantClientCredentials = "client_credentials"
+)
+
+var defaultClientGrantTypes = []string{GrantAuthorizationCode, GrantRefreshToken}
+
+var serviceScopePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]*:[a-z0-9][a-z0-9_.-]*$`)
+var audiencePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/-]*$`)
+
+func validServiceScope(scope string) bool {
+	return serviceScopePattern.MatchString(scope)
+}
+
+func effectiveGrantTypes(c *model.OAuthClient) []string {
+	if c == nil || len(c.GrantTypes) == 0 {
+		return append([]string(nil), defaultClientGrantTypes...)
+	}
+	return c.GrantTypes
+}
+
+func clientAllowsGrant(c *model.OAuthClient, grant string) bool {
+	for _, g := range effectiveGrantTypes(c) {
+		if g == grant {
+			return true
+		}
+	}
+	return false
+}
+
+func sliceContains(list []string, want string) bool {
+	for _, item := range list {
+		if item == want {
+			return true
+		}
+	}
+	return false
+}
+
 // OAuthClientView 是客户端列表/详情视图（不含 secret 哈希）。
 type OAuthClientView struct {
 	ClientID     string    `json:"client_id"`
 	Name         string    `json:"name"`
 	RedirectURIs []string  `json:"redirect_uris"`
 	Scopes       []string  `json:"scopes"`
+	Audiences    []string  `json:"audiences,omitempty"`
+	GrantTypes   []string  `json:"grant_types,omitempty"`
 	Public       bool      `json:"public"`
+	Disabled     bool      `json:"disabled,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
 }
 
@@ -52,7 +97,10 @@ func clientView(c *model.OAuthClient) OAuthClientView {
 		Name:         c.Name,
 		RedirectURIs: c.RedirectURIs,
 		Scopes:       c.Scopes,
+		Audiences:    c.Audiences,
+		GrantTypes:   effectiveGrantTypes(c),
 		Public:       c.Public,
+		Disabled:     c.Disabled,
 		CreatedAt:    c.CreatedAt,
 	}
 }
@@ -145,16 +193,53 @@ func validateRedirectURI(raw string) error {
 	}
 }
 
-// normalizeScopes 去空白、去重并校验 scope 是否在支持集合内。
-func normalizeScopes(scopes []string) ([]string, error) {
-	if len(scopes) == 0 {
-		return []string{"openid", "profile", "email"}, nil
+// normalizeGrantTypes 去空白、去重并校验授权类型；缺省保持旧客户端的授权码 + 刷新语义。
+func normalizeGrantTypes(raw []string) ([]string, error) {
+	if len(raw) == 0 {
+		return append([]string(nil), defaultClientGrantTypes...), nil
 	}
+	allowed := map[string]bool{
+		GrantAuthorizationCode: true,
+		GrantRefreshToken:      true,
+		GrantClientCredentials: true,
+	}
+	seen := make(map[string]bool, len(raw))
+	out := make([]string, 0, len(raw))
+	for _, item := range raw {
+		for _, s := range strings.Fields(item) {
+			if !allowed[s] {
+				return nil, fmt.Errorf("unsupported grant_type %q", s)
+			}
+			if !seen[s] {
+				seen[s] = true
+				out = append(out, s)
+			}
+		}
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("grant_types must not be empty")
+	}
+	return out, nil
+}
+
+// normalizeClientScopes 按授权类型校验并归一化 scope：OIDC scope 归授权码客户端，服务 scope 归 client_credentials 客户端。
+func normalizeClientScopes(scopes []string, grants []string) ([]string, error) {
+	allowOIDC := sliceContains(grants, GrantAuthorizationCode)
+	allowService := sliceContains(grants, GrantClientCredentials)
 	seen := make(map[string]bool, len(scopes))
 	out := make([]string, 0, len(scopes))
 	for _, raw := range scopes {
 		for _, s := range strings.Fields(raw) {
-			if !supportedOIDCScopes[s] {
+			switch {
+			case supportedOIDCScopes[s]:
+				if !allowOIDC {
+					return nil, fmt.Errorf("scope %q requires authorization_code grant", s)
+				}
+			case validServiceScope(s):
+				if !allowService {
+					return nil, fmt.Errorf("scope %q requires client_credentials grant", s)
+				}
+			default:
 				return nil, fmt.Errorf("unsupported scope %q", s)
 			}
 			if !seen[s] {
@@ -164,7 +249,30 @@ func normalizeScopes(scopes []string) ([]string, error) {
 		}
 	}
 	if len(out) == 0 {
+		if allowOIDC {
+			return []string{"openid", "profile", "email"}, nil
+		}
 		return nil, fmt.Errorf("scopes must not be empty")
+	}
+	return out, nil
+}
+
+// normalizeAudiences 去空白、去重并校验服务 token 的 audience 集合。
+func normalizeAudiences(raw []string) ([]string, error) {
+	seen := make(map[string]bool, len(raw))
+	out := make([]string, 0, len(raw))
+	for _, item := range raw {
+		a := strings.TrimSpace(item)
+		if a == "" {
+			continue
+		}
+		if !audiencePattern.MatchString(a) {
+			return nil, fmt.Errorf("invalid audience %q", a)
+		}
+		if !seen[a] {
+			seen[a] = true
+			out = append(out, a)
+		}
 	}
 	return out, nil
 }
@@ -192,6 +300,8 @@ func scopeAllowed(requested string, allowed []string) bool {
 func (h *AdminHandler) registerClientRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /admin/clients", h.handleCreateClient)
 	mux.HandleFunc("GET /admin/clients", h.handleListClients)
+	mux.HandleFunc("PATCH /admin/clients/{id}", h.handleUpdateClient)
+	mux.HandleFunc("POST /admin/clients/{id}/rotate-secret", h.handleRotateClientSecret)
 	mux.HandleFunc("DELETE /admin/clients/{id}", h.handleDeleteClient)
 }
 
@@ -204,6 +314,8 @@ func (h *AdminHandler) handleCreateClient(w http.ResponseWriter, r *http.Request
 		Name         string   `json:"name"`
 		RedirectURIs []string `json:"redirect_uris"`
 		Scopes       []string `json:"scopes"`
+		Audiences    []string `json:"audiences"`
+		GrantTypes   []string `json:"grant_types"`
 		Public       bool     `json:"public"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -214,7 +326,16 @@ func (h *AdminHandler) handleCreateClient(w http.ResponseWriter, r *http.Request
 	if req.Name == "" {
 		req.Name = "OAuth client"
 	}
-	if len(req.RedirectURIs) == 0 {
+	grants, err := normalizeGrantTypes(req.GrantTypes)
+	if err != nil {
+		WriteOAuthError(w, "invalid_request", err.Error(), http.StatusBadRequest)
+		return
+	}
+	if req.Public && sliceContains(grants, GrantClientCredentials) {
+		WriteOAuthError(w, "invalid_request", "public clients cannot use client_credentials", http.StatusBadRequest)
+		return
+	}
+	if sliceContains(grants, GrantAuthorizationCode) && len(req.RedirectURIs) == 0 {
 		WriteOAuthError(w, "invalid_request", "redirect_uris is required", http.StatusBadRequest)
 		return
 	}
@@ -231,9 +352,18 @@ func (h *AdminHandler) handleCreateClient(w http.ResponseWriter, r *http.Request
 			uris = append(uris, u)
 		}
 	}
-	scopes, err := normalizeScopes(req.Scopes)
+	scopes, err := normalizeClientScopes(req.Scopes, grants)
 	if err != nil {
 		WriteOAuthError(w, "invalid_request", err.Error(), http.StatusBadRequest)
+		return
+	}
+	audiences, err := normalizeAudiences(req.Audiences)
+	if err != nil {
+		WriteOAuthError(w, "invalid_request", err.Error(), http.StatusBadRequest)
+		return
+	}
+	if sliceContains(grants, GrantClientCredentials) && len(audiences) == 0 {
+		WriteOAuthError(w, "invalid_request", "audiences is required for client_credentials", http.StatusBadRequest)
 		return
 	}
 
@@ -261,6 +391,8 @@ func (h *AdminHandler) handleCreateClient(w http.ResponseWriter, r *http.Request
 		SecretHash:   secretHash,
 		RedirectURIs: uris,
 		Scopes:       scopes,
+		Audiences:    audiences,
+		GrantTypes:   grants,
 		Public:       req.Public,
 		CreatedAt:    time.Now().UTC(),
 	}
@@ -306,6 +438,93 @@ func (h *AdminHandler) handleListClients(w http.ResponseWriter, r *http.Request)
 		views = append(views, clientView(&clients[i]))
 	}
 	WriteJSON(w, map[string]any{"clients": views}, http.StatusOK)
+}
+
+// handleUpdateClient PATCH /admin/clients/{id}：启用/停用客户端（停用后不能换取新 token）。
+func (h *AdminHandler) handleUpdateClient(w http.ResponseWriter, r *http.Request) {
+	if _, ok := h.authorize(w, r); !ok {
+		return
+	}
+	id := r.PathValue("id")
+	client, err := h.findClientForAdmin(w, id)
+	if err != nil || client == nil {
+		return
+	}
+	var req struct {
+		Disabled *bool `json:"disabled"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Disabled == nil {
+		WriteOAuthError(w, "invalid_request", "disabled is required", http.StatusBadRequest)
+		return
+	}
+	client.Disabled = *req.Disabled
+	data, err := json.Marshal(client)
+	if err != nil {
+		WriteOAuthError(w, "server_error", "failed to encode client", http.StatusInternalServerError)
+		return
+	}
+	if err := h.store.Update(colOAuthClients, id, data); err != nil {
+		slog.Error("update oauth client", "error", err)
+		WriteOAuthError(w, "server_error", "failed to update client", http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// handleRotateClientSecret POST /admin/clients/{id}/rotate-secret：轮换机密客户端 secret，明文只返回一次。
+func (h *AdminHandler) handleRotateClientSecret(w http.ResponseWriter, r *http.Request) {
+	if _, ok := h.authorize(w, r); !ok {
+		return
+	}
+	id := r.PathValue("id")
+	client, err := h.findClientForAdmin(w, id)
+	if err != nil || client == nil {
+		return
+	}
+	if client.Public {
+		WriteOAuthError(w, "invalid_request", "public clients have no secret", http.StatusBadRequest)
+		return
+	}
+	secret, err := randomCode(32)
+	if err != nil {
+		WriteOAuthError(w, "server_error", "failed to generate client secret", http.StatusInternalServerError)
+		return
+	}
+	client.SecretHash = hashToken(secret)
+	data, err := json.Marshal(client)
+	if err != nil {
+		WriteOAuthError(w, "server_error", "failed to encode client", http.StatusInternalServerError)
+		return
+	}
+	if err := h.store.Update(colOAuthClients, id, data); err != nil {
+		slog.Error("rotate oauth client secret", "error", err)
+		WriteOAuthError(w, "server_error", "failed to update client", http.StatusInternalServerError)
+		return
+	}
+	WriteJSON(w, map[string]any{"client_id": client.ID, "client_secret": secret}, http.StatusOK)
+}
+
+// findClientForAdmin 按 id 载入客户端，不存在时写 404 并返回 nil。
+func (h *AdminHandler) findClientForAdmin(w http.ResponseWriter, id string) (*model.OAuthClient, error) {
+	if id == "" {
+		WriteOAuthError(w, "invalid_request", "client id is required", http.StatusBadRequest)
+		return nil, nil
+	}
+	data, err := h.store.Get(colOAuthClients, id)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			WriteOAuthError(w, "not_found", "client not found", http.StatusNotFound)
+			return nil, nil
+		}
+		WriteOAuthError(w, "server_error", "failed to load client", http.StatusInternalServerError)
+		return nil, err
+	}
+	var c model.OAuthClient
+	if err := json.Unmarshal(data, &c); err != nil {
+		WriteOAuthError(w, "server_error", "invalid client record", http.StatusInternalServerError)
+		return nil, err
+	}
+	return &c, nil
 }
 
 // handleDeleteClient DELETE /admin/clients/{id}：注销客户端。

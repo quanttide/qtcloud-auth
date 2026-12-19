@@ -968,7 +968,7 @@ func TestSendCode_SMSSenderError(t *testing.T) {
 
 func TestToken_UnsupportedGrantType(t *testing.T) {
 	h := newTestHandler(t)
-	form := url.Values{"grant_type": {"client_credentials"}}
+	form := url.Values{"grant_type": {"unsupported_grant"}}
 	r := httptest.NewRequest("POST", "/oauth/token", strings.NewReader(form.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := httptest.NewRecorder()
