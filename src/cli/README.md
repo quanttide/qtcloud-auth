@@ -13,9 +13,17 @@ qtcloud-auth login            # 领短码 → 浏览器确认 → 存长期令�
 qtcloud-auth login --name 工作机
 qtcloud-auth whoami           # 本地令牌问身份云：这是谁
 qtcloud-auth logout           # 身份云上撤销，本地记录删掉
+
+# 服务账号（OAuth 客户端）管理：需管理员账号的本地 PAT
+qtcloud-auth clients list
+qtcloud-auth clients get <client_id>
+qtcloud-auth clients create --name qtclass-provider --scopes pay:provider --audiences qtcloud-pay
+qtcloud-auth clients disable <client_id>
+qtcloud-auth clients enable <client_id>
+qtcloud-auth clients rotate-secret <client_id>
 ```
 
-身份云地址默认走网关 `https://api.quanttide.com/qtcloud-auth`，用 `--base` 或 `QTCLOUD_AUTH_BASE_URL` 改。服务冷启动时网关可能返回 502/503/504，客户端会自动重试 3 次 × 3 秒。
+全局 `--json` 可输出 JSON。身份云地址默认走网关 `https://api.quanttide.com/qtcloud-auth`，用 `--base` 或 `QTCLOUD_AUTH_BASE_URL` 改。服务冷启动时网关可能返回 502/503/504，客户端会自动重试 3 次 × 3 秒。
 
 ## 凭据
 

@@ -1,7 +1,9 @@
-//! 量潮身份云命令行：设备码登录、查身份、退出。
+//! 量潮身份云命令行：设备码登录、查身份、退出，以及管理员的服务账号管理。
+
+use std::io::{self, Write};
 
 use clap::{Parser, Subcommand};
-use qtcloud_auth_cli::client::Client;
+use qtcloud_auth_cli::client::{Client, CreateClientRequest, ServiceClient};
 use qtcloud_auth_cli::credential::{Credentials, Entry};
 use qtcloud_auth_cli::Error;
 
@@ -17,13 +19,17 @@ const SCOPE: &str = "openid records:write";
 #[derive(Parser)]
 #[command(
     name = "qtcloud-auth",
-    about = "量潮身份云命令行：设备码登录、查身份、退出",
+    about = "量潮身份云命令行：设备码登录、查身份、退出、服务账号管理",
     version
 )]
 struct Cli {
     /// 身份云地址，默认走网关
     #[arg(long, global = true, env = "QTCLOUD_AUTH_BASE_URL", default_value = DEFAULT_BASE)]
     base: String,
+
+    /// JSON 输出（服务账号管理命令）
+    #[arg(long, global = true)]
+    json: bool,
 
     #[command(subcommand)]
     command: Command,
@@ -41,22 +47,78 @@ enum Command {
     Whoami,
     /// 撤销本地令牌并退出
     Logout,
+    /// 管理 OAuth 客户端 / 服务账号（需管理员令牌）
+    Clients {
+        #[command(subcommand)]
+        action: ClientsAction,
+    },
+}
+
+#[derive(Subcommand)]
+enum ClientsAction {
+    /// 列出服务账号（不显示 secret）
+    List,
+    /// 查询单个服务账号
+    Get {
+        /// client_id
+        client_id: String,
+    },
+    /// 登记服务账号（client_credentials）
+    Create {
+        /// 名称
+        #[arg(long)]
+        name: String,
+        /// 授权类型，逗号分隔（默认 client_credentials）
+        #[arg(long, default_value = "client_credentials")]
+        grant_types: String,
+        /// 授权范围，逗号分隔（如 pay:provider）
+        #[arg(long)]
+        scopes: String,
+        /// 目标服务 audience，逗号分隔（如 qtcloud-pay）
+        #[arg(long)]
+        audiences: String,
+        /// 登记为公共客户端（公共客户端不能使用 client_credentials）
+        #[arg(long)]
+        public: bool,
+    },
+    /// 停用服务账号
+    Disable {
+        /// client_id
+        client_id: String,
+        /// 跳过确认
+        #[arg(short, long)]
+        yes: bool,
+    },
+    /// 启用服务账号
+    Enable {
+        /// client_id
+        client_id: String,
+    },
+    /// 轮换服务账号 secret（旧 secret 立即失效）
+    RotateSecret {
+        /// client_id
+        client_id: String,
+        /// 跳过确认
+        #[arg(short, long)]
+        yes: bool,
+    },
 }
 
 fn main() {
     let cli = Cli::parse();
-    if let Err(error) = run(&cli.base, cli.command) {
+    if let Err(error) = run(&cli.base, cli.command, cli.json) {
         eprintln!("{error}");
         std::process::exit(1);
     }
 }
 
-fn run(base: &str, command: Command) -> Result<(), Error> {
+fn run(base: &str, command: Command, json: bool) -> Result<(), Error> {
     let client = Client::new(base);
     match command {
         Command::Login { name } => login(&client, name),
         Command::Whoami => whoami(&client),
         Command::Logout => logout(&client),
+        Command::Clients { action } => clients(&client, action, json),
     }
 }
 
@@ -149,6 +211,146 @@ fn logout(client: &Client) -> Result<(), Error> {
     credentials.save()?;
     println!("已退出，本地记录已删");
     Ok(())
+}
+
+fn clients(client: &Client, action: ClientsAction, json: bool) -> Result<(), Error> {
+    let entry = local_entry(client)?;
+    match action {
+        ClientsAction::List => {
+            let clients = client.list_clients(&entry.token)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&clients).unwrap());
+            } else if clients.is_empty() {
+                println!("暂无服务账号");
+            } else {
+                for c in &clients {
+                    print_client(c);
+                }
+            }
+        }
+        ClientsAction::Get { client_id } => {
+            let clients = client.list_clients(&entry.token)?;
+            let client = clients
+                .iter()
+                .find(|c| c.client_id == client_id)
+                .ok_or_else(|| Error::Http(format!("客户端不存在：{client_id}")))?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(client).unwrap());
+            } else {
+                print_client(client);
+            }
+        }
+        ClientsAction::Create {
+            name,
+            grant_types,
+            scopes,
+            audiences,
+            public,
+        } => {
+            let req = CreateClientRequest {
+                name: name.trim().to_string(),
+                grant_types: split_csv(&grant_types),
+                scopes: split_csv(&scopes),
+                audiences: split_csv(&audiences),
+                public,
+                redirect_uris: Vec::new(),
+            };
+            if req.name.is_empty() {
+                return Err(Error::Login("名称不能为空".to_string()));
+            }
+            if req.scopes.is_empty() {
+                return Err(Error::Login("--scopes 不能为空".to_string()));
+            }
+            if req.grant_types.iter().any(|g| g == "client_credentials")
+                && req.audiences.is_empty()
+            {
+                return Err(Error::Login(
+                    "client_credentials 客户端必须提供 --audiences".to_string(),
+                ));
+            }
+            let created = client.create_client(&entry.token, &req)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&created).unwrap());
+            } else {
+                println!("✔ 服务账号已创建");
+                print_client(&created.client);
+                if !created.client_secret.is_empty() {
+                    println!("client_secret\t{}", created.client_secret);
+                    println!("注意\tclient_secret 只显示这一次，请立即保存");
+                }
+            }
+        }
+        ClientsAction::Disable { client_id, yes } => {
+            confirm(&format!("停用服务账号 {client_id}？停用后不能换取新 token。"), yes)?;
+            client.set_client_disabled(&entry.token, &client_id, true)?;
+            println!("✔ 已停用 {client_id}");
+        }
+        ClientsAction::Enable { client_id } => {
+            client.set_client_disabled(&entry.token, &client_id, false)?;
+            println!("✔ 已启用 {client_id}");
+        }
+        ClientsAction::RotateSecret { client_id, yes } => {
+            confirm(
+                &format!("轮换服务账号 {client_id} 的 secret？旧 secret 将立即失效。"),
+                yes,
+            )?;
+            let rotated = client.rotate_client_secret(&entry.token, &client_id)?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&rotated).unwrap());
+            } else {
+                println!("✔ secret 已轮换");
+                println!("client_id\t{}", rotated.client_id);
+                println!("client_secret\t{}", rotated.client_secret);
+                println!("注意\t新 secret 只显示这一次，请立即更新消费方配置");
+            }
+        }
+    }
+    Ok(())
+}
+
+fn print_client(c: &ServiceClient) {
+    println!("client_id\t{}", c.client_id);
+    println!("名称\t{}", c.name);
+    println!(
+        "类型\t{}",
+        if c.public { "公共客户端" } else { "机密客户端" }
+    );
+    println!(
+        "状态\t{}",
+        if c.disabled { "已停用" } else { "启用" }
+    );
+    println!("授权类型\t{}", c.grant_types.join(", "));
+    println!("scopes\t{}", c.scopes.join(", "));
+    println!("audiences\t{}", c.audiences.join(", "));
+    if !c.created_at.is_empty() {
+        println!("创建时间\t{}", c.created_at);
+    }
+    println!();
+}
+
+fn split_csv(raw: &str) -> Vec<String> {
+    raw.split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+fn confirm(prompt: &str, yes: bool) -> Result<(), Error> {
+    if yes {
+        return Ok(());
+    }
+    print!("{prompt} [y/N] ");
+    let _ = io::stdout().flush();
+    let mut line = String::new();
+    io::stdin()
+        .read_line(&mut line)
+        .map_err(|error| Error::Http(error.to_string()))?;
+    if matches!(line.trim(), "y" | "Y" | "yes" | "YES") {
+        Ok(())
+    } else {
+        Err(Error::Cancelled)
+    }
 }
 
 fn local_entry(client: &Client) -> Result<Entry, Error> {

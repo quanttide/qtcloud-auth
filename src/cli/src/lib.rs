@@ -29,4 +29,7 @@ pub enum Error {
 
     #[error("登录没完成：{0}")]
     Login(String),
+
+    #[error("已取消")]
+    Cancelled,
 }

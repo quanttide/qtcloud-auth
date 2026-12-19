@@ -173,6 +173,125 @@ impl Client {
         });
         parse_empty(response)
     }
+
+    /// 列出 OAuth 客户端（服务账号），永不返回 secret。
+    pub fn list_clients(&self, token: &str) -> Result<Vec<ServiceClient>, Error> {
+        let response = request_with_retry(|| {
+            self.agent
+                .get(&format!("{}/admin/clients", self.base))
+                .set("Authorization", &format!("Bearer {token}"))
+                .call()
+                .map_err(Box::new)
+        });
+        let body: ClientList = parse(response)?;
+        Ok(body.clients)
+    }
+
+    /// 登记服务账号 / OAuth 客户端，返回一次性明文 secret（若有）。
+    pub fn create_client(
+        &self,
+        token: &str,
+        req: &CreateClientRequest,
+    ) -> Result<CreatedClient, Error> {
+        let response = request_with_retry(|| {
+            self.agent
+                .post(&format!("{}/admin/clients", self.base))
+                .set("Authorization", &format!("Bearer {token}"))
+                .send_json(req)
+                .map_err(Box::new)
+        });
+        parse(response)
+    }
+
+    /// 启用 / 停用客户端。
+    pub fn set_client_disabled(
+        &self,
+        token: &str,
+        client_id: &str,
+        disabled: bool,
+    ) -> Result<(), Error> {
+        let response = request_with_retry(|| {
+            self.agent
+                .request("PATCH", &format!("{}/admin/clients/{client_id}", self.base))
+                .set("Authorization", &format!("Bearer {token}"))
+                .send_json(serde_json::json!({ "disabled": disabled }))
+                .map_err(Box::new)
+        });
+        parse_empty(response)
+    }
+
+    /// 轮换机密客户端 secret，返回一次性新明文。
+    pub fn rotate_client_secret(
+        &self,
+        token: &str,
+        client_id: &str,
+    ) -> Result<RotatedSecret, Error> {
+        let response = request_with_retry(|| {
+            self.agent
+                .post(&format!(
+                    "{}/admin/clients/{client_id}/rotate-secret",
+                    self.base
+                ))
+                .set("Authorization", &format!("Bearer {token}"))
+                .call()
+                .map_err(Box::new)
+        });
+        parse(response)
+    }
+}
+
+
+/// OAuth 客户端（服务账号）视图，字段与 provider OAuthClientView 对齐。
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ServiceClient {
+    pub client_id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub redirect_uris: Vec<String>,
+    #[serde(default)]
+    pub scopes: Vec<String>,
+    #[serde(default)]
+    pub audiences: Vec<String>,
+    #[serde(default)]
+    pub grant_types: Vec<String>,
+    #[serde(default)]
+    pub public: bool,
+    #[serde(default)]
+    pub disabled: bool,
+    #[serde(default)]
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct ClientList {
+    #[serde(default)]
+    pub clients: Vec<ServiceClient>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CreateClientRequest {
+    pub name: String,
+    pub grant_types: Vec<String>,
+    pub scopes: Vec<String>,
+    pub audiences: Vec<String>,
+    pub public: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub redirect_uris: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CreatedClient {
+    #[serde(flatten)]
+    pub client: ServiceClient,
+    #[serde(default)]
+    pub client_secret: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct RotatedSecret {
+    pub client_id: String,
+    pub client_secret: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -282,18 +401,22 @@ fn map_http(error: ureq::Error) -> Error {
                 message: String,
             }
             match response.into_json::<Failure>() {
-                Ok(failure) => Error::Remote {
-                    code: if failure.error.is_empty() {
+                Ok(failure) => {
+                    let code = if failure.error.is_empty() {
                         "unknown".to_string()
                     } else {
                         failure.error
-                    },
-                    description: if failure.error_description.is_empty() {
+                    };
+                    let mut description = if failure.error_description.is_empty() {
                         failure.message
                     } else {
                         failure.error_description
-                    },
-                },
+                    };
+                    if code == "forbidden" && description.is_empty() {
+                        description = "需要管理员权限".to_string();
+                    }
+                    Error::Remote { code, description }
+                }
                 Err(_) => Error::Http("身份云返回了无法解析的错误".to_string()),
             }
         }

@@ -1,6 +1,10 @@
 # CHANGELOG
 
-## Unreleased
+## [0.1.2-alpha.1] - 2026-12-19
+
+- 新增 `clients` 命令组：`list` / `get` / `create` / `disable` / `enable` / `rotate-secret`，用于管理 OAuth 客户端（服务账号）；列表与详情永不显示 secret，创建与轮换的 `client_secret` 只展示一次
+- 使用本地 PAT 访问管理员端点（需对应管理员账号的 PAT）；破坏性操作提供确认与 `--yes` 跳过；全局 `--json` 输出机器可读结果；403 映射为「需要管理员权限」
+- 补充服务账号 JSON 模型与错误映射测试；更新 README
 
 ## [0.1.1] - 2026-12-16
 
