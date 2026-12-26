@@ -8,6 +8,10 @@
 
 - `docs/dev-guide/provider` 新增 `tenant.md`：量潮云多租户模型 v1 领域规范——Organization 归属主体与 Tenant 隔离主体分离、Membership 成员关系、Tenant Role 与 Platform Role 拆分、Tenant Context 与租户选择规则、API 契约、OSS 桶存储结构与三阶段实施路径；开发指南索引同步。
 
+### 移除
+
+- 移除本地规划文件 `src/provider/ROADMAP.md`、`src/cli/ROADMAP.md`、`src/studio/ROADMAP.md` 与 `manifests/terraform/TODO.md`；规划正本迁至 provider plan（provider / cli / studio / root v0.2.0）
+
 ## 0.1.0 (2026-12-16)
 
 首个多 scope 正式版基线：认证服务、用户自服务端、管理后台与命令行统一到 0.1 正式版。

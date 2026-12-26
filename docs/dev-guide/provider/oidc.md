@@ -1,6 +1,6 @@
 # 标准 SSO（OIDC 授权码 + PKCE）
 
-回答的问题：如何让 Gitea 这类标准 OIDC 客户端通过 qtcloud-auth 完成单点登录，以及浏览器可达入口与客户端登记怎么配。总纲见[人机边界](../intro/boundary.md)，协议升级背景见 `src/provider/ROADMAP.md`。
+回答的问题：如何让 Gitea 这类标准 OIDC 客户端通过 qtcloud-auth 完成单点登录，以及浏览器可达入口与客户端登记怎么配。总纲见[人机边界](../intro/boundary.md)，协议升级背景见 provider v0.2.0 plan（`GET /repos/qtcloud-auth/scopes/provider/versions/v0.2.0/plan`）。
 
 ## 端点
 

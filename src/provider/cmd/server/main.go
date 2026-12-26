@@ -127,7 +127,7 @@ func main() {
 	mux.HandleFunc("POST /oauth/authorize", handler.Authorize)
 	mux.HandleFunc("GET /.well-known/openid-configuration", handler.Discovery)
 	mux.HandleFunc("GET /jwks", handler.JWKS)
-	// ROADMAP 旧路径别名 /keys 保留，发现文档统一指向 /jwks
+	// 旧路径别名 /keys 保留，发现文档统一指向 /jwks
 	mux.HandleFunc("GET /keys", handler.JWKS)
 	mux.HandleFunc("POST /oauth/sms/send", handler.SendCode)
 	mux.HandleFunc("POST /oauth/sms/register", handler.RegisterBySMS)

@@ -24,7 +24,7 @@
 
 关于客户端凭证的现状：服务端当前以第一方公开客户端（`qtcloud-auth`）处理所有令牌请求，**不校验请求中的 `client_id`**，也不要求 `client_secret`。因此现有接入方无需配置这两项即可完成认证。
 
-协议合规升级（`src/provider/ROADMAP.md` Phase 2）计划改为强制校验 `client_id`。建议接入方预留传递 `client_id` 的能力，避免后续改造。
+协议合规升级（provider v0.2.0 Phase 2）计划改为强制校验 `client_id`。建议接入方预留传递 `client_id` 的能力，避免后续改造。
 
 注意：`client_secret` 属于机密凭证，不得嵌入浏览器、移动端等公开客户端。
 
