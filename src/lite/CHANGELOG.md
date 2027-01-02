@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.1.4-alpha.1] - 2027-01-02
+
+### 变更
+
+- 预发布环境适配：部署触发改为 GitHub Release（pre-release → staging），预发布域名 quanttidetech.com、issuer `https://api.quanttidetech.com/qtcloud-auth`；构建期认证服务地址按环境注入
+
+
 ## [0.1.3] - 2026-12-17
 
 - 0.1.3 正式版，代码与 `0.1.3-rc.3` 一致，无新增变更。自 `0.1.2` 起累积的能力自本版起按正式版维护：登录与注册分离（登录页只做账号密码登录，注册独立成页），注册页手机号 + 短信验证码 + 设置登录密码（`POST /oauth/sms/register`），注册后可用手机号 + 密码登录。

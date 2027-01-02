@@ -1,6 +1,6 @@
 {
   "name": "qtcloud-auth-lite",
-  "version": "0.1.3",
+  "version": "0.1.4-alpha.1",
   "private": true,
   "type": "module",
   "scripts": {
