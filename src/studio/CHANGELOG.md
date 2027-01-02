@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.2-alpha.3] - 2027-01-02
+
+### 变更
+
+- 预发布构建注入 staging 基址：`--dart-define=QTCLOUD_AUTH_BASE_URL=https://api.quanttidetech.com/qtcloud-auth`，不再打正式接口
+
 ## [0.1.2-alpha.2] - 2027-01-02
 
 ### 变更
