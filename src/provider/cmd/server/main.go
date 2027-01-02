@@ -35,8 +35,17 @@ func main() {
 		os.Exit(1)
 	}
 
+	// ── 功能开关（feature flag）：FEATURE_SMS / FEATURE_EMAIL 置 false 时强制回落 console，
+	// 不发真实短信/邮件（预发布环境用，减少对真实通道与凭据的依赖）──
+	featureSMS := getEnv("FEATURE_SMS", "true") != "false"
+	featureEmail := getEnv("FEATURE_EMAIL", "true") != "false"
+	slog.Info("feature flags", "FEATURE_SMS", featureSMS, "FEATURE_EMAIL", featureEmail)
+
 	// ── SMS 发送器 ──
 	smsDriver := getEnv("SMS_DRIVER", "console")
+	if !featureSMS {
+		smsDriver = "console"
+	}
 	var sender api.SMSSender
 	switch smsDriver {
 	case "console":
@@ -56,6 +65,9 @@ func main() {
 	// ── 邮件发送器 ──
 	// EMAIL_DRIVER=aliyun 时用阿里云邮件推送（DirectMail）；不配时 console 只打日志
 	emailDriver := getEnv("EMAIL_DRIVER", "console")
+	if !featureEmail {
+		emailDriver = "console"
+	}
 	var emailSender api.EmailSender
 	switch emailDriver {
 	case "console":

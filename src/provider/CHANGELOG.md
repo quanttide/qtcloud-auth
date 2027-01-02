@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.5-alpha.4] - 2027-01-02
+
+- 新增功能开关 `FEATURE_SMS` / `FEATURE_EMAIL`（Terraform 变量 `feature_sms` / `feature_email`）：置 `false` 时强制回落 console 发送器，不发真实短信与邮件；预发布（staging）关闭，正式默认开启
+- 预发布关闭真实短信/邮件的同时放开免验证注册旁门（`REGISTRATION_DISABLED=false`），减少验证码阻碍
+
 ## [0.1.5-alpha.3] - 2027-01-02
 
 - 预发布环境与 Release 触发：新增 staging 部署目标（域名 `quanttidetech.com`、issuer `https://api.quanttidetech.com/qtcloud-auth`、独立数据库与独立密钥），GitHub Release pre-release 走 Environment `staging`、正式 release 走 `production`

@@ -57,6 +57,9 @@ resource "alicloud_fcv3_function" "this" {
     JWT_PRIVATE_KEY = var.jwt_private_key
     ADMIN_PASSWORD  = var.admin_password
     SMS_DRIVER      = var.sms_driver
+    # 功能开关：staging 置 false 时强制 console，不发真实短信/邮件
+    FEATURE_SMS   = var.feature_sms ? "true" : "false"
+    FEATURE_EMAIL = var.feature_email ? "true" : "false"
     # 阿里云短信发送器（SMS_DRIVER=aliyun 时必需）：签名、验证码模板、AccessKey（复用 org 的 ALIYUN_ACCESS_KEY_ID/SECRET）
     SMS_SIGN_NAME         = var.sms_sign_name
     SMS_TEMPLATE_CODE     = var.sms_template_code

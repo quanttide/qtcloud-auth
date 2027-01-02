@@ -57,6 +57,18 @@ variable "admin_password" {
   sensitive   = true
 }
 
+variable "feature_sms" {
+  description = "手机短信功能开关（provider 环境变量 FEATURE_SMS）：false 时强制 console 发送器（不发真实短信）；prod 默认 true，staging 传 false"
+  type        = bool
+  default     = true
+}
+
+variable "feature_email" {
+  description = "邮件功能开关（provider 环境变量 FEATURE_EMAIL）：false 时强制 console 发送器（不发真实邮件）；prod 默认 true，staging 传 false"
+  type        = bool
+  default     = true
+}
+
 variable "sms_driver" {
   description = "短信发送器（provider 环境变量 SMS_DRIVER；console 输出到日志，aliyun 走阿里云短信，对接参考 data/library/aliyun-sms-integration.md）"
   type        = string

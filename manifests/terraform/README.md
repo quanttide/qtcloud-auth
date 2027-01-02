@@ -29,6 +29,7 @@
 |----------|------|------|
 | `JWT_PRIVATE_KEY` | `var.jwt_private_key` | RS256 签名私钥，`base64(PEM)` 单行，生产必须显式配置 |
 | `ADMIN_PASSWORD` | `var.admin_password` | 种子管理员密码，生产必须显式配置 |
+| `FEATURE_SMS` / `FEATURE_EMAIL` | `var.feature_sms` / `var.feature_email` | 功能开关：`false` 时强制 console 发送器，不发真实短信/邮件；prod 默认 `true`，staging 传 `false` |
 | `SMS_DRIVER` | `var.sms_driver` | `console` 输出到日志，`aliyun` 走阿里云短信，对接参考 [aliyun-sms-integration](../../../../data/library/aliyun-sms-integration.md) |
 | `SMS_SIGN_NAME` | `var.sms_sign_name` | 短信签名（必填变量，CI 经 `secrets.SMS_SIGN_NAME` 注入，仓库不保存具体值） |
 | `SMS_TEMPLATE_CODE` | `var.sms_template_code` | 验证码模板 ID（必填变量，CI 经 `secrets.SMS_TEMPLATE_CODE` 注入，模板参数 `${code}`） |
