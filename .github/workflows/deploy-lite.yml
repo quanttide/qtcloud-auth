@@ -1,17 +1,21 @@
-# 发布 lite（量潮账号中心）：推送 lite/* tag 时建好基础设施（Terraform），
-# 构建 Vite 静态站上传 OSS 桶 qtcloud-auth-lite，刷新 CDN。
+# 发布 lite（量潮账号中心）：发布 GitHub Release（lite/* tag）时建好基础设施（Terraform），
+# 构建 Vite 静态站上传 OSS 桶，刷新 CDN。
 #
-# 链路：lite/* tag → Actions（terraform apply + npm ci + vite build + ossutil cp）
-#   → OSS 桶（qtcloud-auth-lite 静态网站托管，IaC 见 manifests/terraform/lite.tf）
-#   → CDN（lite.auth.cloud.quanttide.com）→ 用户浏览器
+# 链路：release published（lite/* tag）→ Actions（terraform apply + npm ci + vite build + ossutil cp）
+#   → OSS 桶（prod: qtcloud-auth-lite / staging: qtcloud-auth-staging-lite 静态网站托管，IaC 见 manifests/terraform/lite.tf）
+#   → CDN（prod: lite.auth.cloud.quanttide.com / staging: lite.auth.cloud.quanttidetech.com）→ 用户浏览器
 #
-# 与 deploy-provider 共用一份远端状态（key=qtcloud-auth/terraform.tfstate）；
+# 环境：
+#   - pre-release → Environment `staging`（base_domain=quanttidetech.com、state key=qtcloud-auth/staging.tfstate）
+#   - 正式 release → Environment `production`（需审批；quanttide.com、qtcloud-auth/terraform.tfstate）
+#
+# 与 deploy-provider 共用一份远端状态（prod: qtcloud-auth/terraform.tfstate；staging: qtcloud-auth/staging.tfstate）；
 # apply 只 -target 本清单的站点资源，避免无关资源的失败牵连本清单。
 #
 # 所需 GitHub secrets（org 级，沿用 provider）：
 #   - ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET（Terraform + OSS 上传 + CDN 刷新）
 # 所需 vars（repo 级）：
-#   - QTCLOUD_AUTH_BASE_URL：浏览器调用的认证服务地址（https://api.quanttide.com/qtcloud-auth）
+#   - QTCLOUD_AUTH_BASE_URL：正式环境浏览器调用的认证服务地址（https://api.quanttide.com/qtcloud-auth）
 #
 # 强制 HTTPS（lite_https_force）已在 2026-12-08 证书绑定后 apply 并进 target；
 # 证书由 acme.sh 单域名 DNS-01 签发，续期 reloadcmd
@@ -20,29 +24,37 @@
 name: Deploy Lite
 
 on:
-  push:
-    tags:
-      - 'lite/**'
+  release:
+    types: [published]
 
 concurrency:
-  group: deploy-lite
+  group: deploy-lite-${{ github.event.release.tag_name }}
   cancel-in-progress: false
 
 env:
-  OSS_BUCKET: qtcloud-auth-lite
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
-  CDN_DOMAIN: lite.auth.cloud.quanttide.com
+  OSS_BUCKET: ${{ github.event.release.prerelease && 'qtcloud-auth-staging-lite' || 'qtcloud-auth-lite' }}
+  CDN_DOMAIN: ${{ github.event.release.prerelease && 'lite.auth.cloud.quanttidetech.com' || 'lite.auth.cloud.quanttide.com' }}
+  AUTH_BASE_URL: ${{ github.event.release.prerelease && 'https://api.quanttidetech.com/qtcloud-auth' || vars.QTCLOUD_AUTH_BASE_URL }}
 
 jobs:
   terraform:
     name: Terraform Apply
+    if: startsWith(github.event.release.tag_name, 'lite/')
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment:
+      name: ${{ github.event.release.prerelease && 'staging' || 'production' }}
     env:
       TF_VAR_region: cn-hangzhou
-      TF_VAR_environment: prod
+      TF_VAR_environment: ${{ github.event.release.prerelease && 'staging' || 'prod' }}
+      TF_VAR_base_domain: ${{ github.event.release.prerelease && 'quanttidetech.com' || 'quanttide.com' }}
+      TF_VAR_oidc_issuer: ${{ github.event.release.prerelease && 'https://api.quanttidetech.com/qtcloud-auth' || 'https://api.quanttide.com/qtcloud-auth' }}
+      TF_VAR_device_activate_url: ${{ github.event.release.prerelease && 'https://lite.auth.cloud.quanttidetech.com/activate' || 'https://lite.auth.cloud.quanttide.com/activate' }}
+      TF_VAR_oss_lite_bucket: ${{ github.event.release.prerelease && 'qtcloud-auth-staging-lite' || 'qtcloud-auth-lite' }}
+      TF_VAR_oss_studio_bucket: ${{ github.event.release.prerelease && 'qtcloud-auth-staging-studio' || 'qtcloud-auth-studio' }}
       TF_STATE_BUCKET: quanttide-terraform-state
-      TF_STATE_KEY: qtcloud-auth/terraform.tfstate
+      TF_STATE_KEY: ${{ github.event.release.prerelease && 'qtcloud-auth/staging.tfstate' || 'qtcloud-auth/terraform.tfstate' }}
       ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
       # image / db_password / jwt_private_key / admin_password / sms_* / email_* 是 provider 的模块级必填变量，本清单不用，占位满足校验
@@ -85,6 +97,7 @@ jobs:
   quality-gates:
     name: Quality Gates
     needs: terraform
+    if: startsWith(github.event.release.tag_name, 'lite/')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -112,7 +125,10 @@ jobs:
   build-and-deploy:
     name: Build Lite & Deploy to OSS
     needs: quality-gates
+    if: startsWith(github.event.release.tag_name, 'lite/')
     runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.event.release.prerelease && 'staging' || 'production' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -132,7 +148,7 @@ jobs:
       - name: Build
         working-directory: src/lite
         env:
-          QTCLOUD_AUTH_BASE_URL: ${{ vars.QTCLOUD_AUTH_BASE_URL }}
+          QTCLOUD_AUTH_BASE_URL: ${{ env.AUTH_BASE_URL }}
         run: npm run build
 
       - name: Setup ossutil

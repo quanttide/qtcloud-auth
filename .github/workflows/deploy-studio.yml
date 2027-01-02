@@ -1,19 +1,21 @@
-# 发布 studio（管理后台）：推送 studio/* tag 时建好基础设施（Terraform），
-# 构建 Flutter Web 上传 OSS 桶 qtcloud-auth-studio，刷新 CDN。
+# 发布 studio（管理后台）：发布 GitHub Release（studio/* tag）时建好基础设施（Terraform），
+# 构建 Flutter Web 上传 OSS 桶，刷新 CDN。
 #
-# 链路：studio/* tag → Actions（terraform apply + flutter build web + ossutil cp）
-#   → OSS 桶（qtcloud-auth-studio 静态网站托管，IaC 见 manifests/terraform/studio.tf）
-#   → CDN（studio.auth.cloud.quanttide.com）→ 管理员浏览器
+# 链路：release published（studio/* tag）→ Actions（terraform apply + flutter build web + ossutil cp）
+#   → OSS 桶（prod: qtcloud-auth-studio / staging: qtcloud-auth-staging-studio 静态网站托管，IaC 见 manifests/terraform/studio.tf）
+#   → CDN（prod: studio.auth.cloud.quanttide.com / staging: studio.auth.cloud.quanttidetech.com）→ 管理员浏览器
 #
-# 与 deploy-provider / deploy-lite 共用一份远端状态（key=qtcloud-auth/terraform.tfstate）；
+# 环境：
+#   - pre-release → Environment `staging`（base_domain=quanttidetech.com、state key=qtcloud-auth/staging.tfstate）
+#   - 正式 release → Environment `production`（需审批；quanttide.com、qtcloud-auth/terraform.tfstate）
+#
+# 与 deploy-provider / deploy-lite 共用一份远端状态（prod: qtcloud-auth/terraform.tfstate；staging: qtcloud-auth/staging.tfstate）；
 # apply 只 -target 本清单的站点资源，避免无关资源的失败牵连本清单。
-#
-# 分支/PR 只跑门禁（format + analyze + test），tag 才发布——家族惯例同 deploy-studio 模板。
 #
 # 所需 GitHub secrets（org 级，沿用 provider）：
 #   - ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET（Terraform + OSS 上传 + CDN 刷新）
 # 所需 vars（repo 级）：
-#   - QTCLOUD_AUTH_BASE_URL：浏览器调用的认证服务地址（https://api.quanttide.com/qtcloud-auth）
+#   - QTCLOUD_AUTH_BASE_URL：正式环境浏览器调用的认证服务地址（https://api.quanttide.com/qtcloud-auth）
 #
 # 强制 HTTPS（studio_https_force）在证书绑定后 apply 并进 target；
 # 证书由 acme.sh 单域名 DNS-01 签发，续期 reloadcmd
@@ -22,33 +24,24 @@
 name: Deploy Studio
 
 on:
-  push:
-    branches: ['**']
-    tags: ['studio/*']
-    paths:
-      - 'src/studio/**'
-      - 'manifests/terraform/studio.tf'
-      - '.github/workflows/deploy-studio.yml'
-  pull_request:
-    paths:
-      - 'src/studio/**'
-      - 'manifests/terraform/studio.tf'
-      - '.github/workflows/deploy-studio.yml'
+  release:
+    types: [published]
 
-# 按 ref 分组：分支上的门禁不会把正在跑的发布干掉
 concurrency:
-  group: deploy-studio-${{ github.ref }}
-  cancel-in-progress: true
+  group: deploy-studio-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
 
 env:
-  OSS_BUCKET: qtcloud-auth-studio
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
-  CDN_DOMAIN: studio.auth.cloud.quanttide.com
+  OSS_BUCKET: ${{ github.event.release.prerelease && 'qtcloud-auth-staging-studio' || 'qtcloud-auth-studio' }}
+  CDN_DOMAIN: ${{ github.event.release.prerelease && 'studio.auth.cloud.quanttidetech.com' || 'studio.auth.cloud.quanttide.com' }}
+  AUTH_BASE_URL: ${{ github.event.release.prerelease && 'https://api.quanttidetech.com/qtcloud-auth' || vars.QTCLOUD_AUTH_BASE_URL }}
   FLUTTER_VERSION: '3.44.9'
 
 jobs:
   quality-gates:
     name: Quality Gates
+    if: startsWith(github.event.release.tag_name, 'studio/')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -78,14 +71,21 @@ jobs:
   terraform:
     name: Terraform Apply
     needs: quality-gates
-    if: startsWith(github.ref, 'refs/tags/studio/')
+    if: startsWith(github.event.release.tag_name, 'studio/')
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment:
+      name: ${{ github.event.release.prerelease && 'staging' || 'production' }}
     env:
       TF_VAR_region: cn-hangzhou
-      TF_VAR_environment: prod
+      TF_VAR_environment: ${{ github.event.release.prerelease && 'staging' || 'prod' }}
+      TF_VAR_base_domain: ${{ github.event.release.prerelease && 'quanttidetech.com' || 'quanttide.com' }}
+      TF_VAR_oidc_issuer: ${{ github.event.release.prerelease && 'https://api.quanttidetech.com/qtcloud-auth' || 'https://api.quanttide.com/qtcloud-auth' }}
+      TF_VAR_device_activate_url: ${{ github.event.release.prerelease && 'https://lite.auth.cloud.quanttidetech.com/activate' || 'https://lite.auth.cloud.quanttide.com/activate' }}
+      TF_VAR_oss_lite_bucket: ${{ github.event.release.prerelease && 'qtcloud-auth-staging-lite' || 'qtcloud-auth-lite' }}
+      TF_VAR_oss_studio_bucket: ${{ github.event.release.prerelease && 'qtcloud-auth-staging-studio' || 'qtcloud-auth-studio' }}
       TF_STATE_BUCKET: quanttide-terraform-state
-      TF_STATE_KEY: qtcloud-auth/terraform.tfstate
+      TF_STATE_KEY: ${{ github.event.release.prerelease && 'qtcloud-auth/staging.tfstate' || 'qtcloud-auth/terraform.tfstate' }}
       ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
       # image / db_password / jwt_private_key / admin_password 是 provider 的模块级必填变量，本清单不用，占位满足校验
@@ -96,6 +96,8 @@ jobs:
       # 短信 / 邮件 AccessKey 同样是模块级必填变量，本清单不用，占位满足校验
       TF_VAR_sms_access_key_id: unused-by-studio
       TF_VAR_sms_access_key_secret: unused-by-studio
+      TF_VAR_sms_sign_name: unused-by-studio
+      TF_VAR_sms_template_code: unused-by-studio
       TF_VAR_email_access_key_id: unused-by-studio
       TF_VAR_email_access_key_secret: unused-by-studio
       TF_STUDIO_TARGETS: >-
@@ -127,8 +129,10 @@ jobs:
   build-and-deploy:
     name: Build Flutter Web & Deploy to OSS
     needs: terraform
-    if: startsWith(github.ref, 'refs/tags/studio/')
+    if: startsWith(github.event.release.tag_name, 'studio/')
     runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.event.release.prerelease && 'staging' || 'production' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -148,7 +152,7 @@ jobs:
         working-directory: src/studio
         run: |
           flutter build web \
-            --dart-define=QTCLOUD_AUTH_BASE_URL=${{ vars.QTCLOUD_AUTH_BASE_URL }}
+            --dart-define=QTCLOUD_AUTH_BASE_URL=${{ env.AUTH_BASE_URL }}
 
       - name: Setup ossutil
         uses: manyuanrong/setup-ossutil@v3.0

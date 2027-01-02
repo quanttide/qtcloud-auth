@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### 发布与运维
+
+- 实施预发布：新增预发布环境（域名 `quanttidetech.com`、独立 issuer `https://api.quanttidetech.com/qtcloud-auth`、独立数据库与独立密钥，staging state key `qtcloud-auth/staging.tfstate`）；部署触发由 tag push 改为 GitHub Release（pre-release → Environment `staging`，正式 release → `production`）；Terraform 域名参数化为 `base_domain` 变量（prod 默认 `quanttide.com`）
+- provider 版本线由 `0.2.0` 挪回 `0.1.4`（provider / lite / studio 计划条目原样迁移）
+
 ### 文档
 
 - `docs/dev-guide/provider` 新增 `tenant.md`：量潮云多租户模型 v1 领域规范——Organization 归属主体与 Tenant 隔离主体分离、Membership 成员关系、Tenant Role 与 Platform Role 拆分、Tenant Context 与租户选择规则、API 契约、OSS 桶存储结构与三阶段实施路径；开发指南索引同步。

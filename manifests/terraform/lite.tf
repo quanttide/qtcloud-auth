@@ -39,7 +39,7 @@ resource "alicloud_oss_bucket" "lite" {
 
 resource "alicloud_cdn_domain_new" "lite" {
   count       = var.enable_lite ? 1 : 0
-  domain_name = "lite.auth.cloud.quanttide.com"
+  domain_name = local.lite_domain
   cdn_type    = "web"
 
   sources {
@@ -97,7 +97,7 @@ resource "alicloud_cdn_domain_config" "lite_https_force" {
 
 resource "alicloud_alidns_record" "lite" {
   count       = var.enable_lite ? 1 : 0
-  domain_name = "quanttide.com"
+  domain_name = var.base_domain
   rr          = "lite.auth.cloud"
   type        = "CNAME"
   value       = alicloud_cdn_domain_new.lite[0].cname

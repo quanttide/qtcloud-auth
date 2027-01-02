@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.4-beta.2] - 2027-01-02
+
+- 预发布环境：新增 staging 部署目标（独立域名 `quanttidetech.com`、独立 issuer `https://api.quanttidetech.com/qtcloud-auth`、独立数据库与独立密钥），GitHub Release pre-release 走 Environment `staging`、正式 release 走 `production`
+- 部署触发改为 GitHub Release（`release: [published]`，按 `provider/` 等 tag 前缀过滤），版本从 release tag 推导
+- Terraform 域名参数化：新增 `base_domain` 变量（默认 `quanttide.com`，prod 行为不变）与 staging 独立 state key `qtcloud-auth/staging.tfstate`
+
 ## [0.1.5-alpha.2] - 2026-12-19
 
 - 管理端点鉴权支持管理员长期访问令牌（PAT）：`/admin/clients` 等 `/admin/*` 在管理员用户 JWT 与 `X-Admin-Token` 之外，接受「启用且具备 admin 权限」的用户 PAT；普通用户 PAT、已撤销/过期 PAT 与服务 JWT 仍 fail-closed 拒绝

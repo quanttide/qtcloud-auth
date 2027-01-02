@@ -39,7 +39,7 @@ resource "alicloud_oss_bucket" "studio" {
 
 resource "alicloud_cdn_domain_new" "studio" {
   count       = var.enable_studio ? 1 : 0
-  domain_name = "studio.auth.cloud.quanttide.com"
+  domain_name = local.studio_domain
   cdn_type    = "web"
 
   sources {
@@ -95,7 +95,7 @@ resource "alicloud_cdn_domain_config" "studio_https_force" {
 
 resource "alicloud_alidns_record" "studio" {
   count       = var.enable_studio ? 1 : 0
-  domain_name = "quanttide.com"
+  domain_name = var.base_domain
   rr          = "studio.auth.cloud"
   type        = "CNAME"
   value       = alicloud_cdn_domain_new.studio[0].cname

@@ -11,19 +11,25 @@ variable "project" {
 }
 
 variable "environment" {
-  description = "环境：dev / prod"
+  description = "环境：dev / staging / prod"
   type        = string
   default     = "prod"
 }
 
+variable "base_domain" {
+  description = "站点根域名：prod 用 quanttide.com，staging 用 quanttidetech.com；lite / studio 域名与 DNS 托管域均由此拼接"
+  type        = string
+  default     = "quanttide.com"
+}
+
 variable "db_name" {
-  description = "RDS 数据库名（创建在系统级共享实例上，实例由 quanttide-platform 管理）"
+  description = "RDS 数据库名（创建在系统级共享实例上，实例由 quanttide-platform 管理；staging 传 qtcloud_auth_staging，与 prod 库隔离）"
   type        = string
   default     = "qtcloud_auth"
 }
 
 variable "db_username" {
-  description = "RDS 数据库账号名"
+  description = "RDS 数据库账号名（staging 传 qtcloud_auth_staging，与 prod 账号隔离）"
   type        = string
   default     = "qtcloud_auth"
 }
@@ -116,15 +122,27 @@ variable "registration_disabled" {
 }
 
 variable "device_activate_url" {
-  description = "设备授权确认页地址（DEVICE_ACTIVATE_URL）：在 lite 的自服务页上确认那台设备"
+  description = "设备授权确认页地址（DEVICE_ACTIVATE_URL）：在 lite 的自服务页上确认那台设备；staging 传 lite staging 域下的 /activate"
   type        = string
   default     = "https://lite.auth.cloud.quanttide.com/activate"
 }
 
 variable "oidc_issuer" {
-  description = "OIDC issuer（provider 环境变量 OIDC_ISSUER）：浏览器可达的对外根地址，发现文档、id_token iss 与授权端点都基于它拼接；不要填 FC 内网触发器地址"
+  description = "OIDC issuer（provider 环境变量 OIDC_ISSUER）：浏览器可达的对外根地址，发现文档、id_token iss 与授权端点都基于它拼接；不要填 FC 内网触发器地址；staging 传 https://api.quanttidetech.com/qtcloud-auth"
   type        = string
   default     = "https://api.quanttide.com/qtcloud-auth"
+}
+
+variable "events_bus_name" {
+  description = "事件总线名（体系级共享总线 quanttide，EVENTS_BUS 注入 FC；留空则不发事件）"
+  type        = string
+  default     = "quanttide"
+}
+
+variable "create_event_bus" {
+  description = "是否在本环境状态下创建事件总线。总线是体系级共享资源（一个体系一条），只有 prod 管理；staging 置 false，避免把同一总线当新建"
+  type        = bool
+  default     = true
 }
 
 variable "fc_memory" {
@@ -152,13 +170,13 @@ variable "enable_studio" {
 }
 
 variable "oss_lite_bucket" {
-  description = "lite 站（量潮账号中心）的 OSS 桶名，静态网站托管 + CDN 源站"
+  description = "lite 站（量潮账号中心）的 OSS 桶名，静态网站托管 + CDN 源站；staging 传 qtcloud-auth-staging-lite（桶名全局唯一）"
   type        = string
   default     = "qtcloud-auth-lite"
 }
 
 variable "oss_studio_bucket" {
-  description = "studio 站（管理后台）的 OSS 桶名，静态网站托管 + CDN 源站"
+  description = "studio 站（管理后台）的 OSS 桶名，静态网站托管 + CDN 源站；staging 传 qtcloud-auth-staging-studio（桶名全局唯一）"
   type        = string
   default     = "qtcloud-auth-studio"
 }

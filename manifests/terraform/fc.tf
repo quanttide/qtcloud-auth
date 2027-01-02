@@ -75,7 +75,7 @@ resource "alicloud_fcv3_function" "this" {
     # OIDC issuer：必须是浏览器可达的对外地址（勿填 FC 内网触发器）
     OIDC_ISSUER = var.oidc_issuer
     # 事件总线：EVENTS_BUS 为空则不发事件（本地/测试不需要总线）
-    EVENTS_BUS    = alicloud_event_bridge_event_bus.this.event_bus_name
+    EVENTS_BUS    = var.events_bus_name
     EVENTS_REGION = var.region
     # 让阿里云 SDK 默认凭证链从实例元数据服务取本角色临时凭证（IMPORTANT: 不把 AK 塞进容器）
     ALIBABA_CLOUD_ECS_METADATA = alicloud_ram_role.fc.role_name

@@ -9,7 +9,8 @@
 # source 为 qtcloud.auth。
 
 resource "alicloud_event_bridge_event_bus" "this" {
-  event_bus_name = "quanttide"
+  count          = var.create_event_bus ? 1 : 0
+  event_bus_name = var.events_bus_name
   description    = "量潮体系事件总线（事件自带 source 命名空间，如 qtcloud.auth）"
 }
 
@@ -26,7 +27,7 @@ resource "alicloud_ram_policy" "fc_put_events" {
       {
         Effect   = "Allow"
         Action   = ["eventbridge:PutEvents"]
-        Resource = ["acs:eventbridge:${var.region}:${data.alicloud_account.current.id}:eventbus/${alicloud_event_bridge_event_bus.this.event_bus_name}"]
+        Resource = ["acs:eventbridge:${var.region}:${data.alicloud_account.current.id}:eventbus/${var.events_bus_name}"]
       }
     ]
   })
