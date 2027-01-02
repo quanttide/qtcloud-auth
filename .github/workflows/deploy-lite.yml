@@ -6,7 +6,8 @@
 #   → CDN（prod: lite.auth.cloud.quanttide.com / staging: lite.auth.cloud.quanttidetech.com）→ 用户浏览器
 #
 # 环境：
-#   - pre-release → Environment `staging`（base_domain=quanttidetech.com、state key=qtcloud-auth/staging.tfstate）
+#   - rc 预发布（tag 含 -rc.）→ Environment `staging`（base_domain=quanttidetech.com、state key=qtcloud-auth/staging.tfstate）
+#   - alpha/beta 预发布不部署云上。
 #   - 正式 release → Environment `production`（需审批；quanttide.com、qtcloud-auth/terraform.tfstate）
 #
 # 与 deploy-provider 共用一份远端状态（prod: qtcloud-auth/terraform.tfstate；staging: qtcloud-auth/staging.tfstate）；
@@ -33,28 +34,28 @@ concurrency:
 
 env:
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
-  OSS_BUCKET: ${{ github.event.release.prerelease && 'qtcloud-auth-staging-lite' || 'qtcloud-auth-lite' }}
-  CDN_DOMAIN: ${{ github.event.release.prerelease && 'lite.auth.cloud.quanttidetech.com' || 'lite.auth.cloud.quanttide.com' }}
-  AUTH_BASE_URL: ${{ github.event.release.prerelease && 'https://api.quanttidetech.com/qtcloud-auth' || vars.QTCLOUD_AUTH_BASE_URL }}
+  OSS_BUCKET: ${{ (github.event.release.prerelease && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-auth-staging-lite' || 'qtcloud-auth-lite' }}
+  CDN_DOMAIN: ${{ (github.event.release.prerelease && contains(github.event.release.tag_name, '-rc.')) && 'lite.auth.cloud.quanttidetech.com' || 'lite.auth.cloud.quanttide.com' }}
+  AUTH_BASE_URL: ${{ (github.event.release.prerelease && contains(github.event.release.tag_name, '-rc.')) && 'https://api.quanttidetech.com/qtcloud-auth' || vars.QTCLOUD_AUTH_BASE_URL }}
 
 jobs:
   terraform:
     name: Terraform Apply
-    if: startsWith(github.event.release.tag_name, 'lite/')
+    if: startsWith(github.event.release.tag_name, 'lite/') && (github.event.release.prerelease != true || contains(github.event.release.tag_name, '-rc.'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
-      name: ${{ github.event.release.prerelease && 'staging' || 'production' }}
+      name: ${{ (github.event.release.prerelease && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'production' }}
     env:
       TF_VAR_region: cn-hangzhou
-      TF_VAR_environment: ${{ github.event.release.prerelease && 'staging' || 'prod' }}
-      TF_VAR_base_domain: ${{ github.event.release.prerelease && 'quanttidetech.com' || 'quanttide.com' }}
-      TF_VAR_oidc_issuer: ${{ github.event.release.prerelease && 'https://api.quanttidetech.com/qtcloud-auth' || 'https://api.quanttide.com/qtcloud-auth' }}
-      TF_VAR_device_activate_url: ${{ github.event.release.prerelease && 'https://lite.auth.cloud.quanttidetech.com/activate' || 'https://lite.auth.cloud.quanttide.com/activate' }}
-      TF_VAR_oss_lite_bucket: ${{ github.event.release.prerelease && 'qtcloud-auth-staging-lite' || 'qtcloud-auth-lite' }}
-      TF_VAR_oss_studio_bucket: ${{ github.event.release.prerelease && 'qtcloud-auth-staging-studio' || 'qtcloud-auth-studio' }}
+      TF_VAR_environment: ${{ (github.event.release.prerelease && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'prod' }}
+      TF_VAR_base_domain: ${{ (github.event.release.prerelease && contains(github.event.release.tag_name, '-rc.')) && 'quanttidetech.com' || 'quanttide.com' }}
+      TF_VAR_oidc_issuer: ${{ (github.event.release.prerelease && contains(github.event.release.tag_name, '-rc.')) && 'https://api.quanttidetech.com/qtcloud-auth' || 'https://api.quanttide.com/qtcloud-auth' }}
+      TF_VAR_device_activate_url: ${{ (github.event.release.prerelease && contains(github.event.release.tag_name, '-rc.')) && 'https://lite.auth.cloud.quanttidetech.com/activate' || 'https://lite.auth.cloud.quanttide.com/activate' }}
+      TF_VAR_oss_lite_bucket: ${{ (github.event.release.prerelease && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-auth-staging-lite' || 'qtcloud-auth-lite' }}
+      TF_VAR_oss_studio_bucket: ${{ (github.event.release.prerelease && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-auth-staging-studio' || 'qtcloud-auth-studio' }}
       TF_STATE_BUCKET: quanttide-terraform-state
-      TF_STATE_KEY: ${{ github.event.release.prerelease && 'qtcloud-auth/staging.tfstate' || 'qtcloud-auth/terraform.tfstate' }}
+      TF_STATE_KEY: ${{ (github.event.release.prerelease && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-auth/staging.tfstate' || 'qtcloud-auth/terraform.tfstate' }}
       ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
       # image / db_password / jwt_private_key / admin_password / sms_* / email_* 是 provider 的模块级必填变量，本清单不用，占位满足校验
@@ -97,7 +98,7 @@ jobs:
   quality-gates:
     name: Quality Gates
     needs: terraform
-    if: startsWith(github.event.release.tag_name, 'lite/')
+    if: startsWith(github.event.release.tag_name, 'lite/') && (github.event.release.prerelease != true || contains(github.event.release.tag_name, '-rc.'))
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -125,10 +126,10 @@ jobs:
   build-and-deploy:
     name: Build Lite & Deploy to OSS
     needs: quality-gates
-    if: startsWith(github.event.release.tag_name, 'lite/')
+    if: startsWith(github.event.release.tag_name, 'lite/') && (github.event.release.prerelease != true || contains(github.event.release.tag_name, '-rc.'))
     runs-on: ubuntu-latest
     environment:
-      name: ${{ github.event.release.prerelease && 'staging' || 'production' }}
+      name: ${{ (github.event.release.prerelease && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'production' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5

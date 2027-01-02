@@ -7,6 +7,7 @@
 ### 发布与运维
 
 - provider 功能开关 `FEATURE_SMS` / `FEATURE_EMAIL`：预发布（staging）关闭真实短信与邮件（回落 console 发送器）并放开免验证注册旁门
+- 预发布部署触发收紧为 rc（tag 含 `-rc.`）；alpha/beta 预发布不再部署云上
 - 实施预发布：新增预发布环境（域名 `quanttidetech.com`、独立 issuer `https://api.quanttidetech.com/qtcloud-auth`、独立数据库与独立密钥，staging state key `qtcloud-auth/staging.tfstate`）；部署触发由 tag push 改为 GitHub Release（pre-release → Environment `staging`，正式 release → `production`）；Terraform 域名参数化为 `base_domain` 变量（prod 默认 `quanttide.com`）
 - provider 版本线由 `0.2.0` 挪回 `0.1.4`（provider / lite / studio 计划条目原样迁移）
 
