@@ -635,11 +635,8 @@ class _CreateClientDialogState extends State<_CreateClientDialog> {
     super.dispose();
   }
 
-  List<String> _split(String raw) => raw
-      .split(',')
-      .map((s) => s.trim())
-      .where((s) => s.isNotEmpty)
-      .toList();
+  List<String> _split(String raw) =>
+      raw.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
 
   @override
   Widget build(BuildContext context) {
@@ -692,7 +689,8 @@ class _CreateClientDialogState extends State<_CreateClientDialog> {
                   validator: (value) {
                     final grants = _split(_grantsController.text);
                     final audiences = _split(value ?? '');
-                    if (grants.contains('client_credentials') && audiences.isEmpty) {
+                    if (grants.contains('client_credentials') &&
+                        audiences.isEmpty) {
                       return 'client_credentials 客户端至少填写一个 audience';
                     }
                     return null;

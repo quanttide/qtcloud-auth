@@ -15,12 +15,7 @@ void main() {
 }
 
 class MainApp extends StatefulWidget {
-  const MainApp({
-    super.key,
-    this.api,
-    this.clientsApi,
-    this.sessionStore,
-  });
+  const MainApp({super.key, this.api, this.clientsApi, this.sessionStore});
 
   /// 可注入的 API 客户端（测试用），缺省走真实 HTTP。
   final AuthApi? api;

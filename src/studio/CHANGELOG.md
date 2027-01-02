@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2-alpha.2] - 2027-01-02
+
+### 变更
+
+- 预发布环境适配：部署触发改为 GitHub Release（pre-release → staging），预发布域名 quanttidetech.com、issuer `https://api.quanttidetech.com/qtcloud-auth`；构建期认证服务地址按环境注入
+
+
 ## [0.1.2-alpha.1] - 2026-12-19
 
 ### 新增

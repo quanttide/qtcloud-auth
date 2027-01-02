@@ -50,7 +50,10 @@ class ServiceAccount {
 
 /// 创建服务账号的结果：视图 + 一次性明文 secret。
 class CreatedServiceAccount {
-  const CreatedServiceAccount({required this.account, required this.clientSecret});
+  const CreatedServiceAccount({
+    required this.account,
+    required this.clientSecret,
+  });
 
   final ServiceAccount account;
   final String clientSecret;
@@ -58,7 +61,10 @@ class CreatedServiceAccount {
 
 /// 轮换 secret 的结果。
 class RotatedClientSecret {
-  const RotatedClientSecret({required this.clientId, required this.clientSecret});
+  const RotatedClientSecret({
+    required this.clientId,
+    required this.clientSecret,
+  });
 
   final String clientId;
   final String clientSecret;
@@ -83,7 +89,10 @@ abstract class ClientsApi {
     required bool disabled,
   });
 
-  Future<RotatedClientSecret> rotateSecret(String token, {required String clientId});
+  Future<RotatedClientSecret> rotateSecret(
+    String token, {
+    required String clientId,
+  });
 }
 
 class HttpClientsApi implements ClientsApi {
@@ -104,15 +113,13 @@ class HttpClientsApi implements ClientsApi {
   @override
   Future<List<ServiceAccount>> listClients(String token) async {
     final resp = await _client
-        .get(
-          Uri.parse('$baseUrl/admin/clients'),
-          headers: _authHeaders(token),
-        )
+        .get(Uri.parse('$baseUrl/admin/clients'), headers: _authHeaders(token))
         .timeout(_timeout);
     if (resp.statusCode != 200) {
       throw AuthApiException(_errorMessage(resp), resp.statusCode);
     }
-    final body = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    final body =
+        jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
     return ((body['clients'] as List?) ?? const [])
         .map((e) => ServiceAccount.fromJson(e as Map<String, dynamic>))
         .toList();
@@ -143,7 +150,8 @@ class HttpClientsApi implements ClientsApi {
     if (resp.statusCode != 201 && resp.statusCode != 200) {
       throw AuthApiException(_errorMessage(resp), resp.statusCode);
     }
-    final body = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    final body =
+        jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
     return CreatedServiceAccount(
       account: ServiceAccount.fromJson(body),
       clientSecret: (body['client_secret'] ?? '') as String,
@@ -184,7 +192,8 @@ class HttpClientsApi implements ClientsApi {
     if (resp.statusCode != 200) {
       throw AuthApiException(_errorMessage(resp), resp.statusCode);
     }
-    final body = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    final body =
+        jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
     return RotatedClientSecret(
       clientId: (body['client_id'] ?? clientId) as String,
       clientSecret: (body['client_secret'] ?? '') as String,
