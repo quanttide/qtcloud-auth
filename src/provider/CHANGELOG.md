@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.5-alpha.3] - 2027-01-02
+
+- 预发布环境与 Release 触发：新增 staging 部署目标（域名 `quanttidetech.com`、issuer `https://api.quanttidetech.com/qtcloud-auth`、独立数据库与独立密钥），GitHub Release pre-release 走 Environment `staging`、正式 release 走 `production`
+- Terraform 域名参数化：`base_domain` 变量（默认 `quanttide.com`，prod 行为不变）与 staging 独立 state key `qtcloud-auth/staging.tfstate`
+
 ## [0.1.4-beta.2] - 2027-01-02
 
 - 预发布环境：新增 staging 部署目标（独立域名 `quanttidetech.com`、独立 issuer `https://api.quanttidetech.com/qtcloud-auth`、独立数据库与独立密钥），GitHub Release pre-release 走 Environment `staging`、正式 release 走 `production`
